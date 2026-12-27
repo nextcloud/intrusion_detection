@@ -1847,6 +1847,7 @@
                             "choice",
                             "string_list",
                             "cidr_list",
+                            "text",
                             "json"
                         ]
                     },
@@ -2869,6 +2870,7 @@
                             "choice",
                             "string_list",
                             "cidr_list",
+                            "text",
                             "json"
                         ]
                     },

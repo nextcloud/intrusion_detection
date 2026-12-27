@@ -28,6 +28,8 @@ use OCA\IntrusionDetection\Db\DetectionMapper;
 use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Explain\NarrativeBuilder;
 use OCA\IntrusionDetection\Guard\AddressGuard;
+use OCA\IntrusionDetection\Guard\BlockedPage;
+use OCA\IntrusionDetection\Guard\BlockedPageSender;
 use OCA\IntrusionDetection\Guard\DeferredHits;
 use OCA\IntrusionDetection\Guard\PayloadGuard;
 use OCA\IntrusionDetection\Listener\Login\PayloadStep;
@@ -46,6 +48,7 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\OCSController;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\Defaults;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IConfig;
 use OCP\IRequest;
@@ -77,6 +80,8 @@ class PayloadGuardTest extends IntegrationTestCase {
 	/** @var list<\Closure> */
 	private array $shutdown = [];
 	private ?IUser $sessionUser = null;
+	private ?BlockedPage $blockedPage = null;
+	private ?IRequest $browserRequest = null;
 	private PayloadResponder $responder;
 
 	protected function setUp(): void {
@@ -281,6 +286,26 @@ class PayloadGuardTest extends IntegrationTestCase {
 		$other = new \RuntimeException('other');
 		$this->expectExceptionObject($other);
 		$middleware->afterException($controller, 'index', $other);
+	}
+
+	public function testABrowserGetsThePageFromTheGuardAndTheMiddleware(): void {
+		$browser = ['Accept' => 'text/html,application/xhtml+xml', 'Sec-Fetch-Mode' => 'navigate', 'Sec-Fetch-Dest' => 'document'];
+		$sender = $this->createMock(BlockedPageSender::class);
+		$sender->expects($this->once())->method('send')->with(403, $this->anything(), $this->stringContains('<code dir="ltr">'));
+		$this->blockedPage = new BlockedPage(Server::get(IFactory::class), $this->appSettings(), Server::get(IConfig::class), Server::get(Defaults::class), Server::get(ITimeFactory::class), $sender);
+		$uri = '/index.php/apps/foo?id=1%20UNION%20SELECT%201';
+		$guard = new PayloadGuard(Server::get(IConfig::class), $this->addresses(), $this->container(), Server::get(LoggerInterface::class), Server::get(GuardTimer::class));
+		$this->browserRequest = $this->request($uri, '/index.php', [], $browser);
+		$decision = $guard->check($this->browserRequest);
+		$this->assertNotNull($decision);
+
+		$middleware = new PayloadMiddleware($this->context, $this->container(), Server::get(LoggerInterface::class));
+		$response = $middleware->afterException($this->createMock(Controller::class), 'index', new PayloadBlockedException($decision));
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame('text/html; charset=utf-8', $response->getHeaders()['Content-Type']);
+		$this->assertStringContainsString($decision->getReference(), $response->render());
+		$ocs = $middleware->afterException($this->createMock(OCSController::class), 'index', new PayloadBlockedException($decision));
+		$this->assertInstanceOf(JSONResponse::class, $ocs);
 	}
 
 	public function testOcsKeepsTheReferenceInItsMessage(): void {
@@ -627,6 +652,8 @@ class PayloadGuardTest extends IntegrationTestCase {
 				DeferredHits::class => new DeferredHits($this->context, $container),
 				PayloadInspector::class => $inspector ?? Server::get(PayloadInspector::class),
 				IUserSession::class => $this->userSession(),
+				BlockedPage::class => $this->blockedPage ?? Server::get(BlockedPage::class),
+				IRequest::class => $this->browserRequest ?? Server::get(IRequest::class),
 				default => Server::get($class),
 			};
 		});

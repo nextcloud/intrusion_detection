@@ -537,7 +537,7 @@ class SettingsEditor {
 			ParamType::Int, ParamType::Duration => $this->appConfig->setValueInt($app, $key, (int)$value),
 			ParamType::Float => $this->appConfig->setValueFloat($app, $key, (float)$value),
 			ParamType::Bool => $this->appConfig->setValueBool($app, $key, (bool)$value),
-			ParamType::Choice, ParamType::Json => $this->appConfig->setValueString($app, $key, (string)$value),
+			ParamType::Choice, ParamType::Text, ParamType::Json => $this->appConfig->setValueString($app, $key, (string)$value),
 			ParamType::StringList, ParamType::CidrList => $this->appConfig->setValueArray($app, $key, (array)$value),
 		};
 	}

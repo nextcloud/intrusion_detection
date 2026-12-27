@@ -32,6 +32,8 @@ final class GlobalSettings {
 	public const BAN_HISTORY_DAYS = 'ban_history_days';
 	public const BAN_NET_AFTER = 'ban_net_after';
 	public const BAN_SHARED_IP_USERS = 'ban_shared_ip_users';
+	/** Whom a blocked visitor can ask, shown on the page they see; empty shows nothing */
+	public const BLOCKED_PAGE_CONTACT = 'blocked_page_contact';
 	/** Days detections, the login history and the security change log are kept */
 	public const RETENTION_DETECTIONS_DAYS = 'retention_detections_days';
 
@@ -124,6 +126,7 @@ final class GlobalSettings {
 				new ParamDefinition(self::BAN_HISTORY_DAYS, ParamType::Int, 30, min: 1, max: 365),
 				new ParamDefinition(self::BAN_NET_AFTER, ParamType::Int, 3, min: 2, max: 256),
 				new ParamDefinition(self::BAN_SHARED_IP_USERS, ParamType::Int, 5, min: 0, max: 10000),
+				new ParamDefinition(self::BLOCKED_PAGE_CONTACT, ParamType::Text, '', max: 200),
 				new ParamDefinition(self::RETENTION_DETECTIONS_DAYS, ParamType::Int, 90, min: 7, max: 730),
 				new ParamDefinition(self::EXPORT_FORMATS, ParamType::StringList, [], itemPattern: '/^(txt|nft|ipset|log)$/', maxItems: 4),
 				new ParamDefinition(self::BLOCKLIST_SOURCES, ParamType::Json, '[]'),

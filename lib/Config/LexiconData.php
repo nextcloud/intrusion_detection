@@ -73,6 +73,11 @@ final class LexiconData {
 			'min' => 0,
 			'max' => 10000,
 		],
+		'blocked_page_contact' => [
+			'type' => 'text',
+			'default' => '',
+			'max' => 200,
+		],
 		'retention_detections_days' => [
 			'type' => 'int',
 			'default' => 90,
@@ -1096,6 +1101,7 @@ final class LexiconData {
 		['ban_history_days', ValueType::INT, 30, 'intrusion detection: ban_history_days'],
 		['ban_net_after', ValueType::INT, 3, 'intrusion detection: ban_net_after'],
 		['ban_shared_ip_users', ValueType::INT, 5, 'intrusion detection: ban_shared_ip_users'],
+		['blocked_page_contact', ValueType::STRING, '', 'intrusion detection: blocked_page_contact'],
 		['retention_detections_days', ValueType::INT, 90, 'intrusion detection: retention_detections_days'],
 		['export_formats', ValueType::ARRAY, [], 'intrusion detection: export_formats'],
 		['blocklist_sources', ValueType::STRING, '[]', 'intrusion detection: blocklist_sources'],

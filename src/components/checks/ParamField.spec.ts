@@ -30,6 +30,15 @@ describe('the width of a field in a settings grid', () => {
 		expect(wide(param({ help: 'x'.repeat(121) }))).toBe(true)
 		expect(wide(param({ help: 'Within 10 minutes.' }))).toBe(false)
 	})
+	test('a line of text takes the whole row and has no default to name', () => {
+		const text = param({ type: 'text', value: '', default: '', max: 200 })
+		expect(wide(text, '')).toBe(true)
+		const wrapper = mount(ParamField, { props: { param: text, modelValue: '' } })
+		expect(wrapper.get('input').attributes('inputmode')).toBe('text')
+		expect(wrapper.text()).toContain('At most 200 characters')
+		expect(wrapper.text()).not.toContain('default')
+	})
+
 	test('a whole number is shown with digit groups, like its hint', () => {
 		const wrapper = mount(ParamField, { props: { param: param({ value: 200000, default: 200000, max: 1000000 }), modelValue: 200000 } })
 		expect((wrapper.get('input').element as HTMLInputElement).value).toBe('200,000')

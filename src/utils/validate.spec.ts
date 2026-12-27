@@ -33,6 +33,14 @@ describe('validateParam', () => {
 		expect(validateParam(param, '10m').error).toBe('Enter a whole number.')
 	})
 
+	test('one line of text, trimmed', () => {
+		const param = rules('text', null, 10)
+		expect(validateParam(param, ' a@b.de ')).toEqual({ value: 'a@b.de' })
+		expect(validateParam(param, '')).toEqual({ value: '' })
+		expect(validateParam(param, '12345678901').error).toBe('Enter at most 10 characters.')
+		expect(validateParam(param, 'a\nb').error).toBe('Enter one line of text without control characters.')
+	})
+
 	test('numbers with a fraction', () => {
 		const param = rules('float', 0, 1)
 		expect(validateParam(param, '0.5')).toEqual({ value: 0.5 })

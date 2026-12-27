@@ -212,6 +212,8 @@ Everything lives under **Administration settings → Intrusion detection**, in f
 
 **Block references.** A blocked visitor sees a reference such as `K7Q2-MPXA`. Paste it into the lookup box to see the block, why it happened, and lift it with a note.
 
+In a browser, the visitor sees a short page with the reference and how long the block lasts: the time it ends when `default_timezone` in `config.php` names your time zone, otherwise about how long. Under **Blocks → What blocked visitors see** you can add a contact, such as the email address of your help desk; everyone who is blocked sees it, attackers too. Apps, sync clients and scripts get plain text or JSON.
+
 <img src="screenshots/block-lookup.gif" alt="Animation: the admin types the reference WVJB-7UVD into 'Look up an address or account'. The result shows the blocked address 203.0.113.150, blocked by the 'Decoy admin account' check. The admin clicks 'Lift block', enters a reason, and the block is shown as lifted by admin." width="960">
 
 *A blocked visitor sends a reference. The admin sees what was blocked and why, and lifts it with a reason.*

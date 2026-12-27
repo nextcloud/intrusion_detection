@@ -357,6 +357,7 @@ class BlocklistFactsProviderTest extends IntegrationTestCase {
 			$this->time(),
 			new GuardTimer(FixedCaches::none(), $this->time()),
 			Server::get(PendingCounts::class),
+			$this->createMock(ContainerInterface::class),
 		);
 		return [$guard, $context, $resolver];
 	}

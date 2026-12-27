@@ -103,6 +103,39 @@ class FetchMetadataTest extends TestCase {
 	}
 
 	/**
+	 * @return array<string, array{bool, string, array<string, string>}>
+	 */
+	public static function navigations(): array {
+		$page = ['Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'];
+		$navigation = ['Sec-Fetch-Mode' => 'navigate', 'Sec-Fetch-Dest' => 'document'] + $page;
+		return [
+			'a link' => [true, 'GET', $navigation],
+			'a form' => [true, 'POST', $navigation],
+			'a browser over plain http' => [true, 'GET', $page],
+			'a client that takes any HTML' => [false, 'GET', ['Accept' => 'text/html, */*']],
+			'a client that takes anything' => [false, 'GET', ['Accept' => '*/*']],
+			'no headers' => [false, 'GET', []],
+			'a navigation that wants no HTML' => [false, 'GET', ['Accept' => 'application/json'] + $navigation],
+			'a script' => [false, 'GET', ['Sec-Fetch-Mode' => 'cors', 'Sec-Fetch-Dest' => 'empty'] + $page],
+			'a frame' => [false, 'GET', ['Sec-Fetch-Dest' => 'iframe'] + $navigation],
+			'an image' => [false, 'GET', ['Sec-Fetch-Mode' => 'no-cors', 'Sec-Fetch-Dest' => 'image'] + $page],
+			'an API client' => [false, 'GET', ['OCS-APIRequest' => 'true'] + $navigation],
+			'a request a script marks' => [false, 'GET', ['X-Requested-With' => 'XMLHttpRequest'] + $page],
+			'a client that logs in' => [false, 'GET', ['Authorization' => 'Basic eDp5'] + $navigation],
+			'HEAD' => [false, 'HEAD', $navigation],
+			'PROPFIND' => [false, 'PROPFIND', $navigation],
+		];
+	}
+
+	/**
+	 * @param array<string, string> $headers
+	 */
+	#[DataProvider('navigations')]
+	public function testPageNavigations(bool $expected, string $method, array $headers): void {
+		$this->assertSame($expected, FetchMetadata::isPageNavigation($this->request($method, $headers)));
+	}
+
+	/**
 	 * @param array<string, string> $headers
 	 */
 	private function request(string $method, array $headers): IRequest {

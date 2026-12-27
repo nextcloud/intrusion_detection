@@ -101,6 +101,36 @@ final class FetchMetadata {
 	}
 
 	/**
+	 * Whether a browser asks for a page to show in a tab, so that a person
+	 * will read the answer: a link, a typed address or a form. Scripts of a
+	 * page, embedded content, API and WebDAV clients never match.
+	 *
+	 * Browsers send no fetch metadata over plain http, and old ones never
+	 * do. Those name XHTML among the types they accept for a page, which
+	 * other clients that accept HTML rarely do.
+	 */
+	public static function isPageNavigation(IRequest $request): bool {
+		if (!in_array(strtoupper($request->getMethod()), ['GET', 'POST'], true) || $request->getHeader('Authorization') !== '') {
+			return false;
+		}
+		foreach (self::SCRIPT_HEADERS as $header) {
+			if ($request->getHeader($header) !== '') {
+				return false;
+			}
+		}
+		$accept = self::header($request, 'Accept');
+		if (!str_contains($accept, 'text/html')) {
+			return false;
+		}
+		$mode = self::header($request, 'Sec-Fetch-Mode');
+		$dest = self::header($request, 'Sec-Fetch-Dest');
+		if ($mode === '' && $dest === '') {
+			return str_contains($accept, 'application/xhtml+xml');
+		}
+		return $mode === 'navigate' && $dest === 'document';
+	}
+
+	/**
 	 * Whether the browser says another site started the request: by
 	 * `Sec-Fetch-Site`, or by an Origin when it sends no fetch metadata. Only
 	 * called once an Origin of this server was ruled out.
