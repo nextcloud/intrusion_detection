@@ -66,6 +66,19 @@ describe('LookupBox', () => {
 		expect(wrapper.text()).toContain('1 detection in the last 30 days')
 	})
 
+	test('an account that was one of several targets says so', async () => {
+		const { detection } = makeDetail()
+		const detections = [
+			{ ...detection, id: snowflake(1), accounts: 6 },
+			{ ...detection, id: snowflake(2), accounts: 20 },
+			{ ...detection, id: snowflake(3), accounts: 1 },
+			{ ...detection, id: snowflake(4), accounts: 6, uid: 'alice' },
+		]
+		vi.mocked(lookup).mockResolvedValue({ kind: 'user', query: 'alice', bans: [], detections, user: { uid: 'alice', displayName: 'Alice Liddell' } })
+		const wrapper = await search('alice')
+		expect(wrapper.findAll('[data-test="lookup-one-of"]').map((note) => note.text())).toEqual(['one of 6 accounts', 'one of 20 or more accounts'])
+	})
+
 	test('nothing found explains what can be looked up', async () => {
 		vi.mocked(lookup).mockResolvedValue({ kind: 'none', query: 'zzz', bans: [], detections: [], user: null })
 		const wrapper = await search('zzz')

@@ -230,7 +230,7 @@ class ResourceControllersTest extends TestCase {
 		$this->assertInstanceOf(DetectionFilter::class, $captured);
 		$this->assertSame(['a_check', 'other_check'], $captured->checkIds);
 		$this->assertSame(['high', 'critical'], $captured->severities);
-		$this->assertSame('bob', $captured->uid);
+		$this->assertSame('bob', $captured->account);
 		$this->assertSame('2001:db8::1', $captured->ip);
 		$this->assertFalse($captured->enforced);
 		$this->assertSame(1_789_000_000, $captured->since);

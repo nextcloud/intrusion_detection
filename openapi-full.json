@@ -1230,6 +1230,7 @@
                     "ip",
                     "netKey",
                     "uid",
+                    "accounts",
                     "shareId",
                     "hits",
                     "createdAt",
@@ -1274,6 +1275,10 @@
                     "uid": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "accounts": {
+                        "type": "integer",
+                        "format": "int64"
                     },
                     "shareId": {
                         "type": "integer",
@@ -9881,7 +9886,7 @@
                     {
                         "name": "user",
                         "in": "query",
-                        "description": "Only detections about this account",
+                        "description": "Only detections about this account, or naming it as one of several",
                         "schema": {
                             "type": "string",
                             "default": ""
@@ -10360,7 +10365,7 @@
             "get": {
                 "operationId": "detection_api-lookup",
                 "summary": "Look up a block reference, an address or an account",
-                "description": "A reference (like K7Q2-MPXA, in any case, with or without the dash) returns its block; an address returns the blocks covering it and its recent detections; an account returns the recent detections about it.\nThis endpoint requires admin access",
+                "description": "A reference (like K7Q2-MPXA, in any case, with or without the dash) returns its block; an address returns the blocks covering it and its recent detections; an account returns the recent detections about it or naming it, such as an attack on several accounts.\nThis endpoint requires admin access",
                 "tags": [
                     "detection_api"
                 ],

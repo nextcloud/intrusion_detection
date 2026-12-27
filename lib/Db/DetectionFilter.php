@@ -17,6 +17,7 @@ final class DetectionFilter {
 	public function __construct(
 		public readonly array $checkIds = [],
 		public readonly array $severities = [],
+		/** Only detections of this account itself, as its own pages show them */
 		public readonly ?string $uid = null,
 		public readonly ?string $ip = null,
 		public readonly ?bool $enforced = null,
@@ -28,6 +29,8 @@ final class DetectionFilter {
 		public readonly ?string $afterId = null,
 		/** Only detections the user answered "Was this you?" for (true), or did not (false) */
 		public readonly ?bool $answered = null,
+		/** Only detections about this account or naming it, e.g. as one of the targets of an attack */
+		public readonly ?string $account = null,
 	) {
 	}
 }

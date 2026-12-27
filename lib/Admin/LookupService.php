@@ -32,7 +32,7 @@ use OCP\IUserManager;
  * (K7Q2-MPXA, in any case, with or without the dash), a refused login the
  * reference of its refusal ({@see StepUpReference}). An address shows the
  * blocks that cover it and its recent detections; an account shows the
- * detections about it.
+ * detections about it and those naming it, such as an attack on several accounts.
  *
  * @psalm-import-type IntrusionDetectionLookup from ResponseDefinitions
  * @psalm-import-type IntrusionDetectionDetection from ResponseDefinitions
@@ -112,7 +112,7 @@ class LookupService {
 		if ($user !== null) {
 			$result['kind'] = 'user';
 			$result['user'] = ['uid' => $user->getUID(), 'displayName' => $user->getDisplayName()];
-			$result['detections'] = $this->recentDetections(uid: $user->getUID(), l: $l);
+			$result['detections'] = $this->recentDetections(account: $user->getUID(), l: $l);
 		}
 		return $result;
 	}
@@ -133,12 +133,12 @@ class LookupService {
 	/**
 	 * @return list<IntrusionDetectionDetection>
 	 */
-	private function recentDetections(IL10N $l, ?string $ip = null, ?string $uid = null): array {
+	private function recentDetections(IL10N $l, ?string $ip = null, ?string $account = null): array {
 		return $this->detections->rows($this->detectionMapper->findList(new DetectionFilter(
-			uid: $uid,
 			ip: $ip,
 			since: $this->timeFactory->getTime() - self::DETECTION_DAYS * 86400,
 			limit: self::DETECTION_LIMIT,
+			account: $account,
 		)), $l);
 	}
 }

@@ -16,6 +16,8 @@ use OCA\IntrusionDetection\Config\CheckSettings;
 use OCA\IntrusionDetection\Config\Prerequisites;
 use OCA\IntrusionDetection\Db\BanMapper;
 use OCA\IntrusionDetection\Db\StatsMapper;
+use OCA\IntrusionDetection\Definition\Category;
+use OCA\IntrusionDetection\Definition\CheckDefinition;
 use OCA\IntrusionDetection\Detection\DetectionTotals;
 use OCA\IntrusionDetection\Learning\LearningService;
 use OCA\IntrusionDetection\Perf\GuardTimer;
@@ -150,6 +152,8 @@ class StatusService {
 		}
 
 		$cost = $this->timer->summary();
+		// Administration changes also name who made or approved them.
+		$administration = array_keys(array_filter($this->registry->all(), static fn (CheckDefinition $check): bool => $check->category === Category::Administration));
 
 		return [
 			'last24h' => [
@@ -158,7 +162,7 @@ class StatusService {
 				'observed' => $observed,
 				'blockedAddresses' => $this->stats->bansCreatedSince($since),
 				'wouldHaveBlocked' => $this->stats->wouldHaveBlockedSince($since),
-				'accounts' => $this->stats->accountsSince($since),
+				'accounts' => $this->stats->accountsSince($since, $administration),
 				'categories' => array_values($categories),
 			],
 			'activeBans' => $this->bans->countActive($now),

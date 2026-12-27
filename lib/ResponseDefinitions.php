@@ -205,6 +205,7 @@ namespace OCA\IntrusionDetection;
  *     ip: ?string,
  *     netKey: ?string,
  *     uid: ?string,
+ *     accounts: int,
  *     shareId: ?int,
  *     hits: int,
  *     createdAt: int,

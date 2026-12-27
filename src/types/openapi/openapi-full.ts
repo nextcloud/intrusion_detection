@@ -613,7 +613,7 @@ export type paths = {
         };
         /**
          * Look up a block reference, an address or an account
-         * @description A reference (like K7Q2-MPXA, in any case, with or without the dash) returns its block; an address returns the blocks covering it and its recent detections; an account returns the recent detections about it.
+         * @description A reference (like K7Q2-MPXA, in any case, with or without the dash) returns its block; an address returns the blocks covering it and its recent detections; an account returns the recent detections about it or naming it, such as an attack on several accounts.
          *     This endpoint requires admin access
          */
         get: operations["detection_api-lookup"];
@@ -1731,6 +1731,8 @@ export type components = {
             ip: string | null;
             netKey: string | null;
             uid: string | null;
+            /** Format: int64 */
+            accounts: number;
             /** Format: int64 */
             shareId: number | null;
             /** Format: int64 */
@@ -4900,7 +4902,7 @@ export interface operations {
                 check?: string;
                 /** @description Only these severities (comma-separated: low, medium, high, critical) */
                 severity?: string;
-                /** @description Only detections about this account */
+                /** @description Only detections about this account, or naming it as one of several */
                 user?: string;
                 /** @description Only detections from this address */
                 address?: string;

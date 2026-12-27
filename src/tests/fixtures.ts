@@ -77,6 +77,7 @@ export function makeDetail(overrides: Partial<DetectionDetail> = {}): DetectionD
 			ip: '203.0.113.7',
 			netKey: '203.0.113.0/24',
 			uid: null,
+			accounts: 0,
 			shareId: null,
 			hits: 1,
 			createdAt: 1_790_000_000,

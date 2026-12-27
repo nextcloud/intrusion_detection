@@ -58,7 +58,7 @@ class DetectionApiController extends AdminOCSController {
 	 *
 	 * @param string $check Only these checks (comma-separated ids)
 	 * @param string $severity Only these severities (comma-separated: low, medium, high, critical)
-	 * @param string $user Only detections about this account
+	 * @param string $user Only detections about this account, or naming it as one of several
 	 * @param string $address Only detections from this address
 	 * @param ''|'enforced'|'observed' $mode Only detections Nextcloud acted on, or only observed ones
 	 * @param int<0, max> $since Only detections since this Unix time
@@ -110,13 +110,13 @@ class DetectionApiController extends AdminOCSController {
 		$filter = new DetectionFilter(
 			checkIds: $checkIds,
 			severities: $severities,
-			uid: $user === '' ? null : $user,
 			ip: $ip,
 			enforced: $mode === '' ? null : $mode === 'enforced',
 			since: $since > 0 ? $since : null,
 			// One more than asked for tells whether there are more, without counting them all.
 			limit: $limit + 1,
 			offset: $offset,
+			account: $user === '' ? null : $user,
 		);
 		$found = $this->detectionMapper->findList($filter);
 		return new DataResponse([
@@ -162,7 +162,8 @@ class DetectionApiController extends AdminOCSController {
 	 *
 	 * A reference (like K7Q2-MPXA, in any case, with or without the dash)
 	 * returns its block; an address returns the blocks covering it and its
-	 * recent detections; an account returns the recent detections about it.
+	 * recent detections; an account returns the recent detections about it or naming
+	 * it, such as an attack on several accounts.
 	 *
 	 * @param string $q What to look up
 	 * @return DataResponse<Http::STATUS_OK, IntrusionDetectionLookup, array{}>
