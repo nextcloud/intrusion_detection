@@ -8,7 +8,7 @@ import type { Ban, CheckRef, Traps } from '../types.ts'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import BlocksTab from './BlocksTab.vue'
-import { fetchBans, fetchTraps } from '../services/api.ts'
+import { fetchBans, fetchTraps, liftBans } from '../services/api.ts'
 
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 
@@ -16,6 +16,7 @@ vi.mock('../services/api.ts', async (importOriginal) => ({
 	...(await importOriginal<object>()),
 	fetchBans: vi.fn(),
 	fetchTraps: vi.fn(),
+	liftBans: vi.fn(),
 }))
 
 const check = (id: string): CheckRef => ({ id, name: id, mode: { configured: 'protect', effective: 'protect', reason: null, missing: null, default: 'protect' } })
@@ -97,5 +98,63 @@ describe('the Blocks tab', () => {
 		const wrapper = await mountTab()
 		expect(wrapper.text()).toContain('The decoys could not be loaded')
 		expect(wrapper.find('#blocks-active').exists()).toBe(true)
+	})
+
+	describe('with several blocks', () => {
+		const limits = { minDuration: 300, maxDuration: 7776000, maxNote: 255, levelDurations: [14400, 86400, 604800] }
+		const ban = (id: string, overrides: Partial<Ban> = {}): Ban => ({ id, reference: `K7Q2-MPX${id}`, cidr: `203.0.113.${id}/32`, scope: 'ip', level: 1, checkId: 'trap_url', checkName: 'Trap URLs', detectionId: null, createdBy: null, note: null, createdAt: 1_760_000_000, expiresAt: 1_760_086_400, liftedAt: null, liftedBy: null, liftNote: null, active: true, ...overrides })
+
+		beforeEach(() => {
+			vi.mocked(fetchBans).mockReset().mockResolvedValue({ bans: [ban('1'), ban('2'), ban('3', { active: false })], hasMore: false, activeCount: 2, limits })
+			vi.mocked(liftBans).mockReset()
+		})
+
+		test('the search asks the server once typing pauses', async () => {
+			vi.useFakeTimers()
+			const wrapper = await mountTab()
+			await wrapper.get('[data-test="ban-search"] input, input[data-test="ban-search"]').setValue(' 203.0 ')
+			await vi.advanceTimersByTimeAsync(500)
+			expect(vi.mocked(fetchBans).mock.lastCall!.slice(0, 4)).toEqual([false, 50, 0, '203.0'])
+			vi.useRealTimers()
+		})
+
+		test('selected blocks are lifted with one reason, and what failed stays in the dialog', async () => {
+			const wrapper = mount(BlocksTab, { global: { stubs: { ...stubs, LiftBanDialog: false, NcDialog: { props: ['name', 'open'], template: '<form v-if="open" data-test="dialog"><h2>{{ name }}</h2><slot /></form>' } } } })
+			await flushPromises()
+			expect(wrapper.findAll('[data-test="ban-select"]'), 'an ended block cannot be selected').toHaveLength(2)
+			expect(wrapper.find('[data-test="ban-lift-selected"]').exists()).toBe(false)
+			await wrapper.get('[data-test="ban-select-all"] input, input[data-test="ban-select-all"]').setValue(true)
+			await flushPromises()
+			expect(wrapper.text()).toContain('2 selected')
+			await wrapper.get('[data-test="ban-lift-selected"]').trigger('click')
+			expect(wrapper.get('[data-test="dialog"] h2').text()).toBe('Lift 2 blocks?')
+
+			vi.mocked(liftBans).mockResolvedValue({ lifted: [ban('1')], failed: [{ id: '2', message: 'This block could not be lifted. Please try again.' }] })
+			vi.mocked(fetchBans).mockResolvedValue({ bans: [ban('2')], hasMore: false, activeCount: 1, limits })
+			await wrapper.get('[data-test="dialog"] textarea').setValue('False alarm')
+			await wrapper.get('[data-test="dialog"]').trigger('submit')
+			await flushPromises()
+			expect(liftBans).toHaveBeenCalledWith(['1', '2'], 'False alarm')
+			expect(wrapper.get('[data-test="lift-partial"]').text()).toContain('1 block was lifted.')
+			expect(wrapper.get('[data-test="lift-partial"]').text()).toContain('203.0.113.2: This block could not be lifted.')
+			expect(wrapper.get('[data-test="dialog"] h2').text()).toBe('Lift the block of 203.0.113.2?')
+		})
+
+		test('the download follows the search and the switch, page by page', async () => {
+			const blobs: Blob[] = []
+			vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: (blob: Blob) => blobs.push(blob) && 'blob:x', revokeObjectURL: vi.fn() }))
+			vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+			const wrapper = await mountTab()
+			vi.mocked(fetchBans).mockReset()
+				.mockResolvedValueOnce({ bans: [ban('1', { note: '=HYPERLINK("http://evil")' })], hasMore: true, activeCount: 2, limits })
+				.mockResolvedValueOnce({ bans: [ban('2')], hasMore: false, activeCount: 2, limits })
+			await wrapper.get('[data-test="ban-download"]').trigger('click')
+			await flushPromises()
+			expect(vi.mocked(fetchBans).mock.calls).toEqual([[false, 100, 0, ''], [false, 100, 100, '']])
+			const lines = (await blobs[0]!.text()).split('\r\n')
+			expect(lines).toHaveLength(3)
+			expect(lines[1]).toContain('"203.0.113.1","K7Q2-MPX1","Trap URLs","1"')
+			expect(lines[1], 'no formula').toContain('"\'=HYPERLINK(""http://evil"")"')
+		})
 	})
 })

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\IntrusionDetection\Tests\Unit\Controller;
 
 use OCA\IntrusionDetection\Admin\BanPresenter;
+use OCA\IntrusionDetection\Admin\BanSearch;
 use OCA\IntrusionDetection\Admin\CheckList;
 use OCA\IntrusionDetection\Admin\DailyStats;
 use OCA\IntrusionDetection\Admin\DetectionPresenter;
@@ -57,6 +58,7 @@ use OCP\IUserSession;
 use OCP\L10N\IFactory;
 use OCP\Server;
 use PHPUnit\Framework\MockObject\MockObject;
+use Psr\Log\LoggerInterface;
 use Test\TestCase;
 
 /**
@@ -127,7 +129,7 @@ class ResourceControllersTest extends TestCase {
 		$request = $this->createMock(IRequest::class);
 		$this->checkApi = new CheckApiController($request, $l, $actors, $this->registry, $this->settings, $this->status, $this->checks, $this->levels, $this->createMock(ApprovalService::class));
 		$this->detectionApi = new DetectionApiController($request, $l, $actors, $this->detectionMapper, $this->detections, $this->createMock(DailyStats::class), $this->createMock(LookupService::class), $this->createMock(DetectionReviews::class));
-		$this->banApi = new BanApiController($request, $l, $actors, $time, $this->banMapper, $this->banService, $this->bans);
+		$this->banApi = new BanApiController($request, $l, $actors, $time, $this->banMapper, $this->banService, $this->bans, $this->createMock(BanSearch::class), $this->createMock(LoggerInterface::class));
 		$this->settingsApi = new SettingsApiController($request, $l, $actors, $this->status, $this->learning, $this->createMock(LearningRecap::class), $this->globalSettings, $this->transfer);
 	}
 
@@ -207,6 +209,33 @@ class ResourceControllersTest extends TestCase {
 		}
 		$this->expectException(OCSNotFoundException::class);
 		$this->checkApi->resetCheck('internal_one');
+	}
+
+	public function testABlockThatFailsDoesNotStopTheOthersFromBeingLifted(): void {
+		$this->bans->method('presentAll')->willReturnCallback(static fn (array $bans): array => array_map(static fn (Ban $ban): array => ['cidr' => (string)$ban->getCidr()], $bans));
+		$this->banService->method('liftById')->willReturnCallback(static function (string $id): Ban {
+			if ($id === '2') {
+				throw new \RuntimeException('deadlock');
+			}
+			if ($id === '3') {
+				throw new DoesNotExistException('gone');
+			}
+			$ban = new Ban();
+			$ban->setCidr($id);
+			return $ban;
+		});
+		$data = $this->banApi->liftBans(['1', '2', '3', '4', '1'], 'false alarm')->getData();
+		$this->assertSame(['1', '4'], array_column($data['lifted'], 'cidr'));
+		$this->assertSame(['2', '3'], array_column($data['failed'], 'id'));
+		$this->assertStringNotContainsString('deadlock', $data['failed'][0]['message']);
+	}
+
+	public function testLiftingSeveralBlocksNeedsAReasonAndASensibleNumber(): void {
+		$this->banService->expects($this->never())->method('liftById');
+		$this->assertSame('note', $this->banApi->liftBans(['1'], ' ')->getData()['param']);
+		$this->assertSame('ids', $this->banApi->liftBans([], 'x')->getData()['param']);
+		$this->assertSame('ids', $this->banApi->liftBans(['1; DROP'], 'x')->getData()['param']);
+		$this->assertSame('ids', $this->banApi->liftBans(array_map('strval', range(1, 101)), 'x')->getData()['param']);
 	}
 
 	public function testDetectionFiltersAreValidatedAndPassedOn(): void {

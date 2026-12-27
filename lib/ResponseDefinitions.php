@@ -263,6 +263,11 @@ namespace OCA\IntrusionDetection;
  *     levelDurations: list<int>,
  * }
  *
+ * @psalm-type IntrusionDetectionLiftedBans = array{
+ *     lifted: list<IntrusionDetectionBan>,
+ *     failed: list<array{id: string, message: string}>,
+ * }
+ *
  * @psalm-type IntrusionDetectionBanList = array{
  *     bans: list<IntrusionDetectionBan>,
  *     hasMore: bool,

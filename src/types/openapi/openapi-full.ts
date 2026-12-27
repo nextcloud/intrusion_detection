@@ -156,6 +156,28 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/ocs/v2.php/apps/intrusion_detection/api/v1/bans/lift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lift several blocks with one reason
+         * @description Each block is lifted, and written to the audit log, by itself: when one fails, the others are lifted all the same.
+         *     This endpoint requires admin access
+         *     This endpoint requires password confirmation
+         */
+        post: operations["ban_api-lift-bans"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ocs/v2.php/apps/intrusion_detection/api/v1/export": {
         parameters: {
             query?: never;
@@ -2060,6 +2082,13 @@ export type components = {
         LearningRecapResult: {
             recap: components["schemas"]["LearningRecap"] | null;
         };
+        LiftedBans: {
+            lifted: components["schemas"]["Ban"][];
+            failed: {
+                id: string;
+                message: string;
+            }[];
+        };
         LoggedOutElsewhere: {
             /** Format: int64 */
             sessions: number;
@@ -3070,6 +3099,8 @@ export interface operations {
                 limit?: number;
                 /** @description Skip this many */
                 offset?: number;
+                /** @description Only blocks of this address (or addresses that start like this), with this reference (or its beginning), or by checks with this in their name */
+                search?: string;
             };
             header: {
                 /** @description Required to be true for the API request to pass */
@@ -3294,6 +3325,88 @@ export interface operations {
             };
             /** @description The block does not exist */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "ban_api-lift-bans": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required to be true for the API request to pass */
+                "OCS-APIRequest": boolean;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The block ids, at most 100 */
+                    ids: string[];
+                    /**
+                     * @description Why the blocks are lifted
+                     * @default
+                     */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Tells which blocks were lifted, or were already, and which were not */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["LiftedBans"];
+                        };
+                    };
+                };
+            };
+            /** @description The note is missing or too long, or there are no blocks or too many */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["Error"];
+                        };
+                    };
+                };
+            };
+            /** @description Current user is not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Logged in account must be an admin */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

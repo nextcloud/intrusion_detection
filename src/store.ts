@@ -15,6 +15,7 @@ import type {
 	GlobalSetting,
 	IncidentRequest,
 	InitialState,
+	LiftedBans,
 	LoginApproval,
 	Mode,
 	ParamType,
@@ -38,6 +39,7 @@ import {
 	fetchStatus,
 	fetchWaitingLogins,
 	liftBan,
+	liftBans,
 	rejectRequest,
 	resetCheck,
 	resetSettings,
@@ -347,6 +349,18 @@ export async function banAdd(ban: { target: string, level: number, duration?: nu
 	const added = await addBan(ban)
 	await invalidate(...FROM_BANS)
 	return added
+}
+
+/**
+ * Lift several blocks; some may fail while the others are lifted.
+ *
+ * @param ids - The blocks
+ * @param note - Why they are lifted
+ */
+export async function banLiftMany(ids: string[], note: string): Promise<LiftedBans> {
+	const result = await liftBans(ids, note)
+	await invalidate(...FROM_BANS)
+	return result
 }
 
 /**
