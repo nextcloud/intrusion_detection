@@ -67,7 +67,7 @@ class ApproverIndependence {
 	 * now, as far as their accounts are concerned.
 	 */
 	public function othersCanApprove(Approval $approval, ?string $except = null): bool {
-		$others = array_map(static fn (IUser $u): string => $u->getUID(), $this->approvers->except(array_values(array_filter([$approval->getRequestedBy(), $approval->getSubjectUid(), $except], is_string(...)))));
+		$others = array_map(static fn (IUser $u): string => $u->getUID(), $this->approvers->except(array_values(array_filter([$approval->getRequestedBy(), $approval->getSubjectUid(), $except], static fn (?string $uid): bool => $uid !== null))));
 		return $others !== [] && array_diff($others, $this->changedByOthers($approval, $others)) !== [];
 	}
 
