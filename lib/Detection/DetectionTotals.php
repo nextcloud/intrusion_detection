@@ -64,14 +64,14 @@ class DetectionTotals implements IPurges {
 	 * Count a new detection.
 	 */
 	public function created(Detection $detection): void {
-		$this->add('created', intdiv((int)$detection->getCreatedTime(), 3600), (string)$detection->getCheckId(), (string)$detection->getSeverity(), $detection->isEnforced());
+		$this->add('created', intdiv((int)$detection->getCreatedTime(), 3600), (string)$detection->getCheckId(), $detection->getSeverity(), $detection->isEnforced());
 	}
 
 	/**
 	 * Count a detection whose severity a merged hit raised, under its new severity.
 	 */
 	public function raised(Detection $detection, int $now): void {
-		$this->add('raised', intdiv($now, 3600), (string)$detection->getCheckId(), (string)$detection->getSeverity(), $detection->isEnforced());
+		$this->add('raised', intdiv($now, 3600), (string)$detection->getCheckId(), $detection->getSeverity(), $detection->isEnforced());
 	}
 
 	/**
