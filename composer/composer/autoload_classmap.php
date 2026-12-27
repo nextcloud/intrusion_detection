@@ -504,6 +504,7 @@ return array(
     'OCA\\IntrusionDetection\\Middleware\\SessionBlockedException' => $baseDir . '/../lib/Middleware/SessionBlockedException.php',
     'OCA\\IntrusionDetection\\Middleware\\SessionStateMiddleware' => $baseDir . '/../lib/Middleware/SessionStateMiddleware.php',
     'OCA\\IntrusionDetection\\Migration\\Version1000Date20261023000000' => $baseDir . '/../lib/Migration/Version1000Date20261023000000.php',
+    'OCA\\IntrusionDetection\\Migration\\Version1001Date20261227030000' => $baseDir . '/../lib/Migration/Version1001Date20261227030000.php',
     'OCA\\IntrusionDetection\\Net\\AttackTools' => $baseDir . '/../lib/Net/AttackTools.php',
     'OCA\\IntrusionDetection\\Net\\FetchMetadata' => $baseDir . '/../lib/Net/FetchMetadata.php',
     'OCA\\IntrusionDetection\\Net\\Ipv6Networks' => $baseDir . '/../lib/Net/Ipv6Networks.php',
