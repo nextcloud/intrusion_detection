@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 namespace OCA\IntrusionDetection\Tests\Integration;
 
+use OCA\IntrusionDetection\Cache\Caches;
 use OCA\IntrusionDetection\Perf\FreshRequestProbe;
+use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -21,6 +23,10 @@ use PHPUnit\Framework\Attributes\Group;
 class FreshRequestBenchmarkTest extends IntegrationTestCase {
 	/** Classes of the app a plain request loads at most, guards and settings together */
 	private const MAX_APP_CLASSES = 45;
+	/** Before PHP 8.4, core cannot build services lazily and loads their dependencies, too */
+	private const MAX_APP_CLASSES_NOT_LAZY = 48;
+	/** With a memory cache, the guard also looks for a credential used in two places */
+	private const MAX_EXTRA_CLASSES_WITH_CACHE = 9;
 	/** A generous bound for slow test machines; a new process measured about 1 ms without opcache */
 	private const SETTINGS_BUDGET_US = 25000;
 
@@ -36,7 +42,9 @@ class FreshRequestBenchmarkTest extends IntegrationTestCase {
 		$this->assertSame([], $checks, 'no check, step-up reason or explanation class is loaded');
 		$this->assertNotContains('OCA\\IntrusionDetection\\Definition\\CheckDefinition', $result['classes']);
 		$this->assertContains('OCA\\IntrusionDetection\\Config\\LexiconData', $result['classes']);
-		$this->assertLessThanOrEqual(self::MAX_APP_CLASSES, $result['app_classes'], implode(', ', $result['classes']));
+		$max = (PHP_VERSION_ID >= 80400 ? self::MAX_APP_CLASSES : self::MAX_APP_CLASSES_NOT_LAZY)
+			+ (Server::get(Caches::class)->isAvailable() ? self::MAX_EXTRA_CLASSES_WITH_CACHE : 0);
+		$this->assertLessThanOrEqual($max, $result['app_classes'], implode(', ', $result['classes']));
 		$this->assertLessThan(self::SETTINGS_BUDGET_US, $result['settings_us']);
 		$this->assertLessThanOrEqual(2, $result['queries'], 'a cold address verdict is one query per enabled source');
 	}

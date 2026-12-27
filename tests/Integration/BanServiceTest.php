@@ -240,10 +240,12 @@ class BanServiceTest extends IntegrationTestCase {
 	}
 
 	public function testLiftEndsTheBanAndInvalidatesTheCache(): void {
-		$result = $this->bans->ban(SourceKey::fromIp('198.51.100.7'), 'trap_url');
-		$versionBefore = Server::get(AppState::class)->get(AddressCache::VERSION_STATE);
-		$this->bans->lift($result->ban, 'admin', 'false alarm');
-		$this->assertNotSame($versionBefore, Server::get(AppState::class)->get(AddressCache::VERSION_STATE));
+		$versions = 0;
+		$bans = $this->freshService(state: $this->countingState($versions));
+		$result = $bans->ban(SourceKey::fromIp('198.51.100.7'), 'trap_url');
+		$this->assertSame(1, $versions);
+		$bans->lift($result->ban, 'admin', 'false alarm');
+		$this->assertSame(2, $versions, 'The cached verdicts change with the block and with its end');
 		$stored = $this->mapper->findById($result->ban->getId());
 		$this->assertNotNull($stored->getLiftedAt());
 		$this->assertSame('admin', $stored->getLiftedBy());
@@ -777,6 +779,9 @@ class BanServiceTest extends IntegrationTestCase {
 	 * The service with nothing cached from earlier tests (the allowlist and
 	 * server ranges are read once per instance).
 	 */
+	/**
+	 * @param ?AppState $state keeps the version of the cached verdicts, as on a server without a distributed cache, whatever this one has
+	 */
 	private function freshService(?Caches $lockCaches = null, ?AppState $state = null, ?IRequest $request = null): BanService {
 		$ranges = new ProtectedRanges($this->appConfig, Server::get(ServerAddresses::class));
 		return new BanService(
@@ -793,7 +798,7 @@ class BanServiceTest extends IntegrationTestCase {
 				Server::get(CheckRegistry::class),
 			),
 			$this->appSettings(),
-			$state === null ? Server::get(AddressCache::class) : new AddressCache(Server::get(Caches::class), $state),
+			$state === null ? Server::get(AddressCache::class) : new AddressCache(FixedCaches::none(), $state),
 			Server::get(AddressResolver::class),
 			new RemoteAddressResolver($request ?? $this->createMock(IRequest::class), Server::get(IThrottler::class), Server::get(ServerAddresses::class)),
 			$ranges,

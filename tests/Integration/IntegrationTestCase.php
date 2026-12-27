@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\IntrusionDetection\Tests\Integration;
 
+use OCA\IntrusionDetection\Address\AddressCache;
 use OCA\IntrusionDetection\AppInfo\Application;
 use OCA\IntrusionDetection\Audit\AuditLogger;
 use OCA\IntrusionDetection\BackgroundJob\AlertMailJob;
@@ -28,9 +29,12 @@ use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
 use OCA\IntrusionDetection\Detection\DetectionService;
 use OCA\IntrusionDetection\Detection\IFacts;
+use OCA\IntrusionDetection\Net\ProtectedRanges;
+use OCA\IntrusionDetection\Net\ServerAddresses;
 use OCA\IntrusionDetection\Notification\AdminAlerts;
 use OCA\IntrusionDetection\Notification\ShareOwnerAlerts;
 use OCA\IntrusionDetection\Notification\UserAlerts;
+use OCA\IntrusionDetection\Response\FlaggedSources;
 use OCA\IntrusionDetection\Response\ResponseEngine;
 use OCA\IntrusionDetection\Signal\SignalDispatcher;
 use OCA\IntrusionDetection\State\AppState;
@@ -52,6 +56,13 @@ use Test\TestCase;
  * the tests change; its own tests switch it on.
  */
 abstract class IntegrationTestCase extends TestCase {
+	/** What shared services remember for the rest of a request, which here lasts for all tests: service => property => value when nothing is remembered */
+	private const REMEMBERED = [
+		FlaggedSources::class => ['sourceFlags' => [], 'toolFlags' => []],
+		ProtectedRanges::class => ['ranges' => null],
+		ServerAddresses::class => ['remembered' => null],
+	];
+
 	/** @var list<string>|null */
 	private static ?array $tables = null;
 
@@ -120,6 +131,15 @@ abstract class IntegrationTestCase extends TestCase {
 		}
 		usort($jobs, static fn (array $a, array $b): int => (int)$a['id'] <=> (int)$b['id']);
 		return $jobs;
+	}
+
+	/**
+	 * The version of the cached verdicts, wherever the server's caches keep it.
+	 */
+	protected function verdictVersion(): string {
+		$cache = new AddressCache(Server::get(Caches::class), Server::get(AppState::class));
+		self::invokePrivate($cache, 'init');
+		return self::invokePrivate($cache, 'version');
 	}
 
 	protected function checkSettings(): CheckSettings {
@@ -201,6 +221,11 @@ abstract class IntegrationTestCase extends TestCase {
 		}
 		// What the services remember in the memory cache would outlive a test.
 		Server::get(Caches::class)->clear();
+		foreach (self::REMEMBERED as $service => $properties) {
+			foreach ($properties as $property => $forgotten) {
+				(new \ReflectionProperty($service, $property))->setValue(Server::get($service), $forgotten);
+			}
+		}
 		foreach ($this->appConfig->getKeys(Application::APP_ID) as $key) {
 			if ($key !== 'enabled' && $key !== 'installed_version' && $key !== 'types') {
 				$this->appConfig->deleteKey(Application::APP_ID, $key);

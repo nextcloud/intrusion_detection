@@ -50,7 +50,7 @@ use Psr\Log\LoggerInterface;
  * session cookie are verified by the first rule and cost nothing more.
  */
 class CredentialUseResolver {
-	public const CONTEXT_KEY = TokenConcurrentUse::ID . '.use';
+	public const CONTEXT_KEY = PresentedCredential::CHECK_ID . '.use';
 
 	public function __construct(
 		private readonly RequestContext $context,

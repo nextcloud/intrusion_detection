@@ -15,6 +15,7 @@ use OC\AppFramework\Middleware\MiddlewareDispatcher;
 use OC\Core\Middleware\TwoFactorMiddleware;
 use OCA\IntrusionDetection\Middleware\SessionStateMiddleware;
 use OCP\Server;
+use PHPUnit\Framework\Attributes\Group;
 use Test\TestCase;
 
 /**
@@ -22,6 +23,7 @@ use Test\TestCase;
  * middleware: a login that still needs its second factor goes to the
  * challenge first.
  */
+#[Group('DB')]
 class MiddlewareOrderTest extends TestCase {
 	public function testItRunsInEveryAppAfterTheTwoFactorMiddleware(): void {
 		$context = Server::get(Coordinator::class)->getRegistrationContext();
