@@ -23,8 +23,13 @@ use OCP\IDBConnection;
  * and the id, each one from where the last one ended (keyset paging): a
  * batch never walks the rows, or the dead index entries, that earlier
  * batches deleted.
+ *
+ * A batch may be larger than an IN list can be: its ids are always handed
+ * out at most IN_LIST at a time.
  */
 final class BatchedDelete {
+	/** Oracle rejects longer IN lists, and core logs an error for them on every database */
+	public const IN_LIST = 1000;
 	public const BATCH = 1000;
 	public const MAX_BATCHES = 100;
 
@@ -33,7 +38,8 @@ final class BatchedDelete {
 	 * @param string $orderColumn an integer column of the condition that an index starts with (after the condition's equality columns)
 	 * @param \Closure(IQueryBuilder): mixed $where adds the condition to a query on the table
 	 * @param IQueryBuilder::PARAM_INT_ARRAY|IQueryBuilder::PARAM_STR_ARRAY $idType
-	 * @param ?\Closure(list<int|string>): void $beforeDelete runs with the ids of each batch before it is deleted, e.g. to delete dependent rows
+	 * @param int $batch how many ids one select reads
+	 * @param ?\Closure(list<int|string>): void $beforeDelete runs with at most IN_LIST ids before their rows are deleted, e.g. to delete dependent rows
 	 * @return int how many rows were deleted
 	 */
 	public static function run(
@@ -62,9 +68,9 @@ final class BatchedDelete {
 	}
 
 	/**
-	 * The ids of the rows that match, a batch at a time, in the order of
-	 * `$orderColumn` and the id. The caller may change or delete each batch
-	 * before it asks for the next one.
+	 * The ids of the rows that match, read a batch at a time and handed out
+	 * at most IN_LIST at a time, in the order of `$orderColumn` and the id.
+	 * The caller may change or delete these rows before it asks for the next.
 	 *
 	 * @param \Closure(IQueryBuilder): mixed $where adds the condition to a query on the table
 	 * @param IQueryBuilder::PARAM_INT_ARRAY|IQueryBuilder::PARAM_STR_ARRAY $idType
@@ -110,7 +116,9 @@ final class BatchedDelete {
 				return;
 			}
 			$ids = array_map(static fn (array $row): int|string => $ints ? (int)$row[$idColumn] : (string)$row[$idColumn], $rows);
-			yield $ids;
+			foreach (array_chunk($ids, self::IN_LIST) as $part) {
+				yield $part;
+			}
 			$last = end($rows);
 			$after = [(int)$last[$orderColumn], $ints ? (int)$last[$idColumn] : (string)$last[$idColumn]];
 			if (count($rows) < $batch) {

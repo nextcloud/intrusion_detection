@@ -13,6 +13,7 @@ use OCA\IntrusionDetection\AdminChange\Approvers;
 use OCA\IntrusionDetection\AppInfo\Application;
 use OCA\IntrusionDetection\Cache\Caches;
 use OCA\IntrusionDetection\Config\UserKeys;
+use OCA\IntrusionDetection\Db\BatchedDelete;
 use OCA\IntrusionDetection\Notification\MailReach;
 use OCA\IntrusionDetection\State\AppState;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -238,9 +239,11 @@ class ConfirmationCoverage {
 
 		$this->withoutEmail($qb, 'p');
 		$withoutSecondFactor = $qb->createFunction('NOT EXISTS (' . $this->secondFactors($qb, 'p')->getSQL() . ')');
-		$qb->andWhere($untrustedOnly === []
-			? $withoutSecondFactor
-			: $qb->expr()->orX($withoutSecondFactor, $qb->expr()->in('p.userid', $qb->createNamedParameter($untrustedOnly, IQueryBuilder::PARAM_STR_ARRAY))));
+		$untrusted = array_map(
+			static fn (array $uids): string => $qb->expr()->in('p.userid', $qb->createNamedParameter($uids, IQueryBuilder::PARAM_STR_ARRAY)),
+			array_chunk($untrustedOnly, BatchedDelete::IN_LIST),
+		);
+		$qb->andWhere($untrusted === [] ? $withoutSecondFactor : $qb->expr()->orX($withoutSecondFactor, ...$untrusted));
 	}
 
 	/**
