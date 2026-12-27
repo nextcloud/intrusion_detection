@@ -30,7 +30,8 @@ use Psr\Container\ContainerInterface;
  * The page a blocked person sees in a browser: until when the block lasts,
  * the reference to give to the administrator, and the contact an
  * administrator may have set. Every other client keeps the plain text or
- * JSON it gets without this page.
+ * JSON it gets without this page. In a language the app is not translated to,
+ * the page shows core's sentence, if core is.
  *
  * Attackers request it a lot, so it is one small static document without a
  * script, an image or any other request, and reads only settings that are
@@ -40,13 +41,16 @@ class BlockedPage {
 	/** End times are rounded up to this many seconds, so "about 18:00" is never too early */
 	private const ROUND_TO = 300;
 
+	/** What core shows when a guard refuses a request, translated with core */
+	private const CORE_TEXT = 'Access from your network is temporarily blocked. If you think this is a mistake, contact your administrator and give them this reference: %s';
+
 	private const CSS = ':root{color-scheme:light dark;--bg:#f5f5f5;--card:#fff;--text:#222;--muted:#595959;--line:#dbdbdb;--link:#00679e}'
 		. '@media(prefers-color-scheme:dark){:root{--bg:#171717;--card:#222;--text:#ebebeb;--muted:#a8a8a8;--line:#444;--link:#6cc0ee}}'
 		. '*{box-sizing:border-box}'
 		. 'body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Oxygen-Sans,Cantarell,Ubuntu,"Helvetica Neue",Arial,sans-serif}'
 		. 'main{width:100%;max-width:480px;padding:32px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}'
 		. 'h1{margin:0 0 12px;font-size:22px;line-height:1.3}p{margin:0 0 12px}.name{color:var(--muted);font-size:14px}'
-		. 'code{display:block;margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:18px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;-webkit-user-select:all;user-select:all}'
+		. 'code{display:block;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:18px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;-webkit-user-select:all;user-select:all}'
 		. 'a{color:var(--link)}main>:last-child{margin-bottom:0}';
 
 	public function __construct(
@@ -122,19 +126,36 @@ class BlockedPage {
 
 	private function render(GuardDecision $decision): string {
 		$l = $this->l10nFactory->get(Application::APP_ID);
-		$language = $l->getLanguageCode();
-		$title = self::escape($l->t('Access blocked'));
-		$name = self::escape($this->defaults->getName());
-		$contact = $this->settings->blockedPageContact();
+		$title = $l->t('Access blocked');
+		$until = $this->until($decision, $l);
+		$ask = $l->t('If you think this is a mistake, contact your administrator and give them this reference:');
+		$name = $this->defaults->getName();
+		$reference = '<code dir="ltr">' . self::escape($decision->getReference()) . '</code>';
+		$contact = self::linked($this->settings->blockedPageContact());
+
+		if ($title === 'Access blocked' || str_starts_with($until, 'Access from your network') || str_starts_with($ask, 'If you think')) {
+			$core = $this->l10nFactory->get('lib');
+			$sentence = $core->t(self::CORE_TEXT, ['{reference}']);
+			if (!str_starts_with($core->getLanguageCode(), 'en') && $sentence !== sprintf(self::CORE_TEXT, '{reference}')) {
+				// The app is not translated yet: core's sentence rather than a language the visitor did not ask for.
+				return $this->document($core->getLanguageCode(), $name, '<h1>' . self::escape($name) . '</h1>'
+					. '<p>' . str_replace('{reference}', $reference, self::escape($sentence)) . '</p>'
+					. ($contact === '' ? '' : '<p>' . $contact . '</p>'));
+			}
+		}
+		return $this->document($l->getLanguageCode(), $title . ' – ' . $name, '<p class="name">' . self::escape($name) . '</p><h1>' . self::escape($title) . '</h1>'
+			. '<p>' . self::escape($until) . '</p><p>' . self::escape($ask) . '</p>' . $reference
+			. ($contact === '' ? '' : '<p>' . str_replace('{contact}', $contact, self::escape($l->t('Contact: %s', ['{contact}']))) . '</p>'));
+	}
+
+	/**
+	 * @param string $content HTML
+	 */
+	private function document(string $language, string $title, string $content): string {
 		return '<!DOCTYPE html><html lang="' . self::escape(str_replace('_', '-', $language)) . '" dir="' . self::escape($this->l10nFactory->getLanguageDirection($language)) . '">'
 			. '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-			. '<title>' . $title . ' – ' . $name . '</title><style>' . self::CSS . '</style></head>'
-			. '<body><main><p class="name">' . $name . '</p><h1>' . $title . '</h1>'
-			. '<p>' . self::escape($this->until($decision, $l)) . '</p>'
-			. '<p>' . self::escape($l->t('If you think this is a mistake, contact your administrator and give them this reference:')) . '</p>'
-			. '<code dir="ltr">' . self::escape($decision->getReference()) . '</code>'
-			. ($contact === '' ? '' : '<p>' . str_replace('{contact}', self::linked($contact), self::escape($l->t('Contact: %s', ['{contact}']))) . '</p>')
-			. '</main></body></html>';
+			. '<title>' . self::escape($title) . '</title><style>' . self::CSS . '</style></head>'
+			. '<body><main>' . $content . '</main></body></html>';
 	}
 
 	/**

@@ -32,6 +32,11 @@ class BlockedPageTest extends TestCase {
 	private string $contact = '';
 	private string $name = 'Example Cloud';
 	private string $language = 'en';
+	/** @var array<string, string> the app's translations */
+	private array $texts = [];
+	private string $coreLanguage = 'en';
+	/** Core's translated sentence, null when it has none */
+	private ?string $coreText = null;
 
 	/** @var list<array{0: int, 1: array<string, string>, 2: string}> what was sent */
 	private array $sent = [];
@@ -118,6 +123,39 @@ class BlockedPageTest extends TestCase {
 		$this->assertStringContainsString('<code dir="ltr">&lt;i&gt;</code>', $this->sent[0][2]);
 	}
 
+	public function testALanguageOnlyCoreIsTranslatedToShowsCoresSentence(): void {
+		$this->coreLanguage = 'ar';
+		$this->coreText = 'محظور <%s>.';
+		$this->contact = 'help@example.com';
+		$this->answer(GuardDecision::deny(14400, 'K7Q2-MPXA'));
+		$body = $this->sent[0][2];
+		$this->assertStringContainsString('<html lang="ar" dir="rtl">', $body);
+		$this->assertStringContainsString('<title>Example Cloud</title>', $body);
+		$this->assertStringContainsString('<main><h1>Example Cloud</h1><p>محظور &lt;<code dir="ltr">K7Q2-MPXA</code>&gt;.</p>'
+			. '<p><a dir="ltr" href="mailto:help@example.com">help@example.com</a></p></main>', $body);
+		$this->assertDoesNotMatchRegularExpression('~Access|mistake|Contact~', $body);
+	}
+
+	public function testALanguageNothingIsTranslatedToGetsTheEnglishPage(): void {
+		$this->coreLanguage = 'de';
+		$this->answer(GuardDecision::deny(14400, 'K7Q2-MPXA'));
+		$this->assertStringContainsString('<html lang="en" dir="ltr">', $this->sent[0][2]);
+		$this->assertStringContainsString('<h1>Access blocked</h1>', $this->sent[0][2]);
+	}
+
+	public function testATranslatedAppShowsItsOwnPage(): void {
+		$this->language = $this->coreLanguage = 'de';
+		$this->coreText = 'Gesperrt: %s';
+		$this->texts = [
+			'Access blocked' => 'Zugriff gesperrt',
+			'Access from your network is blocked for about %s.' => 'Der Zugriff ist etwa %s gesperrt.',
+			'If you think this is a mistake, contact your administrator and give them this reference:' => 'Nennen Sie Ihrer Administration diese Referenz:',
+		];
+		$this->answer(GuardDecision::deny(14400, 'K7Q2-MPXA'));
+		$this->assertStringContainsString('<h1>Zugriff gesperrt</h1>', $this->sent[0][2]);
+		$this->assertStringNotContainsString('Gesperrt:', $this->sent[0][2]);
+	}
+
 	public function testALanguageWrittenFromTheRightTurnsThePage(): void {
 		$this->language = 'ar';
 		$this->answer(GuardDecision::deny(14400, 'K7Q2-MPXA'));
@@ -177,11 +215,14 @@ class BlockedPageTest extends TestCase {
 	private function page(): BlockedPage {
 		$l = $this->createMock(IL10N::class);
 		$l->method('getLanguageCode')->willReturn($this->language);
-		$l->method('t')->willReturnCallback(static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters));
+		$l->method('t')->willReturnCallback(fn (string $text, array $parameters = []): string => vsprintf($this->texts[$text] ?? $text, $parameters));
 		$l->method('n')->willReturnCallback(static fn (string $one, string $many, int $count): string => str_replace('%n', (string)$count, $count === 1 ? $one : $many));
 		$l->method('l')->willReturnCallback(static fn (string $type, \DateTime $date): string => $date->format($type === 'time' ? 'H:i' : 'Y-m-d H:i'));
+		$core = $this->createMock(IL10N::class);
+		$core->method('getLanguageCode')->willReturn($this->coreLanguage);
+		$core->method('t')->willReturnCallback(fn (string $text, array $parameters = []): string => vsprintf($this->coreText ?? $text, $parameters));
 		$factory = $this->createMock(IFactory::class);
-		$factory->method('get')->willReturn($l);
+		$factory->method('get')->willReturnCallback(static fn (string $app): IL10N => $app === 'lib' ? $core : $l);
 		$factory->method('getLanguageDirection')->willReturnCallback(static fn (string $language): string => $language === 'ar' ? 'rtl' : 'ltr');
 		$settings = $this->createMock(AppSettings::class);
 		$settings->method('blockedPageContact')->willReturn($this->contact);
