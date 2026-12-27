@@ -234,7 +234,7 @@ Everything lives under **Administration settings → Intrusion detection**, in f
 
 **Blocklists.** Spamhaus DROP (IPv4 and IPv6) and FireHOL level 1, plus network lists for Amazon Web Services, Google Cloud, Oracle Cloud, DigitalOcean and Tor exit nodes. All are off until you switch them on; you can add your own `https://` lists and pin the SHA-256 of their file. See [Blocklists and the firewall export](docs/blocklists.md) for the formats, the limits and what you trust.
 
-**Firewall export.** Write the active blocks to files your firewall reads, so blocked addresses are dropped before they reach the web server: `bans.txt`, an nftables script (`bans.nft`), an `ipset restore` script (`bans.ipset`) and an append-only `bans.log` for fail2ban. The admin page shows ready-made nftables, ipset, fail2ban and systemd snippets. The export directory can only be set in `config.php` (`intrusion_detection.export_dir`) and must be outside every web root, and the app never runs a firewall command itself.
+**Firewall export.** Write the active blocks to files your firewall reads, so blocked addresses are dropped before they reach the web server: `bans.txt`, an nftables script (`bans.nft`), an `ipset restore` script (`bans.ipset`) and an append-only `bans.log` for fail2ban. The admin page shows ready-made nftables, ipset, fail2ban and systemd snippets. The export directory can only be set in `config.php` (`intrusion_detection.export_dir`) and must be outside every web root, and the app never runs a firewall command itself. In a cluster, each server [writes its own files](docs/blocklists.md#in-a-cluster).
 
 **Administrators from trusted networks only.** One switch in the login confirmation settings: a password login of an administrator from outside your trusted networks (office, VPN) then needs the second factor or, if you switched it on, another admin's approval, and an email code only without both. A remembered device is not enough, because the point is the network. A browser session let in from a trusted network ends when it is used elsewhere, and an account made administrator logs in again. Apps with app passwords and single sign-on are not affected. "Needs attention" warns you when the list of trusted networks is empty, or when an administrator has neither an email address nor a second factor, so nobody is locked out by surprise. `occ` keeps working from the server.
 
@@ -295,7 +295,7 @@ occ intrusion:benchmark                       # measure the cost per request
 | `intrusion:bans:lift` | Lift a block by its id, its reference or an address it covers |
 | `intrusion:detections:list` | List recent detections |
 | `intrusion:detections:explain` | Explain why a detection happened and what Nextcloud did |
-| `intrusion:export:write` | Write the firewall export files now |
+| `intrusion:export:write` | Write the firewall export files on this server now; with `--if-changed` for the cron of each server of a cluster |
 | `intrusion:blocklists:list` | List the blocklists and network lists with their sync status |
 | `intrusion:blocklists:sync` | Download one list, or every enabled list, now |
 | `intrusion:blocklists:set` | Switch a list on or off, change its mode or interval, or add your own |

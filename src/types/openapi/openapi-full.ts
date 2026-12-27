@@ -1817,6 +1817,13 @@ export type components = {
                 };
             };
         };
+        ExportNode: {
+            name: string;
+            /** Format: int64 */
+            lastWriteAt: number | null;
+            errorText: string | null;
+            behind: boolean;
+        };
         FailedLoginActivity: {
             /** Format: int64 */
             count: number;
@@ -1855,6 +1862,7 @@ export type components = {
             errorAt: number | null;
             /** Format: int64 */
             entries: number;
+            nodes: components["schemas"]["ExportNode"][];
             configKey: string;
             snippetsUseDirectory: boolean;
             exampleDirectory: string;

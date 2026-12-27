@@ -403,6 +403,8 @@ return array(
     'OCA\\IntrusionDetection\\Export\\ExportEntry' => $baseDir . '/../lib/Export/ExportEntry.php',
     'OCA\\IntrusionDetection\\Export\\ExportException' => $baseDir . '/../lib/Export/ExportException.php',
     'OCA\\IntrusionDetection\\Export\\ExportFormat' => $baseDir . '/../lib/Export/ExportFormat.php',
+    'OCA\\IntrusionDetection\\Export\\ExportNode' => $baseDir . '/../lib/Export/ExportNode.php',
+    'OCA\\IntrusionDetection\\Export\\ExportNodes' => $baseDir . '/../lib/Export/ExportNodes.php',
     'OCA\\IntrusionDetection\\Export\\ExportRenderer' => $baseDir . '/../lib/Export/ExportRenderer.php',
     'OCA\\IntrusionDetection\\Export\\ExportStatus' => $baseDir . '/../lib/Export/ExportStatus.php',
     'OCA\\IntrusionDetection\\Export\\FirewallExporter' => $baseDir . '/../lib/Export/FirewallExporter.php',

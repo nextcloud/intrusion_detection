@@ -48,3 +48,25 @@ Two core settings in `config.php` weaken this, and the app cannot tell:
 ## The firewall export folder
 
 The export (`intrusion_detection.export_dir` in `config.php`) writes the active blocks and `bans.log` to a folder that your firewall reads. The app refuses a folder inside the data directory, inside the Nextcloud installation or an apps folder, a folder that contains the installation, and a world-writable one. It cannot know which other folders your web server serves: choose a folder outside every web root, for example `/var/lib/nextcloud-ids`, so that the list of blocked addresses is never public.
+
+### In a cluster
+
+The folder is on one server, but the background job runs on one server at a time: with several servers, each of them must write its own files. Run this from the cron of the web server user on every server, for example every five minutes like the background job:
+
+```
+*/5 * * * * php /var/www/nextcloud/occ intrusion:export:write --if-changed
+```
+
+It writes only when the blocks or the settings changed since the last write on that server, and prints nothing otherwise. Without `--if-changed` the files are written in any case. The background job keeps writing the files of the server it runs on; a single server needs nothing else.
+
+What each server last wrote is kept separately. `occ intrusion:status` and the admin page list the servers once there is more than one, with the time of their last write, and say when the export did not run on a server for two hours. They learn about a server when the export runs there or when it handles a request that blocks an address. A server they have not heard of for two days leaves the list.
+
+Servers are told apart by their host name. Containers often get a random one; then set a fixed name per server in its `config.php`:
+
+```php
+'intrusion_detection.export_node' => 'web1',
+```
+
+If several servers share one export folder, for example on a network file system, give all of them the same name.
+
+**`bans.log` is different.** The other files are complete on every server that writes them. `bans.log` is appended to at once by the server that handled the request, so on each server it holds only the blocks and lifts of the requests that server handled, and a block and its lift can be in the logs of two servers. A block or lift from `occ`, or by a background job, is in the log of the server it ran on. `intrusion:export:write` does not add missing lines. So in a cluster, load `bans.nft`, `bans.ipset` or `bans.txt` into the firewall of each server, or let one fail2ban read the logs of all servers.

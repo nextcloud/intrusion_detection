@@ -17,6 +17,7 @@ final class ExportStatus {
 	 * @param ?string $directory the configured directory, as written in config.php
 	 * @param list<ExportFormat> $formats
 	 * @param ?string $error an {@see ExportException} code: why nothing can be written, or why the last write failed
+	 * @param list<ExportNode> $nodes the servers that write the export
 	 */
 	public function __construct(
 		public readonly ?string $directory,
@@ -25,6 +26,7 @@ final class ExportStatus {
 		public readonly ?string $error,
 		public readonly ?int $errorAt,
 		public readonly int $entries,
+		public readonly array $nodes = [],
 	) {
 	}
 
@@ -33,7 +35,7 @@ final class ExportStatus {
 	}
 
 	/**
-	 * @return array{directory: ?string, active: bool, formats: list<string>, files: list<string>, lastWriteAt: ?int, error: ?string, errorAt: ?int, entries: int}
+	 * @return array{directory: ?string, active: bool, formats: list<string>, files: list<string>, lastWriteAt: ?int, error: ?string, errorAt: ?int, entries: int, nodes: list<array{name: string, lastWriteAt: ?int, lastRunAt: ?int, error: ?string, behind: bool}>}
 	 */
 	public function toArray(): array {
 		return [
@@ -45,6 +47,7 @@ final class ExportStatus {
 			'error' => $this->error,
 			'errorAt' => $this->errorAt,
 			'entries' => $this->entries,
+			'nodes' => array_map(static fn (ExportNode $n): array => $n->toArray(), $this->nodes),
 		];
 	}
 }

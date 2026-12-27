@@ -14,6 +14,7 @@ use OCA\IntrusionDetection\Export\ExportDirectory;
 use OCA\IntrusionDetection\Export\ExportException;
 use OCA\IntrusionDetection\Export\FirewallExporter;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 class Write extends Base {
@@ -27,7 +28,8 @@ class Write extends Base {
 	protected function configure(): void {
 		parent::configure();
 		$this->setName('intrusion:export:write')
-			->setDescription('Write the firewall export files now (bans.txt, bans.nft, bans.ipset)');
+			->setDescription('Write the firewall export files on this server now (bans.txt, bans.nft, bans.ipset)')
+			->addOption('if-changed', null, InputOption::VALUE_NONE, 'Write only when the blocks or the settings changed since the last write on this server, and print nothing otherwise; for the cron of each server of a cluster');
 	}
 
 	#[\Override]
@@ -37,10 +39,13 @@ class Write extends Base {
 			return self::FAILURE;
 		}
 		try {
-			$status = $this->exporter->write();
+			$status = $input->getOption('if-changed') ? $this->exporter->writeIfChanged() : $this->exporter->write();
 		} catch (ExportException $e) {
 			$output->writeln('<error>Nothing written: ' . self::describe($e->reason) . '</error>');
 			return self::FAILURE;
+		}
+		if ($status === null) {
+			return self::SUCCESS;
 		}
 		if ($input->getOption('output') !== self::OUTPUT_FORMAT_PLAIN) {
 			$this->writeArrayInOutputFormat($input, $output, $status->toArray());

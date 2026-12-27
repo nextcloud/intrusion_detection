@@ -422,6 +422,13 @@ namespace OCA\IntrusionDetection;
  *     content: string,
  * }
  *
+ * @psalm-type IntrusionDetectionExportNode = array{
+ *     name: string,
+ *     lastWriteAt: ?int,
+ *     errorText: ?string,
+ *     behind: bool,
+ * }
+ *
  * @psalm-type IntrusionDetectionFirewallExport = array{
  *     directory: ?string,
  *     active: bool,
@@ -432,6 +439,7 @@ namespace OCA\IntrusionDetection;
  *     errorText: ?string,
  *     errorAt: ?int,
  *     entries: int,
+ *     nodes: list<IntrusionDetectionExportNode>,
  *     configKey: string,
  *     snippetsUseDirectory: bool,
  *     exampleDirectory: string,
