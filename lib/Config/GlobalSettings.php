@@ -62,6 +62,8 @@ final class GlobalSettings {
 	public const RISKY_NETWORK_OFFICE_NETWORKS = 'risky_network_office_networks';
 	/** Whether a password login of an administrator from outside the trusted networks needs extra confirmation */
 	public const ADMIN_TRUSTED_NETWORKS_ONLY = 'admin_trusted_networks_only';
+	/** Whether an app password of an administrator is refused outside the trusted networks and the account's own */
+	public const ADMIN_APP_PASSWORD_NETWORKS_ONLY = 'admin_app_password_networks_only';
 	/** Groups whose members may log in from hosting and Tor networks without extra confirmation */
 	public const RISKY_NETWORK_EXEMPT_GROUPS = 'risky_network_exempt_groups';
 	/** Whether users see the intrusion detection part of their security settings */
@@ -143,6 +145,7 @@ final class GlobalSettings {
 				new ParamDefinition(self::RISK_ENABLED, ParamType::Bool, true),
 				new ParamDefinition(self::RISKY_NETWORK_OFFICE_NETWORKS, ParamType::CidrList, [], maxItems: 100),
 				new ParamDefinition(self::ADMIN_TRUSTED_NETWORKS_ONLY, ParamType::Bool, false),
+				new ParamDefinition(self::ADMIN_APP_PASSWORD_NETWORKS_ONLY, ParamType::Bool, false),
 				new ParamDefinition(self::RISKY_NETWORK_EXEMPT_GROUPS, ParamType::StringList, [], itemPattern: '/^[^\x00-\x1f\x7f]{1,255}$/u', maxItems: 20),
 				new ParamDefinition(self::PERSONAL_PAGE_ENABLED, ParamType::Bool, true),
 				new ParamDefinition(self::STALE_CREDENTIALS_REMOVE_DAYS, ParamType::Int, 0, min: 0, max: 3650),

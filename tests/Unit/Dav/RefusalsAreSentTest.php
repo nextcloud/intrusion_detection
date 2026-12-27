@@ -9,8 +9,10 @@ declare(strict_types=1);
 
 namespace OCA\IntrusionDetection\Tests\Unit\Dav;
 
+use OCA\IntrusionDetection\Config\AppSettings;
 use OCA\IntrusionDetection\Dav\GuardDecisionPlugin;
 use OCA\IntrusionDetection\Dav\SessionStatePlugin;
+use OCA\IntrusionDetection\Login\CoreSession;
 use OCA\IntrusionDetection\Login\RequestContext;
 use OCA\IntrusionDetection\Login\SessionMarkers;
 use OCA\IntrusionDetection\SessionState\ISessionStateRule;
@@ -114,7 +116,7 @@ class RefusalsAreSentTest extends TestCase {
 		};
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($rule);
-		$rules = new class($container, $this->createMock(LoggerInterface::class), new RequestContext(), $this->createMock(IRequest::class)) extends SessionStateRules {
+		$rules = new class($container, $this->createMock(LoggerInterface::class), new RequestContext(), $this->createMock(IRequest::class), $this->createMock(AppSettings::class), $this->createMock(CoreSession::class)) extends SessionStateRules {
 			protected function classes(): array {
 				return [ISessionStateRule::class];
 			}

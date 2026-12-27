@@ -27,6 +27,8 @@ use OCP\User\Events\UserLoggedInWithCookieEvent;
 final class LoginFacts {
 	/** What the step-up decided; null when it did not run */
 	public ?LoginConfirmation $confirmation = null;
+	/** Whether the login used an app password that is refused for its network */
+	public bool $appPasswordRefused = false;
 	/** The account's remembered device the login came from */
 	public ?KnownDevice $device = null;
 
@@ -39,6 +41,7 @@ final class LoginFacts {
 	 * @param \Closure(): ?bool $gate whether this is the first login of the hour with its credential from its address; null when it cannot tell
 	 * @param \Closure(): bool $bypass whether the address is on the brute-force allowlist
 	 * @param \Closure(): bool $resumable whether a session that was never confirmed could come back now
+	 * @param bool $adminAppPasswordNetworksOnly whether administrators may use app passwords from known networks only
 	 */
 	public function __construct(
 		public readonly UserLoggedInEvent|UserLoggedInWithCookieEvent $event,
@@ -50,6 +53,7 @@ final class LoginFacts {
 		private readonly \Closure $gate,
 		private readonly \Closure $bypass,
 		private readonly \Closure $resumable,
+		public readonly bool $adminAppPasswordNetworksOnly = false,
 	) {
 	}
 

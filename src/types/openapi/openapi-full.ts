@@ -1640,6 +1640,13 @@ export type components = {
             };
             /** Format: int64 */
             approvers: number;
+            adminAppPasswords: {
+                uid: string;
+                displayName: string;
+                network: string;
+                /** Format: int64 */
+                lastUsedAt: number;
+            }[];
         };
         ConfirmationMethod: {
             id: string;

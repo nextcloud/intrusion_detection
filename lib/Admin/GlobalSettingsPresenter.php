@@ -247,7 +247,11 @@ class GlobalSettingsPresenter {
 			), self::GROUP_RISKY_NETWORK],
 			GlobalSettings::ADMIN_TRUSTED_NETWORKS_ONLY => [new ParamText(
 				$l->t('Administrators log in with their password from trusted networks only'),
-				$l->t('A password login of an administrator (the admin group or delegated administration) from outside the trusted networks must be confirmed with a second factor or, when it is on, another administrator\'s approval, and only without both with an email code; a remembered device is not enough. A browser session let in from a trusted network ends when it is used elsewhere, and an account made administrator logs in again. Apps that send the password cannot confirm, so they are refused. For an account without any way to confirm, your choice for risky logins that cannot be confirmed decides. Apps with app passwords and single sign-on are not affected. Locked out? Run "occ config:app:set intrusion_detection admin_trusted_networks_only --value=false" on the server.'),
+				$l->t('A password login of an administrator (the admin group or delegated administration) from outside the trusted networks must be confirmed with a second factor or, when it is on, another administrator\'s approval, and only without both with an email code; a remembered device is not enough. A browser session let in from a trusted network ends when it is used elsewhere, and an account made administrator logs in again. Apps that send the password cannot confirm, so they are refused. For an account without any way to confirm, your choice for risky logins that cannot be confirmed decides. App passwords have their own setting, and single sign-on is not affected. Locked out? Run "occ config:app:set intrusion_detection admin_trusted_networks_only --value=false" on the server.'),
+			), self::GROUP_STEP_UP],
+			GlobalSettings::ADMIN_APP_PASSWORD_NETWORKS_ONLY => [new ParamText(
+				$l->t('Administrators use app passwords from known networks only'),
+				$l->t('App passwords need no confirmation, so a copied one works from anywhere. With this on, the app passwords of an administrator (the admin group or delegated administration) are refused outside the trusted networks and the networks the administrator allowed for their own account by answering "Yes, it was me". The administrator is told about a refused app, at most once an hour. Logging in with a browser is not affected.'),
 			), self::GROUP_STEP_UP],
 			GlobalSettings::RISKY_NETWORK_EXEMPT_GROUPS => [new ParamText(
 				$l->t('Exempt groups'),

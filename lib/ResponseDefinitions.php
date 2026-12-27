@@ -816,6 +816,7 @@ namespace OCA\IntrusionDetection;
  *     users: array{withoutMethod: int, active: int},
  *     admins: array{total: int, withoutEmail: int, withoutSecondFactor: int, withNeither: list<string>},
  *     approvers: int,
+ *     adminAppPasswords: list<array{uid: string, displayName: string, network: string, lastUsedAt: int}>,
  * }
  *
  * @psalm-type IntrusionDetectionConfirmationPreset = array{

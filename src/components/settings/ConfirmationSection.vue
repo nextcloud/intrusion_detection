@@ -17,6 +17,7 @@ import SectionCard from '../common/SectionCard.vue'
 import SettingsGroup from '../common/SettingsGroup.vue'
 import ShowMore from '../common/ShowMore.vue'
 import SkeletonBlock from '../common/SkeletonBlock.vue'
+import AppPasswordNetworks from '../confirmation/AppPasswordNetworks.vue'
 import MethodSteps from '../confirmation/MethodSteps.vue'
 import PendingApprovals from '../confirmation/PendingApprovals.vue'
 import PolicyTable from '../confirmation/PolicyTable.vue'
@@ -30,6 +31,7 @@ import { n, t } from '../../utils/l10n.ts'
 const KNOWN_DEVICE = 'known_device_enabled'
 const ADMIN_APPROVAL = 'step_up_admin_approval'
 const ADMIN_NETWORKS = 'admin_trusted_networks_only'
+const APP_PASSWORD_NETWORKS = 'admin_app_password_networks_only'
 const TRUSTED_NETWORKS = 'risky_network_office_networks'
 
 const PRESETS: { value: ConfirmationPreset, label: () => string, description: () => string }[] = [
@@ -49,6 +51,7 @@ const reasonsOpen = ref(false)
 const switchOn = (name: string) => state.settings.find((s) => s.name === name)?.value === true
 const approvalOn = computed(() => switchOn(ADMIN_APPROVAL))
 const adminNetworksOn = computed(() => switchOn(ADMIN_NETWORKS))
+const appPasswordNetworksOn = computed(() => switchOn(APP_PASSWORD_NETWORKS))
 const trustedNetworks = computed(() => state.settings.filter((s) => s.name === TRUSTED_NETWORKS))
 const noTrustedNetworks = computed(() => {
 	const value = trustedNetworks.value[0]?.value
@@ -158,19 +161,35 @@ async function showReasons() {
 							:modelValue="adminNetworksOn"
 							:loading="busy === ADMIN_NETWORKS"
 							:disabled="busy !== null"
-							:description="t(APP_ID, 'From anywhere else, an administrator\'s password login needs the second factor or another administrator\'s approval, and only without both an email code; a remembered device is not enough. A browser session let in from a trusted network ends when it is used elsewhere. Apps with app passwords and single sign-on are not affected.')"
+							:description="t(APP_ID, 'From anywhere else, an administrator\'s password login needs the second factor or another administrator\'s approval, and only without both an email code; a remembered device is not enough. A browser session let in from a trusted network ends when it is used elsewhere. App passwords have their own switch, and single sign-on is not affected.')"
 							@update:modelValue="toggle(ADMIN_NETWORKS, $event)">
 							{{ t(APP_ID, 'Administrators log in with their password from trusted networks only') }}
 						</NcCheckboxRadioSwitch>
 					</div>
-					<div v-if="adminNetworksOn" :class="$style.networks" data-test="admin-networks-details">
+					<div data-test="admin-app-passwords">
+						<NcCheckboxRadioSwitch
+							type="switch"
+							:modelValue="appPasswordNetworksOn"
+							:loading="busy === APP_PASSWORD_NETWORKS"
+							:disabled="busy !== null"
+							:description="t(APP_ID, 'App passwords need no confirmation, so a copied one works from anywhere. With this on, those of administrators are refused outside the trusted networks and the networks they allowed for their own account. They are told, and can allow the network. Logging in with a browser is not affected.')"
+							@update:modelValue="toggle(APP_PASSWORD_NETWORKS, $event)">
+							{{ t(APP_ID, 'Administrators use app passwords from known networks only') }}
+						</NcCheckboxRadioSwitch>
+					</div>
+					<div v-if="data.adminAppPasswords.length > 0" :class="$style.networks">
+						<AppPasswordNetworks :uses="data.adminAppPasswords" :refused="appPasswordNetworksOn" />
+					</div>
+					<div v-if="adminNetworksOn || appPasswordNetworksOn" :class="$style.networks" data-test="admin-networks-details">
 						<NcNoteCard
 							v-if="noTrustedNetworks"
 							type="warning"
 							data-test="admin-networks-empty"
-							:text="t(APP_ID, 'There are no trusted networks yet, so every administrator login from anywhere needs confirmation.')" />
+							:text="adminNetworksOn
+								? t(APP_ID, 'There are no trusted networks yet, so every administrator login from anywhere needs confirmation.')
+								: t(APP_ID, 'There are no trusted networks yet, so app passwords of administrators work only from networks they allowed for their own account.')" />
 						<SettingsGroup v-if="trustedNetworks.length > 0" :settings="trustedNetworks" />
-						<p :class="$style.muted">
+						<p v-if="adminNetworksOn" :class="$style.muted">
 							{{ t(APP_ID, 'Locked out? Run "occ config:app:set intrusion_detection admin_trusted_networks_only --value=false" on the server.') }}
 						</p>
 					</div>

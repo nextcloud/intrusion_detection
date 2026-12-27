@@ -11,10 +11,12 @@ namespace OCA\IntrusionDetection\Listener;
 
 use OCA\IntrusionDetection\AppInfo\Application;
 use OCA\IntrusionDetection\Config\AppSettings;
+use OCA\IntrusionDetection\Confirm\AdminAppPasswords;
 use OCA\IntrusionDetection\Confirm\UnconfirmedSessions;
 use OCA\IntrusionDetection\Dav\RemoteSessionCheck;
 use OCA\IntrusionDetection\Listener\Login\ILoginStep;
 use OCA\IntrusionDetection\Listener\Login\LoginFacts;
+use OCA\IntrusionDetection\Login\CoreSession;
 use OCA\IntrusionDetection\Login\LoginClassifier;
 use OCA\IntrusionDetection\Login\LoginGate;
 use OCA\IntrusionDetection\Login\RequestContext;
@@ -43,7 +45,8 @@ use Psr\Log\LoggerInterface;
  * Failures are logged per step and never break the login. The one
  * exception is a login with a step-up on a remote.php request that the
  * app's WebDAV plugins do not guard: it is refused there
- * ({@see RemoteSessionCheck::atLogin()}). What depends on the request is
+ * ({@see RemoteSessionCheck::atLogin()}), and so is an app password that
+ * may not be used from its network. What depends on the request is
  * looked up per login: core keeps its listeners for the whole process.
  *
  * @template-implements IEventListener<UserLoggedInEvent|UserLoggedInWithCookieEvent>
@@ -60,6 +63,7 @@ class LoginListener implements IEventListener {
 	 */
 	public const STEPS = [
 		Login\StepUpStep::class,
+		Login\AdminAppPasswordStep::class,
 		Login\AdminSessionStep::class,
 		Login\RecordStep::class,
 		Login\PayloadStep::class,
@@ -117,6 +121,11 @@ class LoginListener implements IEventListener {
 				RemoteSessionCheck::atLogin($request, $this->context, $facts->confirmation);
 			}
 		}
+		if ($facts->appPasswordRefused) {
+			RemoteSessionCheck::appPasswordAtLogin($this->container->get(IRequest::class), $this->context, function () use ($facts): void {
+				$this->container->get(AdminAppPasswords::class)->recordRefusal($facts->user, $facts->source, $this->container->get(CoreSession::class)->loginTokenId(), $facts->userAgent);
+			});
+		}
 	}
 
 	/**
@@ -146,6 +155,7 @@ class LoginListener implements IEventListener {
 			fn (): ?bool => $source === null ? null : $this->gate->isFirst($user->getUID(), $source->ipKey, $now),
 			static fn (): bool => $source !== null && $addresses->isBypassListed($source),
 			fn (): bool => UnconfirmedSessions::mayExistIn($this->hotState, $now),
+			$this->settings->adminAppPasswordNetworksOnly(),
 		);
 	}
 }

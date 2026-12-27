@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 namespace OCA\IntrusionDetection\Tests\Unit\Middleware;
 
+use OCA\IntrusionDetection\Config\AppSettings;
 use OCA\IntrusionDetection\Dav\SessionStatePlugin;
+use OCA\IntrusionDetection\Login\CoreSession;
 use OCA\IntrusionDetection\Login\SessionMarkers;
 use OCA\IntrusionDetection\Middleware\SessionBlockedException;
 use OCA\IntrusionDetection\Middleware\SessionStateMiddleware;
@@ -51,7 +53,7 @@ class RateLimitAnswerTest extends TestCase {
 		};
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($rule);
-		$this->rules = new class($container, $this->createMock(LoggerInterface::class), new \OCA\IntrusionDetection\Login\RequestContext(), $this->createMock(\OCP\IRequest::class)) extends SessionStateRules {
+		$this->rules = new class($container, $this->createMock(LoggerInterface::class), new \OCA\IntrusionDetection\Login\RequestContext(), $this->createMock(\OCP\IRequest::class), $this->createMock(AppSettings::class), $this->createMock(CoreSession::class)) extends SessionStateRules {
 			protected function classes(): array {
 				return [ISessionStateRule::class];
 			}

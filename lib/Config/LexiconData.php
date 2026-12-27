@@ -220,6 +220,10 @@ final class LexiconData {
 			'type' => 'bool',
 			'default' => false,
 		],
+		'admin_app_password_networks_only' => [
+			'type' => 'bool',
+			'default' => false,
+		],
 		'risky_network_exempt_groups' => [
 			'type' => 'string_list',
 			'default' => [],
@@ -884,6 +888,20 @@ final class LexiconData {
 			'onlyNotifies' => true,
 			'params' => [],
 		],
+		'admin_app_password' => [
+			'mode' => 'protect',
+			'responses' => [
+				'notify_user',
+			],
+			'allowed' => [
+				'notify_admin',
+				'notify_user',
+			],
+			'requirements' => [],
+			'learning' => false,
+			'onlyNotifies' => true,
+			'params' => [],
+		],
 		'step_up_unconfirmed' => [
 			'mode' => 'protect',
 			'responses' => [
@@ -1117,6 +1135,7 @@ final class LexiconData {
 		['risk_enabled', ValueType::BOOL, true, 'intrusion detection: risk_enabled'],
 		['risky_network_office_networks', ValueType::ARRAY, [], 'intrusion detection: risky_network_office_networks'],
 		['admin_trusted_networks_only', ValueType::BOOL, false, 'intrusion detection: admin_trusted_networks_only'],
+		['admin_app_password_networks_only', ValueType::BOOL, false, 'intrusion detection: admin_app_password_networks_only'],
 		['risky_network_exempt_groups', ValueType::ARRAY, [], 'intrusion detection: risky_network_exempt_groups'],
 		['personal_page_enabled', ValueType::BOOL, true, 'intrusion detection: personal_page_enabled'],
 		['stale_credentials_remove_days', ValueType::INT, 0, 'intrusion detection: stale_credentials_remove_days'],
@@ -1209,6 +1228,8 @@ final class LexiconData {
 		['check_step_up_refused_responses', ValueType::ARRAY, ['notify_admin', 'notify_user'], 'responses of the step_up_refused check'],
 		['check_step_up_refused_client_mode', ValueType::STRING, 'protect', 'mode of the step_up_refused_client check'],
 		['check_step_up_refused_client_responses', ValueType::ARRAY, ['notify_user'], 'responses of the step_up_refused_client check'],
+		['check_admin_app_password_mode', ValueType::STRING, 'protect', 'mode of the admin_app_password check'],
+		['check_admin_app_password_responses', ValueType::ARRAY, ['notify_user'], 'responses of the admin_app_password check'],
 		['check_step_up_unconfirmed_mode', ValueType::STRING, 'protect', 'mode of the step_up_unconfirmed check'],
 		['check_step_up_unconfirmed_responses', ValueType::ARRAY, ['force_password_change', 'notify_admin', 'notify_user'], 'responses of the step_up_unconfirmed check'],
 		['check_user_denied_mode', ValueType::STRING, 'protect', 'mode of the user_denied check'],

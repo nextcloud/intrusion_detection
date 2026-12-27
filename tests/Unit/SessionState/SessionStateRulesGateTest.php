@@ -12,6 +12,8 @@ namespace OCA\IntrusionDetection\Tests\Unit\SessionState;
 use OCA\IntrusionDetection\Check\Checks\TokenConcurrentUse\CredentialUse;
 use OCA\IntrusionDetection\Check\Checks\TokenConcurrentUse\CredentialUseResolver;
 use OCA\IntrusionDetection\Check\Checks\TokenConcurrentUse\PresentedCredential;
+use OCA\IntrusionDetection\Config\AppSettings;
+use OCA\IntrusionDetection\Login\CoreSession;
 use OCA\IntrusionDetection\Login\RequestContext;
 use OCA\IntrusionDetection\Login\SessionMarkers;
 use OCA\IntrusionDetection\SessionState\ISessionStateRule;
@@ -45,6 +47,7 @@ class SessionStateRulesGateTest extends TestCase {
 		$this->assertSame([
 			Rules\StepUpRule::class,
 			Rules\AdminNetworkRule::class,
+			Rules\AdminAppPasswordRule::class,
 			Rules\PasswordChangeRule::class,
 			Rules\CredentialUseRule::class,
 			Rules\LoginHistoryRule::class,
@@ -56,7 +59,7 @@ class SessionStateRulesGateTest extends TestCase {
 	public function testAPlainRequestBuildsNoRule(): void {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->expects($this->never())->method('get');
-		$rules = new SessionStateRules($container, $this->createMock(LoggerInterface::class), $this->context, $this->request);
+		$rules = new SessionStateRules($container, $this->createMock(LoggerInterface::class), $this->context, $this->request, $this->createMock(AppSettings::class), $this->createMock(CoreSession::class));
 		$this->assertNull($rules->check($this->state(), RequestTarget::dav('PUT', '/remote.php/dav/files/alice/a.txt')));
 		$this->assertNull($rules->check($this->state(), RequestTarget::dav('PROPFIND', '/remote.php/dav/files/alice/')));
 	}
@@ -85,14 +88,14 @@ class SessionStateRulesGateTest extends TestCase {
 		$rule = $this->createMock(ISessionStateRule::class);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->expects($this->exactly(count(SessionStateRules::RULES)))->method('get')->willReturn($rule);
-		$rules = new SessionStateRules($container, $this->createMock(LoggerInterface::class), $this->context, $this->request);
+		$rules = new SessionStateRules($container, $this->createMock(LoggerInterface::class), $this->context, $this->request, $this->createMock(AppSettings::class), $this->createMock(CoreSession::class));
 		$this->assertNull($rules->check($this->state(), $target));
 	}
 
 	public function testAWebDavRequestWithNothingForARuleBuildsNeitherARuleNorItsTarget(): void {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->expects($this->never())->method('get');
-		$rules = new SessionStateRules($container, $this->createMock(LoggerInterface::class), $this->context, $this->request);
+		$rules = new SessionStateRules($container, $this->createMock(LoggerInterface::class), $this->context, $this->request, $this->createMock(AppSettings::class), $this->createMock(CoreSession::class));
 		$this->assertNull($rules->checkDav($this->state(), 'propfind', '/remote.php/dav/files/alice/'));
 		$this->assertNull($rules->checkDav($this->state(), 'PUT', '/remote.php/dav/files/alice/a.txt'));
 	}
@@ -106,7 +109,7 @@ class SessionStateRulesGateTest extends TestCase {
 		$rule = $this->createMock(ISessionStateRule::class);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->expects($this->exactly(count(SessionStateRules::RULES)))->method('get')->willReturn($rule);
-		$rules = new SessionStateRules($container, $this->createMock(LoggerInterface::class), $this->context, $this->request);
+		$rules = new SessionStateRules($container, $this->createMock(LoggerInterface::class), $this->context, $this->request, $this->createMock(AppSettings::class), $this->createMock(CoreSession::class));
 		$this->assertNull($rules->checkDav($this->state(), strtolower($target->httpMethod), $target->uri));
 	}
 

@@ -36,6 +36,13 @@ class AdminNetworksCheckTest extends TestCase {
 		$this->assertSame('Administrators may log in from any network.', $result->getDescription());
 	}
 
+	public function testAppPasswordsFromKnownNetworksOnlyNeedThemToo(): void {
+		$result = $this->check(false, [], true);
+		$this->assertSame(SetupResult::WARNING, $result->getSeverity());
+		$this->assertStringContainsString('they work only from networks an administrator allowed for their own account', (string)$result->getDescription());
+		$this->assertSame(SetupResult::SUCCESS, $this->check(false, ['192.0.2.0/24'], true)->getSeverity());
+	}
+
 	public function testItIsShownUnderTheStatusBanner(): void {
 		$this->assertContains(AdminNetworksCheck::class, SetupProblems::CHECKS);
 	}
@@ -43,9 +50,10 @@ class AdminNetworksCheckTest extends TestCase {
 	/**
 	 * @param list<string> $networks
 	 */
-	private function check(bool $on, array $networks): SetupResult {
+	private function check(bool $on, array $networks, bool $appPasswords = false): SetupResult {
 		$settings = $this->createMock(AppSettings::class);
 		$settings->method('adminTrustedNetworksOnly')->willReturn($on);
+		$settings->method('adminAppPasswordNetworksOnly')->willReturn($appPasswords);
 		$settings->method('riskyNetworkOfficeNetworks')->willReturn($networks);
 		$links = $this->createMock(AdminLinks::class);
 		$links->method('adminPage')->willReturn('https://cloud.example.com/settings/admin/intrusion_detection');
