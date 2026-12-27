@@ -79,7 +79,8 @@ class FreshRequestCostTest extends IntegrationTestCase {
 
 		$detectors = array_values(array_filter($result['classes'], static fn (string $c): bool => str_ends_with($c, 'Detector')));
 		$this->assertSame([], $detectors, 'a check that is off loads no detector');
-		$this->assertLessThanOrEqual(44, count($result['classes']), implode("\n", $result['classes']));
+		// Before PHP 8.4, core cannot build services lazily and loads their dependencies, too.
+		$this->assertLessThanOrEqual(PHP_VERSION_ID >= 80400 ? 45 : 74, count($result['classes']), implode("\n", $result['classes']));
 		$this->assertLessThanOrEqual(2, $result['queries']);
 	}
 
