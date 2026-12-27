@@ -6,7 +6,9 @@
 # Logins and their confirmation
 
 This page says which logins Intrusion detection holds to a confirmation, how
-long each step may take, and what the lock link puts into access logs.
+long each step may take, and what the lock link puts into access logs. An
+administrator who cannot confirm a login finds the way back in under
+[Locked out?](locked-out.md#a-login-cannot-be-confirmed).
 
 ## Which logins are confirmed
 
