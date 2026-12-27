@@ -87,6 +87,26 @@ class FirewallExporterTest extends IntegrationTestCase {
 		$this->assertSame(1, $status->entries);
 	}
 
+	public function testClearingEmptiesTheFilesThereAreAndKeepsThem(): void {
+		$exporter = $this->exporter();
+		$exporter->banChanged($this->ban('203.0.113.7/32', 14400, 'K7Q2MPXA'), false);
+		$exporter->writeIfDue();
+		file_put_contents($this->exportDir . '/bans.log.1', '203.0.113.8');
+		unlink($this->exportDir . '/bans.ipset');
+		// Its file is still there from before.
+		$this->settingsEditor()->setGlobal(GlobalSettings::EXPORT_FORMATS, ['nft', 'log']);
+
+		$this->exporter()->clear();
+
+		$this->assertSame(['bans.log', 'bans.nft', 'bans.txt'], $this->files());
+		$this->assertSame('', $this->read('bans.log'));
+		$this->assertStringNotContainsString('203.0.113.7', $this->read('bans.txt') . $this->read('bans.nft'));
+		$this->assertStringContainsString('flush set', $this->read('bans.nft'));
+
+		$this->exportDir = null;
+		$this->exporter()->clear();
+	}
+
 	public function testALiftIsLoggedAndTheBlockLeavesTheFiles(): void {
 		$ban = $this->ban('203.0.113.7/32', 14400, 'K7Q2MPXA');
 		$exporter = $this->exporter();

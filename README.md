@@ -326,6 +326,7 @@ occ intrusion:benchmark                       # measure the cost per request
 - **Secrets are never stored.** Passwords and account names in failed attempts, decoy secrets, email codes, lock links and remembered-device cookies are kept only as keyed fingerprints or hashes.
 - **Everything has an expiry.** Failed attempts are kept 1 hour, successful logins 24 hours, detections, login history and security changes 90 days (configurable from 7 to 730), remembered devices 180 days after last use. A background job deletes them on time. Deleting an account deletes or anonymises its data.
 - **The admin page lists all of it.** Settings → Data and privacy shows every kind of data the app keeps, why, for how long and who sees it. IP addresses are stored as they are, because the admin needs them to recognise and lift blocks.
+- **Removing the app removes its data.** `occ app:remove intrusion_detection` also deletes everything the app stored: its tables, settings, background jobs and notifications. Switching the app off, updating it or `occ app:remove --keep-data` deletes nothing, and neither does the Remove button of the app store, because Nextcloud runs no code of a switched-off app.
 - **Users can take their data with them.** With the User migration app, a user's export contains their logins, remembered devices, trusted networks, security changes and security events.
 
 <details>

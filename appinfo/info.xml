@@ -58,6 +58,9 @@ Every check can be switched between Off, Observe and Protect, every threshold is
             <step>OCA\IntrusionDetection\Repair\ReserveSuggestedNames</step>
             <step>OCA\IntrusionDetection\Repair\StartLearningMode</step>
         </install>
+        <uninstall>
+            <step>OCA\IntrusionDetection\Repair\RemoveData</step>
+        </uninstall>
     </repair-steps>
 
     <commands>
