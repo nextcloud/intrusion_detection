@@ -85,14 +85,14 @@ final class AdminAdvice {
 	/**
 	 * How many addresses a block spared.
 	 *
-	 * @param array{ref?: mixed} $action
+	 * @param array{type: string, enforced: bool, ref?: mixed, note?: string} $action
 	 */
 	private static function spared(array $action): int {
 		return self::counted($action, 'skipped') + self::counted($action, 'lure') + self::counted($action, 'trusted') + self::counted($action, 'proxy');
 	}
 
 	/**
-	 * @param array{ref?: mixed} $action
+	 * @param array{type: string, enforced: bool, ref?: mixed, note?: string} $action
 	 */
 	private static function counted(array $action, string $what): int {
 		$counts = is_array($action['ref'] ?? null) ? ($action['ref']['counts'] ?? null) : null;
