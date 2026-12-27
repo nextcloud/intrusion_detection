@@ -208,6 +208,7 @@ namespace OCA\IntrusionDetection;
  *     accounts: int,
  *     shareId: ?int,
  *     hits: int,
+ *     counts: array{failures: ?int, accounts: ?int, addresses: ?int},
  *     createdAt: int,
  *     lastSeenAt: int,
  *     userVerdict: ?string,
@@ -218,6 +219,7 @@ namespace OCA\IntrusionDetection;
  * @psalm-type IntrusionDetectionDetectionList = array{
  *     detections: list<IntrusionDetectionDetection>,
  *     hasMore: bool,
+ *     latest: string,
  * }
  *
  * @psalm-type IntrusionDetectionNarrative = array{

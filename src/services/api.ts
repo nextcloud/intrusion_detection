@@ -214,6 +214,18 @@ export function fetchDetections(filters: Partial<DetectionFilters>, limit = 25, 
 }
 
 /**
+ * The detections that arrived after a list was loaded.
+ *
+ * @param filters - The filters of the list
+ * @param after - `latest` of the list
+ * @param limit - At most this many
+ * @param signal - Cancels the request
+ */
+export function fetchNewDetections(filters: Partial<DetectionFilters>, after: string, limit: number, signal?: AbortSignal): Promise<DetectionList> {
+	return call<DetectionList>('get', 'detections', { params: { ...filters, after, limit }, signal })
+}
+
+/**
  * @param id - The detection id
  * @param signal - Cancels the request
  */

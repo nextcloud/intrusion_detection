@@ -7,7 +7,7 @@
 import type { DetectionDetail } from '../../types.ts'
 
 import { mdiAccountLockOpenOutline, mdiCheck, mdiKeyOutline, mdiLogout } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
@@ -24,6 +24,7 @@ const props = defineProps<{
 	detail: DetectionDetail
 }>()
 
+const id = useId()
 const { data: guide } = useAccountGuide(() => props.detail.detection.id)
 const { busy, error, run } = useAction()
 const confirmReenable = ref(false)
@@ -80,9 +81,9 @@ const logOutButtons = computed(() => [
 </script>
 
 <template>
-	<section v-if="shown && guide" :class="$style.panel" :aria-label="t(APP_ID, 'Secure my account')">
-		<h5 :class="$style.panel__heading">
-			{{ t(APP_ID, 'Account of {user}', { user: guide.displayName }) }}
+	<section v-if="shown && guide" :class="$style.panel" :aria-labelledby="`${id}-heading`">
+		<h5 :id="`${id}-heading`" :class="$style.panel__heading">
+			{{ t(APP_ID, 'Secure the account of {user}', { user: guide.displayName }) }}
 		</h5>
 		<p v-if="guide.lockedByLink" :class="$style.panel__text">
 			<template v-if="!guide.exists">
@@ -98,9 +99,9 @@ const logOutButtons = computed(() => [
 
 		<div v-if="progress" :class="$style.panel__progress">
 			<span :class="$style.panel__count">
-				{{ n(APP_ID, 'Secure my account: {done} of %n step done', 'Secure my account: {done} of %n steps done', progress.total, { done: progress.done }) }}
+				{{ n(APP_ID, '{done} of %n step done by the user', '{done} of %n steps done by the user', progress.total, { done: progress.done }) }}
 			</span>
-			<NcProgressBar :value="percent" size="small" :aria-label="t(APP_ID, 'Progress of Secure my account')" />
+			<NcProgressBar :value="percent" size="small" :aria-label="t(APP_ID, 'Steps done by the user')" />
 			<span v-if="progress.startedAt" :class="$style.panel__muted">
 				<template v-if="progress.active">{{ t(APP_ID, 'Started') }}</template>
 				<template v-else-if="progress.closedBy === 'done'">{{ t(APP_ID, 'Finished') }}</template>
@@ -131,7 +132,7 @@ const logOutButtons = computed(() => [
 					<NcLoadingIcon v-if="busy !== null" :size="20" />
 					<NcIconSvgWrapper v-else :path="mdiAccountLockOpenOutline" />
 				</template>
-				{{ t(APP_ID, 'Re-enable and start Secure my account') }}
+				{{ t(APP_ID, 'Enable the account and guide the user') }}
 			</NcButton>
 			<NcButton
 				v-if="passwordWaits"

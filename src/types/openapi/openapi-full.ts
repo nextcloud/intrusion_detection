@@ -1739,6 +1739,14 @@ export type components = {
             shareId: number | null;
             /** Format: int64 */
             hits: number;
+            counts: {
+                /** Format: int64 */
+                failures: number | null;
+                /** Format: int64 */
+                accounts: number | null;
+                /** Format: int64 */
+                addresses: number | null;
+            };
             /** Format: int64 */
             createdAt: number;
             /** Format: int64 */
@@ -1764,6 +1772,7 @@ export type components = {
         DetectionList: {
             detections: components["schemas"]["Detection"][];
             hasMore: boolean;
+            latest: string;
         };
         Digest: {
             frequency: string;
@@ -4924,6 +4933,8 @@ export interface operations {
                 limit?: number;
                 /** @description Skip this many */
                 offset?: number;
+                /** @description Only detections newer than the one with this id, e.g. `latest` of an earlier answer */
+                after?: string;
             };
             header: {
                 /** @description Required to be true for the API request to pass */

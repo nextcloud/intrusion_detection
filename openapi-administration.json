@@ -1242,6 +1242,7 @@
                     "accounts",
                     "shareId",
                     "hits",
+                    "counts",
                     "createdAt",
                     "lastSeenAt",
                     "userVerdict",
@@ -1297,6 +1298,31 @@
                     "hits": {
                         "type": "integer",
                         "format": "int64"
+                    },
+                    "counts": {
+                        "type": "object",
+                        "required": [
+                            "failures",
+                            "accounts",
+                            "addresses"
+                        ],
+                        "properties": {
+                            "failures": {
+                                "type": "integer",
+                                "format": "int64",
+                                "nullable": true
+                            },
+                            "accounts": {
+                                "type": "integer",
+                                "format": "int64",
+                                "nullable": true
+                            },
+                            "addresses": {
+                                "type": "integer",
+                                "format": "int64",
+                                "nullable": true
+                            }
+                        }
                     },
                     "createdAt": {
                         "type": "integer",
@@ -1388,7 +1414,8 @@
                 "type": "object",
                 "required": [
                     "detections",
-                    "hasMore"
+                    "hasMore",
+                    "latest"
                 ],
                 "properties": {
                     "detections": {
@@ -1399,6 +1426,9 @@
                     },
                     "hasMore": {
                         "type": "boolean"
+                    },
+                    "latest": {
+                        "type": "string"
                     }
                 }
             },
@@ -9163,6 +9193,15 @@
                             "format": "int64",
                             "default": 0,
                             "minimum": 0
+                        }
+                    },
+                    {
+                        "name": "after",
+                        "in": "query",
+                        "description": "Only detections newer than the one with this id, e.g. `latest` of an earlier answer",
+                        "schema": {
+                            "type": "string",
+                            "default": ""
                         }
                     },
                     {

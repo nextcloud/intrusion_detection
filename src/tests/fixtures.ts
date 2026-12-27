@@ -80,6 +80,7 @@ export function makeDetail(overrides: Partial<DetectionDetail> = {}): DetectionD
 			accounts: 0,
 			shareId: null,
 			hits: 1,
+			counts: { failures: 14, accounts: 9, addresses: null },
 			createdAt: 1_790_000_000,
 			lastSeenAt: 1_790_000_400,
 			userVerdict: null,

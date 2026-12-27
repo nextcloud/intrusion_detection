@@ -27,33 +27,25 @@ const label = computed(() => outcomeLabel(props.outcome))
 	padding-inline: var(--ids-space-2);
 	border: 1px solid transparent;
 	border-radius: var(--border-radius-element);
+	color: var(--color-text-maxcontrast);
 	font-size: 0.85em;
-	font-weight: 600;
 	line-height: 22px;
 	white-space: nowrap;
 }
 
+/* No colour of their own: colour is for the severity. A dashed border says that nothing was done. */
 .badge_acted {
-	background-color: var(--color-primary-element);
-	color: var(--color-primary-element-text);
-}
-
-.badge_notified {
-	border-color: var(--color-primary-element);
-	background-color: var(--color-primary-element-light);
-	color: var(--color-primary-element-light-text);
-}
-
-.badge_recorded {
-	border-color: var(--color-border-dark, var(--color-border));
-	background-color: var(--color-background-hover);
+	background-color: var(--color-background-dark);
 	color: var(--color-main-text);
+}
+
+.badge_notified,
+.badge_recorded {
+	border-color: var(--color-border);
 }
 
 .badge_observed {
 	border-style: dashed;
-	border-color: var(--color-primary-element);
-	background-color: var(--color-primary-element-light);
-	color: var(--color-primary-element-light-text);
+	border-color: var(--color-border-dark, var(--color-border));
 }
 </style>

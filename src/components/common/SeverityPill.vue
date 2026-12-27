@@ -28,7 +28,7 @@ const label = computed(() => severityLabel(props.severity))
 
 <style module>
 .pill {
-	--pill-color: var(--color-main-text);
+	--pill-color: var(--color-text-maxcontrast);
 	--pill-tint: var(--color-text-maxcontrast);
 	display: inline-flex;
 	align-items: center;
@@ -37,10 +37,8 @@ const label = computed(() => severityLabel(props.severity))
 	padding-inline: var(--ids-space-2);
 	border: 1px solid color-mix(in srgb, var(--pill-tint) 40%, var(--color-main-background));
 	border-radius: var(--border-radius-pill, 100px);
-	background-color: color-mix(in srgb, var(--pill-tint) 16%, var(--color-main-background));
 	color: var(--pill-color);
 	font-size: 0.85em;
-	font-weight: 600;
 	line-height: 1.4;
 	white-space: nowrap;
 }
@@ -52,18 +50,20 @@ const label = computed(() => severityLabel(props.severity))
 	background-color: var(--pill-tint);
 }
 
-.pill_medium {
-	--pill-color: var(--color-info-text);
-	--pill-tint: var(--color-info);
+/* Only what needs attention has a colour */
+.pill_high,
+.pill_critical {
+	background-color: color-mix(in srgb, var(--pill-tint) 16%, var(--color-main-background));
+	font-weight: 600;
 }
 
 .pill_high {
 	--pill-color: var(--color-warning-text);
-	--pill-tint: var(--color-warning);
+	--pill-tint: var(--color-element-warning, var(--color-warning));
 }
 
 .pill_critical {
 	--pill-color: var(--color-error-text);
-	--pill-tint: var(--color-error);
+	--pill-tint: var(--color-element-error, var(--color-error));
 }
 </style>
