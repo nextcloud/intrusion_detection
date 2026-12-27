@@ -23,6 +23,7 @@ use OCP\IConfig;
 use OCP\IRequest;
 use OCP\Security\Guard\GuardDecision;
 use OCP\Security\Guard\IRequestGuard;
+use Psr\Container\ContainerInterface;
 
 /**
  * The one per-request address check, for blocks and blocklists.
@@ -46,6 +47,7 @@ class AddressGuard implements IRequestGuard {
 		private readonly ITimeFactory $timeFactory,
 		private readonly GuardTimer $timer,
 		private readonly PendingCounts $counts,
+		private readonly ContainerInterface $container,
 	) {
 	}
 
@@ -53,10 +55,11 @@ class AddressGuard implements IRequestGuard {
 	public function check(IRequest $request): ?GuardDecision {
 		$start = $this->timer->start();
 		try {
-			return $this->decisionFor($request->getRemoteAddress());
+			$decision = $this->decisionFor($request->getRemoteAddress());
 		} finally {
 			$this->timer->stop($start);
 		}
+		return $decision === null ? null : BlockedPage::answer($this->container, $request, $decision);
 	}
 
 	/**

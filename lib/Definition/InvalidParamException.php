@@ -53,6 +53,8 @@ final class InvalidParamException extends \InvalidArgumentException {
 			'unknown_response' => $l->t('"%s" is not a response this check can use.', [(string)($this->details['response'] ?? '')]),
 			'unknown_mode' => $l->t('The mode must be off, observe or protect.'),
 			'mode_unavailable' => $l->t('This check cannot run on this server: %s', [Requirement::tryFrom((string)($this->details['why'] ?? ''))?->describe($l) ?? (string)($this->details['why'] ?? '')]),
+			'not_a_line' => $l->t('"%s" must be one line of text.', [$param]),
+			'text_too_long' => $l->t('"%1$s" can have at most %2$s characters.', [$param, (string)($this->details['max'] ?? '')]),
 			'not_json' => $l->t('"%s" must be a valid JSON document.', [$param]),
 			'unknown_list' => $l->t('There is no list "%s".', [(string)($this->details['list'] ?? '')]),
 			'invalid_list_id' => $l->t('A list name must start with a letter and use only lower-case letters, digits and underscores, at most 32 characters.'),

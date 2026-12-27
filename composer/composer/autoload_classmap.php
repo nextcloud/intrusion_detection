@@ -408,6 +408,8 @@ return array(
     'OCA\\IntrusionDetection\\Export\\FirewallExporter' => $baseDir . '/../lib/Export/FirewallExporter.php',
     'OCA\\IntrusionDetection\\Export\\FirewallSnippets' => $baseDir . '/../lib/Export/FirewallSnippets.php',
     'OCA\\IntrusionDetection\\Guard\\AddressGuard' => $baseDir . '/../lib/Guard/AddressGuard.php',
+    'OCA\\IntrusionDetection\\Guard\\BlockedPage' => $baseDir . '/../lib/Guard/BlockedPage.php',
+    'OCA\\IntrusionDetection\\Guard\\BlockedPageSender' => $baseDir . '/../lib/Guard/BlockedPageSender.php',
     'OCA\\IntrusionDetection\\Guard\\CredentialUseGuard' => $baseDir . '/../lib/Guard/CredentialUseGuard.php',
     'OCA\\IntrusionDetection\\Guard\\DeferredHits' => $baseDir . '/../lib/Guard/DeferredHits.php',
     'OCA\\IntrusionDetection\\Guard\\PayloadGuard' => $baseDir . '/../lib/Guard/PayloadGuard.php',

@@ -196,6 +196,10 @@ class GlobalSettingsPresenter {
 				$l->t('Addresses from which this many different people whose accounts are at least 3 days old logged in successfully in the last 24 hours are not blocked. 0 turns this safety valve off.'),
 				$l->t('people'),
 			), self::GROUP_BLOCKS],
+			GlobalSettings::BLOCKED_PAGE_CONTACT => [new ParamText(
+				$l->t('Contact for blocked visitors'),
+				$l->t('For example an email address or a link to your help desk page that works without this server. Everyone who is blocked sees it, attackers too. Leave it empty to show none.'),
+			), self::GROUP_BLOCKS],
 			GlobalSettings::RETENTION_DETECTIONS_DAYS => [new ParamText(
 				$l->t('Keep records for'),
 				$l->t('Older detections, logins and security changes of accounts (email address, password, second factor, app passwords) are deleted. A shorter period applies only after %s, so that lowering it cannot delete what happened before anyone saw the alert about the change. Blocks are kept 30 days after they end, for escalation.', [TextRenderer::duration(PurgeRetention::DELAY, $l)]),

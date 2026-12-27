@@ -6,7 +6,7 @@
 import type { Param, ParamValue } from '../types.ts'
 
 import { APP_ID, formatDuration, formatNumber, formatValue } from './format.ts'
-import { t } from './l10n.ts'
+import { n, t } from './l10n.ts'
 
 export interface Validation {
 	/** The value in its canonical type, when valid */
@@ -36,6 +36,8 @@ export function validateParam(param: Pick<Param, 'type' | 'min' | 'max' | 'choic
 			return typeof raw === 'string' && param.choices.some((choice) => choice.value === raw)
 				? { value: raw }
 				: { error: t(APP_ID, 'Choose one of: {choices}.', { choices: param.choices.map((choice) => choice.label).join(', ') }) }
+		case 'text':
+			return validateText(param, raw)
 		case 'string_list':
 			return validateList(raw, () => true)
 		case 'cidr_list':
@@ -82,6 +84,21 @@ function checkBounds(param: Pick<Param, 'type' | 'min' | 'max'>, value: number):
 	}
 	if (param.max !== null && value > param.max) {
 		return { error: t(APP_ID, 'Enter at most {max}.', { max: show(param.max) }) }
+	}
+	return { value }
+}
+
+/**
+ * @param param - The setting; its maximum is the most characters
+ * @param raw - The value
+ */
+function validateText(param: Pick<Param, 'max'>, raw: unknown): Validation {
+	const value = String(raw ?? '').trim()
+	if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value)) {
+		return { error: t(APP_ID, 'Enter one line of text without control characters.') }
+	}
+	if (param.max !== null && [...value].length > param.max) {
+		return { error: n(APP_ID, 'Enter at most %n character.', 'Enter at most %n characters.', param.max) }
 	}
 	return { value }
 }

@@ -24,6 +24,7 @@ final class ParamDefinition {
 
 	/**
 	 * @param int|float|bool|string|list<string> $default
+	 * @param int|float|null $max highest number, or for ParamType::Text the most characters
 	 * @param list<string> $choices allowed values for ParamType::Choice
 	 * @param ?string $itemPattern regular expression every list item must match (StringList)
 	 * @param int $maxItems maximum number of list items
@@ -88,6 +89,7 @@ final class ParamDefinition {
 			ParamType::Choice => $this->validateChoice($value),
 			ParamType::StringList => $this->validateStringList($value, $thorough),
 			ParamType::CidrList => $this->validateCidrList($value),
+			ParamType::Text => $this->validateText($value),
 			ParamType::Json => $this->validateJson($value),
 		};
 	}
@@ -134,6 +136,7 @@ final class ParamDefinition {
 			ParamType::Bool => $this->validateBool($raw),
 			ParamType::Choice => $this->validateChoice($raw),
 			ParamType::StringList, ParamType::CidrList => $this->validate(self::parseList($raw)),
+			ParamType::Text => $this->validateText($raw),
 			ParamType::Json => $this->validateJson($raw),
 		};
 	}
@@ -300,6 +303,17 @@ final class ParamDefinition {
 			$items[] = $item;
 		}
 		return array_values(array_unique($items));
+	}
+
+	private function validateText(mixed $value): string {
+		if (!is_string($value) || preg_match('/^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]*$/uD', trim($value)) !== 1) {
+			throw new InvalidParamException('not_a_line', ['param' => $this->name]);
+		}
+		$value = trim($value);
+		if ($this->max !== null && mb_strlen($value) > $this->max) {
+			throw new InvalidParamException('text_too_long', ['param' => $this->name, 'max' => $this->max]);
+		}
+		return $value;
 	}
 
 	/**

@@ -17,6 +17,8 @@ use OCA\IntrusionDetection\Cache\Caches;
 use OCA\IntrusionDetection\Cache\KeyLock;
 use OCA\IntrusionDetection\Config\GlobalSettings;
 use OCA\IntrusionDetection\Guard\AddressGuard;
+use OCA\IntrusionDetection\Guard\BlockedPage;
+use OCA\IntrusionDetection\Guard\BlockedPageSender;
 use OCA\IntrusionDetection\Login\RequestContext;
 use OCA\IntrusionDetection\Net\RemoteAddressResolver;
 use OCA\IntrusionDetection\Net\ServerAddresses;
@@ -26,11 +28,15 @@ use OCA\IntrusionDetection\Response\BanService;
 use OCA\IntrusionDetection\State\AppState;
 use OCA\IntrusionDetection\Tests\Unit\Cache\FixedCaches;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\Defaults;
 use OCP\IConfig;
+use OCP\IRequest;
+use OCP\L10N\IFactory;
 use OCP\Security\Bruteforce\IThrottler;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use Psr\Container\ContainerInterface;
 
 #[Group('DB')]
 class AddressGuardTest extends IntegrationTestCase {
@@ -101,6 +107,44 @@ class AddressGuardTest extends IntegrationTestCase {
 		$this->assertNull($allowGuard->decisionFor('198.51.100.7'));
 	}
 
+	public function testABrowserOfABlockedAddressGetsThePage(): void {
+		$sent = null;
+		$sender = $this->createMock(BlockedPageSender::class);
+		$sender->expects($this->once())->method('send')->willReturnCallback(function (int $status, array $headers, string $body) use (&$sent): void {
+			$sent = $body;
+		});
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->with(BlockedPage::class)->willReturnCallback(fn (): BlockedPage => new BlockedPage(
+			Server::get(IFactory::class), $this->appSettings(), Server::get(IConfig::class), Server::get(Defaults::class), Server::get(ITimeFactory::class), $sender,
+		));
+		[$guard, $bans] = $this->guard('distributed', container: $container);
+		$browser = ['Accept' => 'text/html,application/xhtml+xml', 'Sec-Fetch-Mode' => 'navigate', 'Sec-Fetch-Dest' => 'document'];
+		$this->assertNull($guard->check($this->request($browser)), 'Not blocked');
+		$this->assertNull($sent);
+
+		$ban = $bans->ban(SourceKey::fromIp('198.51.100.7'), 'trap_url')->ban;
+		$this->settingsEditor()->setGlobal(GlobalSettings::BLOCKED_PAGE_CONTACT, 'help@example.com');
+		$this->assertNotNull($guard->check($this->request(['Accept' => '*/*'])), 'Any other client gets the text of core');
+		$this->assertNull($sent);
+
+		$decision = $guard->check($this->request($browser));
+		$this->assertSame($ban->getDisplayReference(), $decision?->getReference());
+		$this->assertStringContainsString($ban->getDisplayReference(), (string)$sent);
+		$this->assertStringContainsString('mailto:help@example.com', (string)$sent);
+	}
+
+	/**
+	 * @param array<string, string> $headers
+	 */
+	private function request(array $headers): IRequest {
+		$request = $this->createMock(IRequest::class);
+		$request->method('getRemoteAddress')->willReturn('198.51.100.7');
+		$request->method('getMethod')->willReturn('GET');
+		$request->method('getScriptName')->willReturn('/index.php');
+		$request->method('getHeader')->willReturnCallback(static fn (string $name): string => $headers[$name] ?? '');
+		return $request;
+	}
+
 	public function testGarbageAddressesAreLetThrough(): void {
 		[$guard] = $this->guard('distributed');
 		$this->assertNull($guard->decisionFor(''));
@@ -129,7 +173,7 @@ class AddressGuardTest extends IntegrationTestCase {
 	/**
 	 * @return array{0: AddressGuard, 1: BanService}
 	 */
-	private function guard(string $cache, ?IConfig $config = null, ?IThrottler $throttler = null, ?RequestContext $context = null): array {
+	private function guard(string $cache, ?IConfig $config = null, ?IThrottler $throttler = null, ?RequestContext $context = null, ?ContainerInterface $container = null): array {
 		$factory = $this->cacheFactory($cache);
 		$addressCache = new AddressCache($factory, Server::get(AppState::class));
 		$time = Server::get(ITimeFactory::class);
@@ -167,6 +211,7 @@ class AddressGuardTest extends IntegrationTestCase {
 			$time,
 			new GuardTimer($factory, $time),
 			Server::get(\OCA\IntrusionDetection\BackgroundJob\PendingCounts::class),
+			$container ?? $this->createMock(ContainerInterface::class),
 		);
 		return [$guard, $bans];
 	}

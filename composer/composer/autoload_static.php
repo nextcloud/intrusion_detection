@@ -423,6 +423,8 @@ class ComposerStaticInitIntrusionDetection
         'OCA\\IntrusionDetection\\Export\\FirewallExporter' => __DIR__ . '/..' . '/../lib/Export/FirewallExporter.php',
         'OCA\\IntrusionDetection\\Export\\FirewallSnippets' => __DIR__ . '/..' . '/../lib/Export/FirewallSnippets.php',
         'OCA\\IntrusionDetection\\Guard\\AddressGuard' => __DIR__ . '/..' . '/../lib/Guard/AddressGuard.php',
+        'OCA\\IntrusionDetection\\Guard\\BlockedPage' => __DIR__ . '/..' . '/../lib/Guard/BlockedPage.php',
+        'OCA\\IntrusionDetection\\Guard\\BlockedPageSender' => __DIR__ . '/..' . '/../lib/Guard/BlockedPageSender.php',
         'OCA\\IntrusionDetection\\Guard\\CredentialUseGuard' => __DIR__ . '/..' . '/../lib/Guard/CredentialUseGuard.php',
         'OCA\\IntrusionDetection\\Guard\\DeferredHits' => __DIR__ . '/..' . '/../lib/Guard/DeferredHits.php',
         'OCA\\IntrusionDetection\\Guard\\PayloadGuard' => __DIR__ . '/..' . '/../lib/Guard/PayloadGuard.php',

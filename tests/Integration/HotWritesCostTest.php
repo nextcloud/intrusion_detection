@@ -290,6 +290,7 @@ class HotWritesCostTest extends LoginFailureTestCase {
 			$this->time(),
 			new GuardTimer(FixedCaches::none(), $this->time()),
 			new PendingCounts($this->buffer(), $owners),
+			$this->createMock(ContainerInterface::class),
 		);
 	}
 

@@ -1863,7 +1863,7 @@ export type components = {
         GlobalSetting: {
             name: string;
             /** @enum {string} */
-            type: "int" | "duration" | "float" | "bool" | "choice" | "string_list" | "cidr_list" | "json";
+            type: "int" | "duration" | "float" | "bool" | "choice" | "string_list" | "cidr_list" | "text" | "json";
             default: number | boolean | string | string[];
             min: (number) | null;
             max: (number) | null;
@@ -2106,7 +2106,7 @@ export type components = {
         Param: {
             name: string;
             /** @enum {string} */
-            type: "int" | "duration" | "float" | "bool" | "choice" | "string_list" | "cidr_list" | "json";
+            type: "int" | "duration" | "float" | "bool" | "choice" | "string_list" | "cidr_list" | "text" | "json";
             default: number | boolean | string | string[];
             min: (number) | null;
             max: (number) | null;

@@ -84,6 +84,16 @@ enforces this on every test run.
   that owns it (for example `DigestSender::STATE`). Only the few small values
   that requests read often stay in the app config, in `State\HotState`. The
   app config holds the settings an administrator chooses.
+- **Refusals look the same everywhere.** A guard that refuses a request
+  passes its decision through `Guard\BlockedPage::answer()`, and
+  `PayloadMiddleware` uses the same class: a page navigation of a browser
+  (`Net\FetchMetadata::isPageNavigation()`) gets a static HTML page, every
+  other client core's plain text or JSON. Core prints the text of a refused
+  request itself and has no hook for another answer, so
+  `Guard\BlockedPageSender` prints the page and ends the request inside the
+  guard. That is a workaround until core's request guard API has such a hook.
+  An exception in a guard would let the request through, so `answer()`
+  catches everything and falls back to core's text.
 - **The plain request path stays cheap.** Registries are lazy class-string
   lists (`CheckRegistry::CHECKS`, `CheckRegistry::DETECTORS`,
   `ResponseEngine::HANDLERS`, `Application::SETUP_CHECKS`). Registering the app reads no constant of

@@ -135,6 +135,7 @@ class RiskyNetworkBenchmarkTest extends IntegrationTestCase {
 			Server::get(ITimeFactory::class),
 			new GuardTimer(FixedCaches::none(), Server::get(ITimeFactory::class)),
 			Server::get(PendingCounts::class),
+			$this->createMock(ContainerInterface::class),
 		);
 	}
 

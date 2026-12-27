@@ -17,7 +17,7 @@ namespace OCA\IntrusionDetection;
  *
  * @psalm-type IntrusionDetectionParam = array{
  *     name: string,
- *     type: 'int'|'duration'|'float'|'bool'|'choice'|'string_list'|'cidr_list'|'json',
+ *     type: 'int'|'duration'|'float'|'bool'|'choice'|'string_list'|'cidr_list'|'text'|'json',
  *     default: int|float|bool|string|list<string>,
  *     min: int|float|null,
  *     max: int|float|null,
@@ -317,7 +317,7 @@ namespace OCA\IntrusionDetection;
  *
  * @psalm-type IntrusionDetectionGlobalSetting = array{
  *     name: string,
- *     type: 'int'|'duration'|'float'|'bool'|'choice'|'string_list'|'cidr_list'|'json',
+ *     type: 'int'|'duration'|'float'|'bool'|'choice'|'string_list'|'cidr_list'|'text'|'json',
  *     default: int|float|bool|string|list<string>,
  *     min: int|float|null,
  *     max: int|float|null,

@@ -46,6 +46,7 @@ const { data: traps, error: trapsError } = useTraps({ failure: () => t(APP_ID, '
 
 const escalationSettings = computed(() => state.settings.filter((s) => ['ban_duration_1', 'ban_duration_2', 'ban_duration_3', 'ban_history_days', 'ban_net_after'].includes(s.name)))
 const valveSettings = computed(() => state.settings.filter((s) => s.name === 'ban_shared_ip_users'))
+const blockedPageSettings = computed(() => state.settings.filter((s) => s.name === 'blocked_page_contact'))
 
 /**
  * Add the next page of blocks.
@@ -227,6 +228,17 @@ function openDetection(ban: Ban) {
 							<a v-if="state.bruteForceSettingsUrl" :href="state.bruteForceSettingsUrl">{{ t(APP_ID, 'Edit the brute-force allowlist') }}</a>
 						</p>
 					</template>
+				</SettingsGroup>
+			</section>
+
+			<section id="blocks-page" :class="$style.card" aria-labelledby="ids-blocked-page-heading">
+				<h3 id="ids-blocked-page-heading" :class="$style.card__heading">
+					{{ t(APP_ID, 'What blocked visitors see') }}
+				</h3>
+				<SettingsGroup :settings="blockedPageSettings">
+					<p :class="$style.card__text">
+						{{ t(APP_ID, 'People in a browser see a short page that says how long the block lasts and shows its reference. Apps and sync clients get the same as plain text.') }}
+					</p>
 				</SettingsGroup>
 			</section>
 
