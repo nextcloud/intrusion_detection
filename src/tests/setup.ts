@@ -50,6 +50,12 @@ beforeEach(async () => {
 	}
 })
 
+// The page loads the toasts right after itself, so they are there when a test
+// acts. Imported late, so that a test file's mock of them is respected.
+beforeEach(async () => {
+	await (await import('../services/toast.ts')).loadToasts()
+})
+
 // Every test starts without data loaded by an earlier one. Imported late, so
 // that it is the module the test file uses, with its mocks.
 afterEach(async () => (await import('../composables/useResource.ts')).clearResources())

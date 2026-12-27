@@ -50,8 +50,8 @@ import type {
 } from '../types.ts'
 
 import axios, { isAxiosError } from '@nextcloud/axios'
-import { PasswordConfirmationCancelledError, PwdConfirmationMode } from '@nextcloud/password-confirmation'
 import { generateOcsUrl } from '@nextcloud/router'
+import { isConfirmationCancelled, withPassword } from './passwordConfirmation.ts'
 
 /**
  * An error the API explained: the translated message, the setting it is
@@ -74,7 +74,7 @@ export class ApiError extends Error {
  * @param error - The error a write threw
  */
 export function isCancelled(error: unknown): boolean {
-	return error instanceof PasswordConfirmationCancelledError
+	return isConfirmationCancelled(error)
 }
 
 /**
@@ -132,7 +132,7 @@ export async function call<T>(method: 'get' | 'post' | 'put' | 'delete', path: s
 			params,
 			data,
 			signal,
-			...(confirm ? { confirmPassword: PwdConfirmationMode.Lax } : {}),
+			...(confirm ? await withPassword('Lax') : {}),
 		})
 		return response.data.ocs.data
 	} catch (error) {
@@ -503,7 +503,7 @@ export function buildIncidentReport(request: IncidentRequest): Promise<IncidentR
  */
 export async function downloadIncidentReport(request: IncidentRequest, output: 'json' | 'html'): Promise<{ blob: Blob, filename: string }> {
 	try {
-		const response = await axios.post<Blob>(url('incidents/report/download'), { ...incidentParams(request), output }, { confirmPassword: PwdConfirmationMode.Lax, responseType: 'blob' })
+		const response = await axios.post<Blob>(url('incidents/report/download'), { ...incidentParams(request), output }, { ...await withPassword('Lax'), responseType: 'blob' })
 		const disposition = String(response.headers['content-disposition'] ?? '')
 		const match = disposition.match(/filename="?([^";]+)"?/)
 		return { blob: response.data, filename: match?.[1] ?? 'incident-report.' + output }
