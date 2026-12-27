@@ -14,7 +14,7 @@ What do you see?
 
 | What you see | Go to |
 | --- | --- |
-| "Access from your network is temporarily blocked", with a reference such as `K7Q2-MPXA` | [Your address is blocked](#your-address-is-blocked) |
+| "Access from your network is blocked until …" (in apps: "temporarily blocked"), with a reference such as `K7Q2-MPXA` | [Your address is blocked](#your-address-is-blocked) |
 | "This login needs extra confirmation", and you cannot confirm it | [A login cannot be confirmed](#a-login-cannot-be-confirmed) |
 | The same, since "Administrators log in with their password from trusted networks only" was switched on | [Trusted networks only](#trusted-networks-only) |
 | Nothing of this helps | [The last resort](#the-last-resort) |

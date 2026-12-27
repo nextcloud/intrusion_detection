@@ -27,7 +27,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshots/overview-dark.png">
-  <img src="screenshots/overview-light.png" alt="The Intrusion detection overview: 36 addresses blocked and 10 detections in the last 24 hours, one item that needs attention, and a list of recent detections such as credential stuffing, password spraying, a failed login confirmation and a new administrator, each with what Nextcloud did.">
+  <img src="screenshots/overview-light.png" alt="The Intrusion detection overview: a green shield says it is protecting this server. In the last 24 hours, 36 addresses were blocked, with 10 detections and 8 accounts targeted; 5 blocks are active. Below are one item that needs attention, a chart of the last 30 days, what each check found in the last 7 days, and the recent activity by day.">
 </picture>
 
 - **Sees what a firewall can't.** Your Nextcloud knows accounts, app passwords, second factors, share links and login requests. This app uses that to catch password spraying across hundreds of addresses, a correct password followed by a failed second factor, a phished "connect a device" request and an account being taken over.
@@ -70,7 +70,7 @@ None of this shows up in an access log as anything unusual. All of it is visible
 
 ## 🧭 How it works
 
-<img src="screenshots/credential-stuffing.gif" alt="Animation: a bot tries passwords for six accounts from one address. After a refresh, the Overview shows a new credential-stuffing detection; the address was blocked after the 10th failed login, and the expanded explanation lists the limit, the risk score and what Nextcloud did." width="960">
+<img src="screenshots/credential-stuffing.gif" alt="Animation: a bot tries passwords for six accounts from one address. After a refresh, the Overview counts one more blocked address; the recent activity shows a new credential-stuffing detection, and opening it explains the 10 failed logins, the limit, the risk score and what Nextcloud did." width="960">
 
 *A bot tries passwords for six accounts. Blocked at the 10th failure, and explained.*
 
@@ -127,7 +127,7 @@ None of this shows up in an access log as anything unusual. All of it is visible
 | **Known bad addresses** | A request from a network on a blocklist you switched on, such as Spamhaus DROP. | Off (opt-in) | Refuses the request with an error page and a reference. |
 | **Hosting and Tor networks** | A password login from a cloud provider or a Tor exit node, using lists you switched on. | Protect (does nothing until a list is on) | Asks for extra confirmation at login. |
 
-<img src="screenshots/scanner-blocked.gif" alt="Animation: on the Nextcloud login page, a scanner types the account name 'administrator' and a password. The next page says: Access from your network is temporarily blocked. If you think this is a mistake, contact your administrator and give them this reference: WVJB-7UVD." width="800">
+<img src="screenshots/scanner-blocked.gif" alt="Animation: on the Nextcloud login page, a scanner types the account name 'administrator' and a password. The next page says: Access from your network is blocked until about 6:40 PM. If you think this is a mistake, contact your administrator and give them this reference: VWTC-9RY6." width="800">
 
 *A scanner tries the usual admin name, and is blocked on the spot with a reference it can quote.*
 
@@ -169,7 +169,7 @@ An app that blocks people has to be careful about *whom* it blocks.
 <summary><strong>How blocks escalate, and which addresses are never blocked</strong> (screenshot)</summary>
 <br>
 
-<img src="screenshots/never-blocked.png" alt="Two panels from the Blocks tab. 'How blocks escalate' lists 4 hours, 1 day and 7 days and the /24 and IPv6 rules. 'Addresses that are never blocked' explains the shared-address valve, the brute-force allowlist, administrators' addresses and confirmed logins." width="800">
+<img src="screenshots/never-blocked.png" alt="Two open topics on the Blocks tab. 'How blocks escalate' explains 4 hours, 1 day and 7 days and the /24 and IPv6 rules, with a field for each number. 'Addresses that are never blocked' explains shared addresses, the brute-force allowlist, administrators' addresses and confirmed logins." width="800">
 
 </details>
 
@@ -186,7 +186,7 @@ Security works better when the account owner can say "that wasn't me". Users fin
 
 Apps that log in with an app password are never interrupted. After a correct email code, one page says in plain words why it was asked for ("We asked for the code because someone is guessing the account's password. Today 14 wrong passwords were entered for your account."), then the user continues.
 
-<img src="screenshots/login-confirmation.gif" alt="Animation: Mia logs in with her correct password. Because her account was attacked today, the 'Confirm it's you' page asks for the 6-digit code that was emailed to her. She types the code, clicks 'Confirm and continue' and lands on her dashboard." width="960">
+<img src="screenshots/login-confirmation.gif" alt="Animation: Mia logs in with her correct password. Because her account was attacked today, the 'Confirm it's you' page asks for the 6-digit code that was emailed to her. She types the code, a page says why it was asked for, and she continues to her dashboard." width="960">
 
 *Mia's account was attacked today, so even the right password needs one more proof.*
 
@@ -196,13 +196,13 @@ Apps that log in with an app password are never interrupted. After a correct ema
 - **Answered by mistake?** For 15 minutes, "I answered by mistake" takes a "No" back and asks the question again. It lifts the block, removes the mark on the network and drops the new password, if only that answer was the reason. Ended sessions, removed app passwords and forgotten devices do not come back, and the page says so. It needs what "Yes" needs: the password, and a login that proved more than it, but never the session the question is about. The admins are told ([how](docs/logins.md#taking-no-it-was-not-me-back)).
 - **"Yes, it was me"**, from a login that proved more than the password, trusts that network for the user for 30 days.
 
-<img src="screenshots/was-this-you.gif" alt="Animation: on her Account protection page, Mia sees 'A login to your account was not confirmed' from 203.0.113.77 with the buttons 'Yes, it was me' and 'No, it was not me'. She clicks No and confirms 'It was not me'. The page then says she will be asked to choose a new password, and her recent activity shows 'You said it was not you'." width="960">
+<img src="screenshots/was-this-you.gif" alt="Animation: on her Account protection page, Mia sees 'A login to your account was not confirmed' from 203.0.113.77 with the buttons 'Yes, it was me' and 'No, it was not me'. She clicks No and confirms 'It was not me'. The page then lists what Nextcloud did: the address was blocked, she will choose a new password, the administrators were told. 'Secure my account' opens a checklist." width="960">
 
-*Mia says a login was not hers. The sessions end, the address is blocked and the admins are told.*
+*Mia says a login was not hers. The page lists what Nextcloud did, and a checklist helps her secure the account.*
 
 **Secure your account.** After a "No", a short checklist walks the user through the next steps: change the password, check devices and sessions, turn on two-factor authentication, check the email address and profile, check recent shares and file changes.
 
-<img src="screenshots/secure-account.png" alt="The 'Secure my account' checklist: 0 of 5 steps done, with steps to change the password, check devices and sessions, turn on two-factor authentication, check the email address and profile, check recent shares and check recent file changes." width="600">
+<img src="screenshots/secure-account.png" alt="The 'Secure my account' checklist: 0 of 5 steps done. The first step, change your password, is open; the others are checking devices and sessions, the email address and profile, recent shares and recent file changes. Two-factor authentication is marked as not available on this server." width="600">
 
 **Account protection page.** Users also see their recent logins and security events of the last 30 days, the failed logins, their remembered devices and trusted networks, and a button to log out other browsers. Each login says in plain words what is usual about it and what is not: "Your usual network", "New network", "New device" or "Unusual hour", compared with the account's own logins of the 30 days before ([how](docs/logins.md#labels-on-the-personal-page)). Admins can hide this page.
 
@@ -212,13 +212,13 @@ Apps that log in with an app password are never interrupted. After a correct ema
 
 Everything lives under **Administration settings → Intrusion detection**, in six tabs: Overview, Incidents, Blocks, Protection, Traps and lists, and Settings. Topics you rarely need are one line each: the line says how the topic is set, and a click opens it.
 
-**Overview.** What happened in the last 24 hours, what needs your attention, and every detection with its explanation. **Filter** narrows the list by check, severity, outcome, status, period, address or account; download the result as CSV (up to 5000 rows). The account filter and the lookup also find the attacks that name an account as one of several targets. Mark a detection as reviewed or as a false alarm, with a note: the other administrators see it, and the status "Open" lists what nobody looked at yet. This is only a record; blocks and checks stay as they are. The outcome says what Nextcloud did: "Acted on" (it blocked, ended a session and so on), "Notified", "Recorded", or "Observed" when the check is set to Observe or learning mode was on. While the page is open it looks for new detections once a minute and offers them as a link. While learning, a recap of what would have been blocked so far follows the figures. When learning mode ends, by itself or by an administrator, the recap of the learning period comes first; the notice "Intrusion detection is now protecting this server" links to it. Each administrator sees it until they close it with "Got it", for at most 14 days. Starting learning mode again replaces it with the recap of the new period.
+**Overview.** What happened in the last 24 hours, what needs your attention, a chart of the last 30 days next to what each check found, and every detection by day with its explanation. Click a check to see only its detections. **Filter** narrows the list by check, severity, outcome, status, period, address or account; download the result as CSV (up to 5000 rows). The account filter and the lookup also find the attacks that name an account as one of several targets. Mark a detection as reviewed or as a false alarm, with a note: the other administrators see it, and the status "Open" lists what nobody looked at yet. This is only a record; blocks and checks stay as they are. The outcome says what Nextcloud did: "Acted on" (it blocked, ended a session and so on), "Notified", "Recorded", or "Observed" when the check is set to Observe or learning mode was on. While the page is open it looks for new detections once a minute and offers them as a link. While learning, a recap of what would have been blocked so far follows the figures. When learning mode ends, by itself or by an administrator, the recap of the learning period comes first; the notice "Intrusion detection is now protecting this server" links to it. Each administrator sees it until they close it with "Got it", for at most 14 days. Starting learning mode again replaces it with the recap of the new period.
 
 **Block references.** A blocked visitor sees a reference such as `K7Q2-MPXA`. Paste it into the search field above the recent activity to see the block, why it happened, and lift it with a note. Look up an account to see what applies to it, such as a required new password or the extra confirmation of its logins, and end it.
 
 In a browser, the visitor sees a short page with the reference and how long the block lasts: the time it ends when `default_timezone` in `config.php` names your time zone, otherwise about how long. Under **Blocks → What blocked visitors see** you can add a contact, such as the email address of your help desk; everyone who is blocked sees it, attackers too. Apps, sync clients and scripts get plain text or JSON.
 
-<img src="screenshots/block-lookup.gif" alt="Animation: the admin types the reference WVJB-7UVD into the lookup field. The result shows the blocked address 203.0.113.150, blocked by the 'Decoy admin account' check. The admin clicks 'Lift block', enters a reason, and the block is shown as lifted by admin." width="960">
+<img src="screenshots/block-lookup.gif" alt="Animation: the admin types the reference VWTC-9RY6 into the search field above the recent activity. The result shows the blocked address 203.0.113.150, blocked by the 'Decoy admin account' check. The admin clicks 'Lift block', enters a reason, and the block is shown as lifted by admin." width="960">
 
 *A blocked visitor sends a reference. The admin sees what was blocked and why, and lifts it with a reason.*
 
@@ -226,17 +226,19 @@ In a browser, the visitor sees a short page with the reference and how long the 
 
 **Traps and lists.** Trap paths, reserved names, decoy credentials, and the blocklists and network lists others publish.
 
+<img src="screenshots/traps-and-lists.png" alt="The Traps and lists tab with one line per topic: trap paths set to Protect, 3 reserved names, 2 decoy credentials, and 4 blocklists and network lists switched on." width="800">
+
 <details>
 <summary><strong>Blocks tab</strong> (screenshot)</summary>
 <br>
 
-<img src="screenshots/blocks.png" alt="The Blocks tab: five active blocks, each with the address, the check that caused it, when it ends, its reference and a lift button; below, the Spamhaus DROP blocklists switched on and up to date." width="800">
+<img src="screenshots/blocks.png" alt="The Blocks tab: five active blocks, each with the address, the check that caused it, when it ends, its reference and a lift button. Below are the rules for blocks, one line each: how blocks escalate, addresses that are never blocked, what blocked visitors see, the firewall export, and what to do when you locked yourself out." width="800">
 
 </details>
 
 **Incident reports.** One timeline of everything Nextcloud knows about an account or an address over a period of up to 90 days: logins, detections, blocks, security changes, app passwords, shares and activity. It lists the kinds of data that may be affected, which helps with a breach notification. Reports are built when you ask for them and never stored. Print them, save them as PDF from the browser, or download them as an HTML page or JSON.
 
-<img src="screenshots/incident-report.gif" alt="Animation: on the Incidents tab, the admin opens the report for the account mia. It summarises 10 events and 4 detections, with buttons to print or save as PDF, download JSON or download the page, followed by what happened, what was done, who was involved and which data may be affected." width="960">
+<img src="screenshots/incident-report.gif" alt="Animation: on the Incidents tab, the admin opens the report for the account mia. It summarises 12 events and 4 detections, with buttons to print or save as PDF, download JSON or download the page, followed by what happened and what was done." width="960">
 
 *Everything about one account on one timeline, ready to print or download.*
 
@@ -258,7 +260,7 @@ In a browser, the visitor sees a short page with the reference and how long the 
 <summary><strong>Notification and digest settings</strong> (screenshot)</summary>
 <br>
 
-<img src="screenshots/notifications.png" alt="Settings: 'Who is notified' with the admin group, email for severity High and above, the two people who get alerts, and 'Digest email' set to weekly with the next digest in 4 days." width="800">
+<img src="screenshots/notifications.png" alt="Settings: 'Who is notified' with the admin group, email for severity High and above and the two people who get alerts, and 'Digest email' set to weekly with the next digest in 17 hours." width="800">
 
 </details>
 
@@ -329,7 +331,7 @@ occ intrusion:benchmark                       # measure the cost per request
 
 **On a phone, too.** The admin page works on small screens.
 
-<img src="screenshots/overview-mobile.png" alt="The Intrusion detection overview on a phone: the status, the four numbers of the last 24 hours and the items that need attention." width="300">
+<img src="screenshots/overview-mobile.png" alt="The Intrusion detection overview on a phone: the status with its shield, the four numbers of the last 24 hours and the item that needs attention." width="300">
 
 ## 🔒 Privacy by design
 
@@ -370,7 +372,21 @@ A plain request in a new PHP process loads none of the checks and at most 45 of 
 
 ## 🚀 Getting started
 
-**You need Nextcloud 36** (in development) with the core changes this app hooks into. They are open as draft pull requests: [#65735](https://github.com/nextcloud/server/pull/65735), [#65736](https://github.com/nextcloud/server/pull/65736), [#65737](https://github.com/nextcloud/server/pull/65737), [#65738](https://github.com/nextcloud/server/pull/65738), [#65739](https://github.com/nextcloud/server/pull/65739), [#65740](https://github.com/nextcloud/server/pull/65740) and [#65741](https://github.com/nextcloud/server/pull/65741), plus one more small change to the DAV app.
+**You need Nextcloud 36** (in development) with the core changes this app hooks into. They are open as draft pull requests. Without them the app still runs, but the parts that need them do nothing; "Needs attention" on the Overview names what is missing.
+
+| Pull request | What the app needs it for |
+|---|---|
+| [server#65735](https://github.com/nextcloud/server/pull/65735) | Request guards: blocks, blocklists, trap URLs and injection probes |
+| [server#65736](https://github.com/nextcloud/server/pull/65736) | Noticing new app passwords |
+| [server#65737](https://github.com/nextcloud/server/pull/65737) | Ending one session or app password through the public API (works without it, through a private class of the server) |
+| [server#65738](https://github.com/nextcloud/server/pull/65738) | Share link attacks |
+| [server#65739](https://github.com/nextcloud/server/pull/65739) | Password reset abuse |
+| [server#65740](https://github.com/nextcloud/server/pull/65740) | Login request phishing |
+| [server#65741](https://github.com/nextcloud/server/pull/65741) | Asking for the second factor to confirm a login |
+| [server#65816](https://github.com/nextcloud/server/pull/65816) | Holding CalDAV and CardDAV requests of unconfirmed logins on the old addresses |
+| [server#65817](https://github.com/nextcloud/server/pull/65817) | A new session id after a confirmed login (optional hardening) |
+| [guests#1735](https://github.com/nextcloud/guests/pull/1735) | Only with the Guests app: guests can open the login confirmation page |
+
 
 Install it from the app store: in Nextcloud under Apps → Security, or with
 `php occ app:install intrusion_detection`. The app store package is signed and
@@ -425,7 +441,7 @@ Then:
 
 Everything here works on the server, without the web interface. `occ` is never blocked.
 
-- **"Access from your network is temporarily blocked":** lift the block with your address or with the reference on that page: `occ intrusion:bans:lift 203.0.113.150` or `occ intrusion:bans:lift K7Q2-MPXA`.
+- **"Access from your network is blocked until …"** (apps and scripts get "Access from your network is temporarily blocked"): lift the block with your address or with the reference on that page: `occ intrusion:bans:lift 203.0.113.150` or `occ intrusion:bans:lift K7Q2-MPXA`.
 - **Without `occ`, or when the block comes back:** add `'intrusion_detection.disable_guards' => true,` to `config.php`. Every request then passes, also those of attackers. Lift the block and remove the line as soon as you are in.
 - **"This login needs extra confirmation":** that switch does not help here, as the login checks stay on. Log in from another network, end the extra protection of the account with `occ intrusion:user <account> --end-protection`, or let another administrator approve the login.
 - **Administrators may log in from trusted networks only:** turn the rule off with `occ config:app:set intrusion_detection admin_trusted_networks_only --value=false`.
