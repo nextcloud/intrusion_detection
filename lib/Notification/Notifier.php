@@ -188,11 +188,12 @@ class Notifier implements INotifier {
 			$detections === 0
 				? $l->n('In the last %n day it found nothing it would have acted on.', 'In the last %n days it found nothing it would have acted on.', $days)
 				: $l->n('In the last %n day it would have acted on %1$s detections and blocked %2$s addresses.', 'In the last %n days it would have acted on %1$s detections and blocked %2$s addresses.', $days, [(string)$detections, (string)$blocks]),
+			...$this->ownPeople($params, $l),
 			$l->t('If you do nothing, it starts protecting automatically when the learning period ends.'),
 		];
 		$notification->setParsedSubject($l->t('The learning period of intrusion detection ends tomorrow'))
 			->setParsedMessage(implode(' ', $message))
-			->setLink($this->links->adminPage());
+			->setLink($this->links->learningRecap());
 
 		foreach ($notification->getActions() as $action) {
 			$label = match ($action->getLabel()) {
@@ -207,6 +208,23 @@ class Notifier implements INotifier {
 			}
 		}
 		return $notification;
+	}
+
+	/**
+	 * How many of the server's own people would have been blocked; nothing
+	 * for a notice sent before it was counted.
+	 *
+	 * @param array<array-key, mixed> $params
+	 * @return list<string>
+	 */
+	private function ownPeople(array $params, IL10N $l): array {
+		$people = $params['ownPeople'] ?? null;
+		if (!is_int($people)) {
+			return [];
+		}
+		return [$people === 0
+			? $l->t('None of your own people would have been blocked.')
+			: $l->n('%n of your own people would have been blocked. Open the notification to see who and why, and decide before protection starts.', '%n of your own people would have been blocked. Open the notification to see who and why, and decide before protection starts.', $people)];
 	}
 
 	private function prepareApproval(INotification $notification, IL10N $l): INotification {

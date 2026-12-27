@@ -51,7 +51,7 @@ import type {
 
 import axios, { isAxiosError } from '@nextcloud/axios'
 import { PasswordConfirmationCancelledError, PwdConfirmationMode } from '@nextcloud/password-confirmation'
-import { generateOcsUrl } from '@nextcloud/router'
+import { generateOcsUrl, generateUrl } from '@nextcloud/router'
 
 /**
  * An error the API explained: the translated message, the setting it is
@@ -275,12 +275,29 @@ export function updateLearning(action: 'start' | 'extend' | 'stop', days = 7): P
 }
 
 /**
- * The recap of the learning period that ended last, unless the admin closed it.
+ * The recap of the running learning period, or of the one that ended last unless the admin closed it.
  *
  * @param signal - Cancels the request
  */
 export async function fetchLearningRecap(signal?: AbortSignal): Promise<LearningRecap | null> {
 	return (await call<{ recap: LearningRecap | null }>('get', 'learning/recap', { signal })).recap
+}
+
+/**
+ * Put an address on Nextcloud's brute-force allowlist, through the app that
+ * edits it. Its addresses are never blocked or slowed down.
+ *
+ * @param ip - The address, or the first one of a network
+ * @param mask - The length of the network prefix
+ * @param comment - Why it is there
+ */
+export async function addToAllowlist(ip: string, mask: number, comment: string): Promise<void> {
+	await axios.request({
+		method: 'post',
+		url: generateUrl('/apps/bruteforcesettings/ipwhitelist'),
+		data: { ip, mask, comment },
+		confirmPassword: PwdConfirmationMode.Lax,
+	})
 }
 
 /**

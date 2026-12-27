@@ -78,6 +78,7 @@ describe('the overview', () => {
 		mounted.splice(0)
 
 		vi.mocked(fetchLearningRecap).mockResolvedValueOnce({
+			live: false,
 			startedAt: 1_760_000_000,
 			endedAt: 1_760_604_800,
 			days: 7,
@@ -87,7 +88,9 @@ describe('the overview', () => {
 			topAttack: null,
 			wouldHaveBlocked: 0,
 			ownPeople: 0,
+			handled: 0,
 			accounts: [],
+			canAllowlist: false,
 			complete: true,
 		})
 		const { wrapper: ended } = await mountOverview()

@@ -954,8 +954,8 @@ export type paths = {
             cookie?: never;
         };
         /**
-         * Show the recap of the learning period that ended last
-         * @description What the checks saw while learning and what they would have blocked, with the accounts that logged in from addresses they would have blocked. Null once the administrator closed it, while learning, and two weeks after the period ended.
+         * Show the recap of the running learning period, or of the one that ended last
+         * @description What the checks saw while learning and what they would have blocked, with the accounts that logged in from addresses they would have blocked. While learning (`live`), `endedAt` is when the period ends. Null once the administrator closed the recap of an ended period, and two weeks after it ended.
          *     This endpoint requires admin access
          */
         get: operations["settings_api-learning-recap"];
@@ -1988,6 +1988,7 @@ export type components = {
             maxDays: number;
         };
         LearningRecap: {
+            live: boolean;
             /** Format: int64 */
             startedAt: number;
             /** Format: int64 */
@@ -2004,7 +2005,10 @@ export type components = {
             wouldHaveBlocked: number;
             /** Format: int64 */
             ownPeople: number;
+            /** Format: int64 */
+            handled: number;
             accounts: components["schemas"]["RecapAccount"][];
+            canAllowlist: boolean;
             complete: boolean;
         };
         LearningRecapResult: {
@@ -2270,6 +2274,10 @@ export type components = {
         RecapAccount: {
             uid: string;
             displayName: string;
+            handled: boolean;
+            sources: components["schemas"]["RecapSource"][];
+            /** Format: int64 */
+            moreSources: number;
         };
         RecapAttack: {
             checkId: string;
@@ -2277,6 +2285,16 @@ export type components = {
             summary: string;
             /** Format: int64 */
             attempts: number;
+        };
+        RecapSource: {
+            address: string;
+            neverBlocked: boolean;
+            checks: {
+                checkId: string;
+                name: string;
+                protects: boolean;
+                canObserve: boolean;
+            }[];
         };
         Recipient: {
             uid: string;

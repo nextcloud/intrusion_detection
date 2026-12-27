@@ -2344,6 +2344,7 @@
             "LearningRecap": {
                 "type": "object",
                 "required": [
+                    "live",
                     "startedAt",
                     "endedAt",
                     "days",
@@ -2353,10 +2354,15 @@
                     "topAttack",
                     "wouldHaveBlocked",
                     "ownPeople",
+                    "handled",
                     "accounts",
+                    "canAllowlist",
                     "complete"
                 ],
                 "properties": {
+                    "live": {
+                        "type": "boolean"
+                    },
                     "startedAt": {
                         "type": "integer",
                         "format": "int64"
@@ -2396,11 +2402,18 @@
                         "type": "integer",
                         "format": "int64"
                     },
+                    "handled": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
                     "accounts": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/RecapAccount"
                         }
+                    },
+                    "canAllowlist": {
+                        "type": "boolean"
                     },
                     "complete": {
                         "type": "boolean"
@@ -3594,7 +3607,10 @@
                 "type": "object",
                 "required": [
                     "uid",
-                    "displayName"
+                    "displayName",
+                    "handled",
+                    "sources",
+                    "moreSources"
                 ],
                 "properties": {
                     "uid": {
@@ -3602,6 +3618,19 @@
                     },
                     "displayName": {
                         "type": "string"
+                    },
+                    "handled": {
+                        "type": "boolean"
+                    },
+                    "sources": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RecapSource"
+                        }
+                    },
+                    "moreSources": {
+                        "type": "integer",
+                        "format": "int64"
                     }
                 }
             },
@@ -3626,6 +3655,48 @@
                     "attempts": {
                         "type": "integer",
                         "format": "int64"
+                    }
+                }
+            },
+            "RecapSource": {
+                "type": "object",
+                "required": [
+                    "address",
+                    "neverBlocked",
+                    "checks"
+                ],
+                "properties": {
+                    "address": {
+                        "type": "string"
+                    },
+                    "neverBlocked": {
+                        "type": "boolean"
+                    },
+                    "checks": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": [
+                                "checkId",
+                                "name",
+                                "protects",
+                                "canObserve"
+                            ],
+                            "properties": {
+                                "checkId": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "protects": {
+                                    "type": "boolean"
+                                },
+                                "canObserve": {
+                                    "type": "boolean"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -12901,8 +12972,8 @@
         "/ocs/v2.php/apps/intrusion_detection/api/v1/learning/recap": {
             "get": {
                 "operationId": "settings_api-learning-recap",
-                "summary": "Show the recap of the learning period that ended last",
-                "description": "What the checks saw while learning and what they would have blocked, with the accounts that logged in from addresses they would have blocked. Null once the administrator closed it, while learning, and two weeks after the period ended.\nThis endpoint requires admin access",
+                "summary": "Show the recap of the running learning period, or of the one that ended last",
+                "description": "What the checks saw while learning and what they would have blocked, with the accounts that logged in from addresses they would have blocked. While learning (`live`), `endedAt` is when the period ends. Null once the administrator closed the recap of an ended period, and two weeks after it ended.\nThis endpoint requires admin access",
                 "tags": [
                     "settings_api"
                 ],

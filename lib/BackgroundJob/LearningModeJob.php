@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\IntrusionDetection\BackgroundJob;
 
+use OCA\IntrusionDetection\Learning\AffectedPeople;
 use OCA\IntrusionDetection\Learning\LearningService;
 use OCA\IntrusionDetection\Notification\LearningNotices;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -24,6 +25,7 @@ class LearningModeJob extends TimedJob {
 		ITimeFactory $time,
 		private readonly LearningService $learning,
 		private readonly LearningNotices $notices,
+		private readonly AffectedPeople $affected,
 	) {
 		parent::__construct($time);
 		$this->setInterval(3600);
@@ -35,6 +37,6 @@ class LearningModeJob extends TimedJob {
 			$this->notices->protectionStarted();
 			return;
 		}
-		$this->notices->sendEndingNoticeIfDue();
+		$this->notices->sendEndingNoticeIfDue($this->affected->now(...));
 	}
 }

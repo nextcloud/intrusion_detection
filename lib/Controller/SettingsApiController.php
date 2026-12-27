@@ -98,12 +98,13 @@ class SettingsApiController extends AdminOCSController {
 	}
 
 	/**
-	 * Show the recap of the learning period that ended last
+	 * Show the recap of the running learning period, or of the one that ended last
 	 *
 	 * What the checks saw while learning and what they would have blocked,
 	 * with the accounts that logged in from addresses they would have
-	 * blocked. Null once the administrator closed it, while learning, and
-	 * two weeks after the period ended.
+	 * blocked. While learning (`live`), `endedAt` is when the period ends.
+	 * Null once the administrator closed the recap of an ended period, and
+	 * two weeks after it ended.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, IntrusionDetectionLearningRecapResult, array{}>
 	 *

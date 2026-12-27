@@ -9,8 +9,8 @@ import type { AccountGuide } from '../secureAccountTypes.ts'
 import type { DetectionList, LearningRecap } from '../types.ts'
 
 import { toValue } from 'vue'
-import { update, usePagedResource, useResource } from '../composables/useResource.ts'
-import { closeLearningRecap, fetchDailyStats, fetchDetection, fetchDetections, fetchLearningRecap, lookup } from '../services/api.ts'
+import { invalidate, update, usePagedResource, useResource } from '../composables/useResource.ts'
+import { addToAllowlist, closeLearningRecap, fetchDailyStats, fetchDetection, fetchDetections, fetchLearningRecap, lookup } from '../services/api.ts'
 import { confirmPasswordReset, endAccountSessions, fetchAccountGuide, reenableAccount } from '../services/secureAccount.ts'
 import { detectionFilters } from '../store.ts'
 
@@ -69,12 +69,24 @@ export function useDailyStats(options: ResourceOptions = {}) {
 }
 
 /**
- * The recap of the learning period that ended last, or null.
+ * The recap of the running learning period or of the one that ended last, or null.
  *
  * @param options - Resource options
  */
 export function useLearningRecap(options: ResourceOptions = {}) {
 	return useResource('learning-recap', fetchLearningRecap, options)
+}
+
+/**
+ * Never block an address again: it goes to Nextcloud's brute-force allowlist.
+ *
+ * @param address - An IPv4 address, or an IPv6 network such as "2001:db8:1:2::/64"
+ * @param comment - Why it is there
+ */
+export async function neverBlock(address: string, comment: string): Promise<void> {
+	const [ip = '', mask = '32'] = address.split('/')
+	await addToAllowlist(ip, Number(mask), comment)
+	await invalidate('learning-recap', 'status')
 }
 
 /**
