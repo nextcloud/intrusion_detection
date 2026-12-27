@@ -43,6 +43,14 @@ use OCP\DB\Types;
  * @method void setUserVerdict(?string $userVerdict)
  * @method ?int getVerdictAt()
  * @method void setVerdictAt(?int $verdictAt)
+ * @method ?string getReview() one of REVIEW_*, null while nobody looked at it
+ * @method void setReview(?string $review)
+ * @method ?string getReviewNote()
+ * @method void setReviewNote(?string $reviewNote)
+ * @method ?string getReviewedBy()
+ * @method void setReviewedBy(?string $reviewedBy)
+ * @method ?int getReviewedAt()
+ * @method void setReviewedAt(?int $reviewedAt)
  * @method int getCreatedTime() when it was created, as a Unix time
  * @method void setCreatedTime(int $createdTime)
  * @method int getLastSeenAt()
