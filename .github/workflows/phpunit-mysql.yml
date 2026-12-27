@@ -1,7 +1,10 @@
 # Based on the phpunit-mysql.yml workflow template of
 # https://github.com/nextcloud/.github, adapted to an app without a
 # composer.json: the tests run with the server's PHPUnit and test bootstrap,
-# with Redis as distributed and locking cache and APCu as local cache.
+# with Redis as distributed and locking cache and APCu as local cache. Core
+# replaces both by a cache in memory inside PHPUnit, so the tests run the code
+# for a distributed cache, but only occ and the tests that start a new process
+# really use Redis.
 #
 # SPDX-FileCopyrightText: 2022-2026 Nextcloud GmbH and Nextcloud contributors
 # SPDX-License-Identifier: MIT
