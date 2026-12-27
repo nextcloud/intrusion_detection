@@ -37,6 +37,8 @@ class LoginConfirmationTest extends TestCase {
 			'refused app' => [$stepUp(ConfirmationStatus::RefusedClient), SessionConfirmation::UNCONFIRMED, ['none', 'refused'], SessionMarkers::STEP_UP],
 			'resumed' => [$stepUp(ConfirmationStatus::Resumed), SessionConfirmation::UNCONFIRMED, ['none', 'failed'], SessionMarkers::STEP_UP],
 			'confirmed' => [LoginConfirmation::confirmed('alice', IConfirmationMethod::EMAIL_CODE, ['flagged_source'], 1), SessionConfirmation::PROVEN, ['email_code', 'confirmed'], SessionMarkers::CONFIRMATION],
+			'approved' => [LoginConfirmation::confirmed('alice', IConfirmationMethod::ADMIN_APPROVAL, ['flagged_source'], 1, '42'), SessionConfirmation::PROVEN, ['admin_approval', 'confirmed'], SessionMarkers::CONFIRMATION],
+			'approved, as kept before with no request' => [LoginConfirmation::confirmed('alice', IConfirmationMethod::ADMIN_APPROVAL, ['flagged_source'], 1), SessionConfirmation::PROVEN, ['admin_approval', 'confirmed'], SessionMarkers::CONFIRMATION],
 			'allowed' => [LoginConfirmation::allowed('alice', ['flagged_source'], 1, false), SessionConfirmation::UNCONFIRMED, ['none', 'allowed'], SessionMarkers::CONFIRMATION],
 			'proven' => [LoginConfirmation::proven('alice', IConfirmationMethod::SECOND_FACTOR, 1), SessionConfirmation::PROVEN, ['none', null], SessionMarkers::PROOF],
 			'none' => [LoginConfirmation::none('alice'), SessionConfirmation::PASSWORD, ['none', null], null],
@@ -60,6 +62,13 @@ class LoginConfirmationTest extends TestCase {
 		if ($stored !== null) {
 			$this->assertEquals($confirmation, LoginConfirmation::fromMarkers([$stored[0] => $stored[1]], 'alice'), 'Read back as it was kept');
 		}
+	}
+
+	public function testOnlyALoginAnAdministratorConfirmedNamesTheRequest(): void {
+		$this->assertSame('42', LoginConfirmation::confirmed('alice', IConfirmationMethod::ADMIN_APPROVAL, [], 1, '42')->approvalId);
+		$this->assertSame('', LoginConfirmation::confirmed('alice', IConfirmationMethod::ADMIN_APPROVAL, [], 1)->approvalId, 'Not known which one');
+		$this->assertNull(LoginConfirmation::confirmed('alice', IConfirmationMethod::EMAIL_CODE, [], 1, '42')->approvalId, 'Asked for, but confirmed with the code');
+		$this->assertNull(LoginConfirmation::proven('alice', IConfirmationMethod::SECOND_FACTOR, 1)->approvalId);
 	}
 
 	public function testEveryStatusIsCovered(): void {

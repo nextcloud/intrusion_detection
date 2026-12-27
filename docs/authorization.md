@@ -66,10 +66,37 @@ A request for approval is decided by another enabled member of the
 - approving needs a password confirmation, and the approving
   administrator's own login must have been confirmed; for a new
   administrator or a settings change, by more than the password;
+- an administrator whose account may be in someone else's hands cannot
+  approve (below);
 - only one decision wins, and a request expires after its time (7 days
   for administrators and settings changes);
 - `occ intrusion:approvals:decide --approve --as=<uid>` follows the same
   rules for the administrator named with `--as`.
+
+### A second person, not a second account
+
+An administrator can take over the account of another one: set a new
+password, change the email address or turn the second factor off, and
+approve the login that follows. So that nobody approves their own request
+this way, an administrator cannot approve
+
+- for 7 days after **someone else changed** their password, email address or
+  second factor on the web or through the API. For a waiting login, only
+  changes by the account that logs in count. Changes the administrator
+  made, a reset by email and changes with `occ` do not count;
+- from a session whose own login **the administrator who asks approved**.
+  Logging in again with a second factor or an email code ends that.
+
+The admin page says so next to the request, and the answer names the way
+out: another administrator approves, or someone on the server does with
+`occ intrusion:approvals:decide <id> --approve --as=<uid> --force`. That
+skips only these two rules and is written to the audit log. The one who
+asked is told when no other administrator can approve at the moment.
+Rejecting is always possible.
+
+What this does not cover: a browser remembered in a login the requester
+approved counts as a known device later. Changes are known for as long as
+the log of security changes is kept, at least 7 days.
 
 ## Four-eyes approval
 

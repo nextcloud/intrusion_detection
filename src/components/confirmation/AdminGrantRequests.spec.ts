@@ -27,6 +27,8 @@ function request(request: Partial<AdminGrantRequest>): AdminGrantRequest {
 		createdAt: 1800000000,
 		expiresAt: 1800600000,
 		canApprove: true,
+		own: false,
+		hint: null,
 		...request,
 	}
 }
@@ -36,6 +38,19 @@ describe('the requests that wait for a second administrator', () => {
 		const text = mount(AdminGrantRequests, { props: { requests: [request({})] } }).text()
 		expect(text).toContain('Alice asks to make Bob an administrator')
 		expect(text).toContain('Group admin')
+	})
+
+	test('an administrator who cannot approve sees why, and can still reject', () => {
+		const wrapper = mount(AdminGrantRequests, { props: { requests: [request({ canApprove: false, hint: 'Someone else changed your password.' })] } })
+		expect(wrapper.get('[data-test="approve-hint"]').text()).toBe('Someone else changed your password.')
+		expect(wrapper.findAll('button').map((b) => b.text())).toEqual(['Reject'])
+		expect(wrapper.text()).not.toContain('Your request')
+	})
+
+	test('the one who asked can only withdraw', () => {
+		const wrapper = mount(AdminGrantRequests, { props: { requests: [request({ canApprove: false, own: true })] } })
+		expect(wrapper.findAll('button').map((b) => b.text())).toEqual(['Withdraw'])
+		expect(wrapper.text()).toContain('Your request: another administrator approves')
 	})
 
 	test('a settings change says what it does', () => {

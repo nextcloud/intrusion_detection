@@ -33,6 +33,8 @@ use Psr\Log\LoggerInterface;
  * - the deciding account must be an enabled member of the admin group;
  * - neither the account the request is about nor the administrator who asked
  *   can approve it (the one who asked may withdraw it by rejecting);
+ * - an account that may be in the hands of someone else does not approve
+ *   ({@see ApproverIndependence});
  * - only one decision wins, also when two administrators decide at once.
  *
  * Approving adds the account to the group with a one-shot permit, so that
@@ -74,6 +76,7 @@ class ApprovalService {
 	public function __construct(
 		private readonly ApprovalMapper $mapper,
 		private readonly Approvers $approvers,
+		private readonly ApproverIndependence $independence,
 		private readonly GrantPermit $permit,
 		private readonly HeldChanges $held,
 		private readonly RemoteAddressResolver $addresses,
@@ -168,7 +171,7 @@ class ApprovalService {
 		if (ActorResolver::isPerson($requester)) {
 			$this->notifyUser($requester, $approval, Notifier::SUBJECT_APPROVAL_PENDING, self::OBJECT_TYPE);
 		}
-		throw new ApprovalException($this->approvers->except([$requester]) === [] ? ApprovalException::HELD_NO_APPROVER : ApprovalException::HELD);
+		throw new ApprovalException($this->independence->othersCanApprove($approval) ? ApprovalException::HELD : ApprovalException::HELD_NO_APPROVER);
 	}
 
 	/**
@@ -246,13 +249,22 @@ class ApprovalService {
 	 * Approve a request and carry it out.
 	 *
 	 * @param string $decider the uid of the approving administrator
+	 * @param bool $force approve also as an administrator whose independence is in doubt; for occ only
 	 * @throws ApprovalException
 	 */
-	public function approve(string $id, string $decider, string $via): Approval {
+	public function approve(string $id, string $decider, string $via, bool $force = false): Approval {
 		$approval = $this->decidable($id);
 		$this->assertMayDecide($approval, $decider);
 		if ($decider === $approval->getRequestedBy()) {
 			throw new ApprovalException(ApprovalException::REQUESTER);
+		}
+		$doubt = $this->doubt($approval, $decider, $via);
+		if ($doubt !== null) {
+			if (!$force) {
+				$this->audit->log('approval %s not approved by %s via %s: %s', ['approval' => $id, 'decider' => $decider, 'via' => $via, 'reason' => $doubt->reason]);
+				throw $doubt;
+			}
+			$this->audit->log('approval %s approved by %s via %s although: %s', ['approval' => $id, 'decider' => $decider, 'via' => $via, 'reason' => $doubt->reason]);
 		}
 		if ($approval->getKind() === Approval::KIND_LOGIN) {
 			return $this->approveLogin($approval, $decider, $via);
@@ -290,6 +302,24 @@ class ApprovalService {
 		}
 
 		return $this->finish($approval);
+	}
+
+	/**
+	 * Why this administrator does not approve the request now although their
+	 * role allows it, or null.
+	 *
+	 * @param self::VIA_* $via
+	 */
+	public function doubt(Approval $approval, string $decider, string $via = self::VIA_WEB): ?ApprovalException {
+		$reason = $this->independence->doubt($approval, $decider, $via === self::VIA_WEB);
+		return $reason === null ? null : new ApprovalException($reason, (string)$approval->getId(), !$this->independence->othersCanApprove($approval, $decider));
+	}
+
+	/**
+	 * Whether an administrator other than the one who asks could approve now.
+	 */
+	public function othersCanApprove(Approval $approval): bool {
+		return $this->independence->othersCanApprove($approval);
 	}
 
 	/**

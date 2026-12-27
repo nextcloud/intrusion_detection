@@ -688,6 +688,8 @@ namespace OCA\IntrusionDetection;
  *     createdAt: int,
  *     expiresAt: int,
  *     canApprove: bool,
+ *     own: bool,
+ *     hint: ?string,
  * }
  *
  * @psalm-type IntrusionDetectionSignInComparison = array{

@@ -38,8 +38,19 @@ final class ApprovalException extends \RuntimeException {
 	/** Making an administrator needs a login that proved more than the password, and the deciding one did not */
 	public const NOT_PROVEN = 'not_proven';
 
+	/** Someone else changed the deciding administrator's password, email address or second factor lately */
+	public const CREDENTIALS_CHANGED = 'credentials_changed';
+	/** The deciding administrator's login was approved by the administrator who asks */
+	public const LOGIN_APPROVED = 'login_approved';
+
+	/**
+	 * @param ?string $approval the request, for the ones that name the way out
+	 * @param bool $onlyOcc no other administrator could approve it either
+	 */
 	public function __construct(
 		public readonly string $reason,
+		private readonly ?string $approval = null,
+		private readonly bool $onlyOcc = false,
 	) {
 		parent::__construct($reason);
 	}
@@ -56,11 +67,29 @@ final class ApprovalException extends \RuntimeException {
 			self::GROUP_MISSING => $l->t('The group no longer exists.'),
 			self::UNCONFIRMED => $l->t('Your own login was not confirmed, so you cannot approve requests from this session. Log in again and confirm it, or ask another administrator.'),
 			self::HELD => $l->t('This change switches off the approval of new administrators, so a second administrator must approve it. The other administrators were asked; the change is made once one of them approves.'),
-			self::HELD_NO_APPROVER => $l->t('This change switches off the approval of new administrators, so a second administrator must approve it, but there is no other administrator. Make the change with occ on the server instead.'),
+			self::HELD_NO_APPROVER => $l->t('This change switches off the approval of new administrators, so a second administrator must approve it, but no other administrator can approve it at the moment. Make the change with occ on the server instead.'),
 			self::NOT_CARRIED_OUT => $l->t('The approved change could not be made, so the request still waits. Try again later.'),
 			self::TOO_MANY => $l->t('Too many requests are waiting for approval, so this one was not stored. Decide the open requests first.'),
 			self::NOT_PROVEN => $l->t('Approving a new administrator needs a login confirmed with more than the password: a second factor, an emailed code or a remembered device. Log in again with one of them, or ask another administrator.'),
+			self::CREDENTIALS_CHANGED => implode(' ', [
+				$l->t('Someone else changed the password, the email address or the second factor of the approving administrator in the last 7 days. Such an account cannot approve, because the approval may not come from a second person.'),
+				$this->wayOut($l),
+			]),
+			self::LOGIN_APPROVED => implode(' ', [
+				$l->t('The administrator who asks approved the login of the approving administrator, so this session cannot approve their request. Log in again and confirm the login yourself, for example with a second factor.'),
+				$this->wayOut($l),
+			]),
 			default => $l->t('The request cannot be decided.'),
 		};
+	}
+
+	/**
+	 * Who can approve instead.
+	 */
+	private function wayOut(IL10N $l): string {
+		$command = 'occ intrusion:approvals:decide ' . ($this->approval ?? '<id>') . ' --approve --as=<uid> --force';
+		return $this->onlyOcc
+			? $l->t('No other administrator can approve it at the moment. It can be approved on the server with "%s".', [$command])
+			: $l->t('Another administrator can approve it, or it can be approved on the server with "%s".', [$command]);
 	}
 }

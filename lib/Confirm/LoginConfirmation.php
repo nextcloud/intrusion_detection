@@ -33,6 +33,8 @@ final class LoginConfirmation {
 	];
 	/** `by` of a login let in without a confirmation */
 	public const BY_NONE = 'none';
+	/** The approved request in the confirmation marker of a login an administrator confirmed */
+	private const APPROVAL = 'approval';
 	/** Set in the confirmation marker of a login an app sending the password opened unconfirmed */
 	public const CLIENT_ONLY = 'client';
 
@@ -50,6 +52,8 @@ final class LoginConfirmation {
 		/** Let in unconfirmed from an app sending the password: the session serves apps only */
 		public readonly bool $clientOnly = false,
 		public readonly ?StepUpState $stepUp = null,
+		/** Confirmed by an administrator: the request they approved; '' when the session was confirmed before the app kept it */
+		public readonly ?string $approvalId = null,
 	) {
 	}
 
@@ -63,9 +67,10 @@ final class LoginConfirmation {
 
 	/**
 	 * @param list<string> $policies
+	 * @param ?string $approvalId the request an administrator approved, for that method
 	 */
-	public static function confirmed(string $uid, string $method, array $policies, int $at): self {
-		return new self($uid, ConfirmationStatus::Confirmed, $method, $policies, $at);
+	public static function confirmed(string $uid, string $method, array $policies, int $at, ?string $approvalId = null): self {
+		return new self($uid, ConfirmationStatus::Confirmed, $method, $policies, $at, approvalId: $method === IConfirmationMethod::ADMIN_APPROVAL ? $approvalId ?? '' : null);
 	}
 
 	/**
@@ -99,7 +104,7 @@ final class LoginConfirmation {
 				return self::allowed($uid, $policies, $at, ($confirmation[self::CLIENT_ONLY] ?? false) === true);
 			}
 			if (is_string($by) && in_array($by, self::PROOFS, true)) {
-				return self::confirmed($uid, $by, $policies, $at);
+				return self::confirmed($uid, $by, $policies, $at, is_string($confirmation[self::APPROVAL] ?? null) ? $confirmation[self::APPROVAL] : null);
 			}
 		}
 		$proof = $markers[SessionMarkers::PROOF] ?? null;
@@ -124,6 +129,7 @@ final class LoginConfirmation {
 				'policies' => $this->policies,
 				'at' => $this->since,
 				self::CLIENT_ONLY => $this->clientOnly ?: null,
+				self::APPROVAL => $this->approvalId ?: null,
 			], static fn (mixed $v): bool => $v !== null)],
 			ConfirmationStatus::Proven => [SessionMarkers::PROOF, ['uid' => $this->uid, 'by' => $this->method, 'at' => $this->since]],
 			ConfirmationStatus::None => null,

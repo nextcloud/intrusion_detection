@@ -68,6 +68,7 @@ class ApiErrorMiddleware extends Middleware {
 			$e instanceof ApprovalException => [match ($e->reason) {
 				ApprovalException::NOT_FOUND => Http::STATUS_NOT_FOUND,
 				ApprovalException::REQUESTER, ApprovalException::SUBJECT, ApprovalException::NOT_ADMIN, ApprovalException::UNCONFIRMED, ApprovalException::NOT_PROVEN,
+				ApprovalException::CREDENTIALS_CHANGED, ApprovalException::LOGIN_APPROVED,
 				ApprovalException::HELD, ApprovalException::HELD_NO_APPROVER => Http::STATUS_FORBIDDEN,
 				ApprovalException::TOO_MANY => Http::STATUS_TOO_MANY_REQUESTS,
 				default => Http::STATUS_BAD_REQUEST,

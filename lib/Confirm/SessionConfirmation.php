@@ -68,6 +68,14 @@ class SessionConfirmation {
 	}
 
 	/**
+	 * The request for approval that confirmed the session's login: null when
+	 * no administrator confirmed it, '' when it is not known which request.
+	 */
+	public function loginApproval(string $uid): ?string {
+		return $this->store->of($uid)->approvalId;
+	}
+
+	/**
 	 * What the session's login proved, whatever the request authenticated with.
 	 *
 	 * @return self::UNCONFIRMED|self::PASSWORD|self::PROVEN

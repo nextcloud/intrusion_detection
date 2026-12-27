@@ -125,6 +125,19 @@ class SecurityChangeLog implements IPurges {
 	}
 
 	/**
+	 * The accounts whose password, email address or second factor another
+	 * account changed since a time, on the web or through the API.
+	 *
+	 * @param list<string> $uids
+	 * @param ?string $by only the changes this account made
+	 * @return list<string>
+	 */
+	public function credentialsChangedByOthers(array $uids, int $since, ?string $by = null): array {
+		$types = array_map(static fn (SecurityChangeType $type): string => $type->value, SecurityChangeType::CREDENTIALS);
+		return $uids === [] ? [] : $this->mapper->changedVia(self::VIA_ADMIN, $uids, $types, $since, $by);
+	}
+
+	/**
 	 * Who made a change to this account in the current process.
 	 *
 	 * @return array{0: self::VIA_*, 1: ?string} how, and the acting account if any

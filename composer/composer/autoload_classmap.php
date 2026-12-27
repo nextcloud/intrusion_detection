@@ -16,6 +16,7 @@ return array(
     'OCA\\IntrusionDetection\\AdminChange\\AdminGrantGate' => $baseDir . '/../lib/AdminChange/AdminGrantGate.php',
     'OCA\\IntrusionDetection\\AdminChange\\ApprovalException' => $baseDir . '/../lib/AdminChange/ApprovalException.php',
     'OCA\\IntrusionDetection\\AdminChange\\ApprovalService' => $baseDir . '/../lib/AdminChange/ApprovalService.php',
+    'OCA\\IntrusionDetection\\AdminChange\\ApproverIndependence' => $baseDir . '/../lib/AdminChange/ApproverIndependence.php',
     'OCA\\IntrusionDetection\\AdminChange\\Approvers' => $baseDir . '/../lib/AdminChange/Approvers.php',
     'OCA\\IntrusionDetection\\AdminChange\\ConfigWatch' => $baseDir . '/../lib/AdminChange/ConfigWatch.php',
     'OCA\\IntrusionDetection\\AdminChange\\Db\\ConfigSnapshotMapper' => $baseDir . '/../lib/AdminChange/Db/ConfigSnapshotMapper.php',

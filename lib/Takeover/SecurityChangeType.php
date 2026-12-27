@@ -28,6 +28,15 @@ enum SecurityChangeType: string {
 	case DeviceConnected = 'device_connected';
 	case AppPasswordRevoked = 'app_password_revoked';
 
+	/** The kinds that change what the account logs in with, or where its codes and reset links go */
+	public const CREDENTIALS = [
+		self::EmailChanged,
+		self::PasswordChanged,
+		self::SecondFactorAdded,
+		self::SecondFactorRemoved,
+		self::SecondFactorDisabled,
+	];
+
 	/**
 	 * The parameter of the takeover check that holds this kind's points, or
 	 * null for kinds that never count.

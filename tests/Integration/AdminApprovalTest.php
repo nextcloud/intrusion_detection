@@ -107,6 +107,7 @@ class AdminApprovalTest extends StepUpTestCase {
 		$this->assertStringEndsWith('/index.php/apps/files/', $response->getRedirectURL());
 		$this->assertNull($this->stepUp());
 		$this->assertSame('admin_approval', $this->state->get(SessionMarkers::CONFIRMATION)['by'] ?? null);
+		$this->assertSame($id, $this->state->get(SessionMarkers::CONFIRMATION)['approval'] ?? null, 'The session knows which request let it in');
 		$this->assertNull($this->rule()->check($this->state, RequestTarget::dav('PROPFIND', '/')));
 		$this->assertCount(1, $this->deviceCookiesSet, 'Remembered, as chosen');
 

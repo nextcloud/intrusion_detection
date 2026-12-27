@@ -40,6 +40,8 @@ use OCP\IUserSession;
  * ({@see SessionConfirmation::isUnconfirmed()}): a session that was let in
  * without its confirmation, still waits for it, or uses an app password
  * must not let others in. So a stolen app password alone never approves.
+ * Neither does an account that another administrator may have taken over
+ * ({@see \OCA\IntrusionDetection\AdminChange\ApproverIndependence}).
  *
  * Rejecting needs neither: it changes nothing (the account does not join,
  * the waiting login ends and can be tried again), and stopping a request
@@ -86,7 +88,8 @@ class ApprovalController extends AdminOCSController {
 	/**
 	 * List the accounts waiting to become administrators, and the changes waiting to switch that approval off
 	 *
-	 * The pending requests that have not expired, for the admin page. A
+	 * The pending requests that have not expired, for the admin page, and
+	 * why the current administrator cannot approve one, if so. A
 	 * settings change is about the administrator who asked; `change` says
 	 * what it does.
 	 *
@@ -108,6 +111,8 @@ class ApprovalController extends AdminOCSController {
 			$uid = $approval->getSubjectUid();
 			$requester = $approval->getRequestedBy();
 			$settings = $approval->getKind() === Approval::KIND_SETTINGS;
+			$own = $viewer === $uid || $viewer === $requester;
+			$doubt = $own ? null : $this->approvals->doubt($approval, $viewer);
 			$list[] = [
 				'id' => (string)$approval->getId(),
 				'kind' => $settings ? Approval::KIND_SETTINGS : Approval::KIND_ADMIN_GRANT,
@@ -119,7 +124,10 @@ class ApprovalController extends AdminOCSController {
 				'requesterName' => ActorResolver::isPerson($requester) ? ($this->userManager->getDisplayName($requester) ?? $requester) : AdminChange::actorName($requester, $this->l),
 				'createdAt' => $approval->getCreatedTime(),
 				'expiresAt' => $approval->getExpiresAt(),
-				'canApprove' => $viewer !== $uid && $viewer !== $requester,
+				'canApprove' => !$own && $doubt === null,
+				'own' => $own,
+				'hint' => $doubt?->describe($this->l)
+					?? ($own && !$this->approvals->othersCanApprove($approval) ? $this->l->t('No other administrator can approve this at the moment. Make the change with occ on the server instead.') : null),
 			];
 		}
 		return new DataResponse($list);
@@ -132,7 +140,9 @@ class ApprovalController extends AdminOCSController {
 	 * administrator that was not let in unconfirmed. Making an administrator
 	 * or a held settings change needs a login that proved more than the
 	 * password: a client that sends the password confirms it with every
-	 * request.
+	 * request. An administrator whose password, email address or second
+	 * factor someone else changed in the last 7 days, or whose login the one
+	 * who asks approved, cannot approve.
 	 *
 	 * @param string $id the request
 	 * @return DataResponse<Http::STATUS_OK, IntrusionDetectionApproval, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_FORBIDDEN|Http::STATUS_NOT_FOUND, IntrusionDetectionError, array{}>
