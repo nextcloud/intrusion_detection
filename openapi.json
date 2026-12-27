@@ -3980,7 +3980,7 @@
         },
         {
             "name": "detection_api",
-            "description": "The detections on the admin page: the list, one detection explained, the daily counts and the lookup of a reference, an address or an account. Administrators only; nothing here changes anything."
+            "description": "The detections on the admin page: the list, one detection explained, the daily counts and the lookup of a reference, an address or an account. Administrators only. The only change made here is the review of a detection, which needs a recent password confirmation and is written to the audit log."
         },
         {
             "name": "digest_api",
