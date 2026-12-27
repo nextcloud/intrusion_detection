@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\IntrusionDetection\Tests\Integration;
 
 use OCA\IntrusionDetection\AppInfo\Application;
+use OCA\IntrusionDetection\Cache\Caches;
 use OCA\IntrusionDetection\Config\Keys;
 use OCA\IntrusionDetection\Config\LexiconData;
 use OCA\IntrusionDetection\Db\LoginMapper;
@@ -60,7 +61,7 @@ class FreshRequestCostTest extends IntegrationTestCase {
 		$this->assertNotContains(self::NS . 'KnownDevice\\KnownDevices', $result['firstLogin']['classes'], 'an app is no device');
 
 		$this->assertSame([], $result['repeatedLogin']['classes']);
-		$this->assertSame(2, $result['repeatedLogin']['queries'], 'without a memory cache a repeated login reads its two rows and writes nothing');
+		$this->assertSame(Server::get(Caches::class)->isAvailable() ? 0 : 2, $result['repeatedLogin']['queries'], 'without a memory cache a repeated login reads its two rows and writes nothing');
 
 		$rules = array_values(array_filter($result['davPlugin']['classes'], static fn (string $c): bool => str_contains($c, '\\Rules\\') || str_ends_with($c, 'RequestTarget')));
 		$this->assertSame([], $rules, 'a WebDAV request with nothing to check builds no rule');
@@ -79,7 +80,8 @@ class FreshRequestCostTest extends IntegrationTestCase {
 
 		$detectors = array_values(array_filter($result['classes'], static fn (string $c): bool => str_ends_with($c, 'Detector')));
 		$this->assertSame([], $detectors, 'a check that is off loads no detector');
-		$this->assertLessThanOrEqual(44, count($result['classes']), implode("\n", $result['classes']));
+		// Before PHP 8.4, core cannot build services lazily and loads their dependencies, too.
+		$this->assertLessThanOrEqual(PHP_VERSION_ID >= 80400 ? 44 : 73, count($result['classes']), implode("\n", $result['classes']));
 		$this->assertLessThanOrEqual(2, $result['queries']);
 	}
 
