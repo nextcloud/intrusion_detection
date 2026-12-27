@@ -16,7 +16,7 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import TimeStamp from '../common/TimeStamp.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { allUnconfirmableAccounts, useUnconfirmableAccounts } from '../../stores/settings.ts'
-import { csvCell } from '../../utils/csv.ts'
+import { csvTime, downloadCsv } from '../../utils/csv.ts'
 import { APP_ID, formatNumber } from '../../utils/format.ts'
 import { n, t } from '../../utils/l10n.ts'
 
@@ -60,15 +60,10 @@ function loadMore() {
 function download() {
 	run('download', async () => {
 		const rows = await allUnconfirmableAccounts(adminsOnly.value, CSV_MAX)
-		const lines = [
-			[t(APP_ID, 'Account'), t(APP_ID, 'Name'), t(APP_ID, 'Last login'), t(APP_ID, 'Groups')].map(csvCell).join(','),
-			...rows.map((row) => [row.uid, row.displayName, row.lastLogin > 0 ? new Date(row.lastLogin * 1000).toISOString() : '', row.groups.join(' ')].map(csvCell).join(',')),
-		]
-		const link = document.createElement('a')
-		link.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }))
-		link.download = `accounts-without-confirmation-${new Date().toISOString().slice(0, 10)}.csv`
-		link.click()
-		URL.revokeObjectURL(link.href)
+		downloadCsv('accounts-without-confirmation', [
+			[t(APP_ID, 'Account'), t(APP_ID, 'Name'), t(APP_ID, 'Last login'), t(APP_ID, 'Groups')],
+			...rows.map((row) => [row.uid, row.displayName, csvTime(row.lastLogin > 0 ? row.lastLogin : null), row.groups.join(' ')]),
+		])
 	}, { fallback: t(APP_ID, 'The list could not be downloaded. Please try again.') })
 }
 </script>

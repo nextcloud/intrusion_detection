@@ -5,7 +5,7 @@
 
 import type { MaybeRefOrGetter } from 'vue'
 import type { ResourceOptions } from '../composables/useResource.ts'
-import type { BanList, Blocklist, Blocklists, DecoyFormat, NewDecoy, SyncResult, Traps } from '../types.ts'
+import type { Ban, BanList, Blocklist, Blocklists, DecoyFormat, NewDecoy, SyncResult, Traps } from '../types.ts'
 
 import { toValue } from 'vue'
 import { invalidate, update, usePagedResource, useResource } from '../composables/useResource.ts'
@@ -27,19 +27,42 @@ import {
 /** Blocks loaded first and added by each "Show more" */
 const BAN_PAGE = 50
 
+/** The most the API returns at once, for the download */
+const BAN_DOWNLOAD_PAGE = 100
+
 /**
  * The blocks, with "Show more".
  *
  * @param all - Also the ended and lifted ones
+ * @param search - Only blocks of this address, reference or check
  * @param options - Resource options
  */
-export function useBanList(all: MaybeRefOrGetter<boolean>, options: ResourceOptions = {}) {
+export function useBanList(all: MaybeRefOrGetter<boolean>, search: MaybeRefOrGetter<string>, options: ResourceOptions = {}) {
 	return usePagedResource<BanList>(
-		() => toValue(all) ? 'bans:all' : 'bans:active',
-		(list, signal) => fetchBans(toValue(all), BAN_PAGE, list?.bans.length ?? 0, signal),
+		() => (toValue(all) ? 'bans:all' : 'bans:active') + (toValue(search) === '' ? '' : ':' + toValue(search)),
+		(list, signal) => fetchBans(toValue(all), BAN_PAGE, list?.bans.length ?? 0, toValue(search), signal),
 		(list, next) => ({ ...list, bans: [...list.bans, ...next.bans], hasMore: next.hasMore }),
 		options,
 	)
+}
+
+/**
+ * The blocks that match, page by page, for the download.
+ *
+ * @param all - Also the ended and lifted ones
+ * @param search - Only blocks of this address, reference or check
+ * @param max - At most this many
+ */
+export async function allBans(all: boolean, search: string, max: number): Promise<{ bans: Ban[], cut: boolean }> {
+	const bans = new Map<string, Ban>()
+	for (let offset = 0; offset < max; offset += BAN_DOWNLOAD_PAGE) {
+		const page = await fetchBans(all, BAN_DOWNLOAD_PAGE, offset, search)
+		page.bans.forEach((ban) => bans.set(ban.id, ban))
+		if (!page.hasMore) {
+			return { bans: [...bans.values()], cut: false }
+		}
+	}
+	return { bans: [...bans.values()], cut: true }
 }
 
 /**

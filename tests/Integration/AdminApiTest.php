@@ -24,6 +24,7 @@ use OCA\IntrusionDetection\Db\BanMapper;
 use OCA\IntrusionDetection\Db\Detection;
 use OCA\IntrusionDetection\Db\DetectionMapper;
 use OCA\IntrusionDetection\Detection\DetectionTotals;
+use OCA\IntrusionDetection\Net\SourceKey;
 use OCA\IntrusionDetection\Response\BanService;
 use OCA\IntrusionDetection\State\AppState;
 use OCA\IntrusionDetection\Tests\Unit\Controller\AnswersLikeTheApi;
@@ -277,6 +278,43 @@ class AdminApiTest extends IntegrationTestCase {
 		$this->assertSame('ids_admin', $lifted['liftedBy']);
 		$this->assertSame('false alarm', $lifted['liftNote']);
 		$this->assertSame(1, $this->container->get(BanApiController::class)->bans()->getData()['activeCount']);
+	}
+
+	public function testBlocksAreSearchedByAddressReferenceAndCheck(): void {
+		$first = $this->banService->banManually('203.0.113.7', 1, 'test', null);
+		$this->banService->banManually('203.0.113.80', 1, 'test', null);
+		$this->banService->banManually('198.51.100.0/24', 1, 'test', null);
+		$this->banService->banManually('2001:db8:1:2::7', 1, 'test', null);
+		$trap = $this->banService->ban(SourceKey::fromIp('192.0.2.1'), 'trap_url')->ban;
+		$search = fn (string $query, bool $all = false): array => array_column($this->container->get(BanApiController::class)->bans($all, search: $query)->getData()['bans'], 'cidr');
+
+		$this->assertSame(['203.0.113.7/32'], $search('203.0.113.7'));
+		$this->assertSame(['198.51.100.0/24'], $search(' 198.51.100.44 '), 'the network that covers it');
+		$this->assertEqualsCanonicalizing(['203.0.113.7/32', '203.0.113.80/32'], $search('203.0.113.'));
+		$this->assertSame(['2001:db8:1:2::/64'], $search('2001:DB8:1:'));
+		$this->assertSame(['203.0.113.7/32'], $search($first->getDisplayReference()));
+		$this->assertContains('203.0.113.7/32', $search(strtolower(substr($first->getDisplayReference(), 0, 6))));
+		$this->assertSame(['192.0.2.1/32'], $search('trap'));
+		$this->assertCount(4, $search('by an administrator'));
+		$this->assertSame([], $search('%'));
+		$this->assertSame([], $search('no such thing'));
+
+		$this->assertNotNull($trap);
+		$this->banService->lift($trap, 'test', 'done');
+		$this->assertSame([], $search('192.0.2.1'));
+		$this->assertSame(['192.0.2.1/32'], $search('192.0.2.1', true));
+	}
+
+	public function testSeveralBlocksAreLiftedWithOneReason(): void {
+		$ids = [];
+		foreach (['203.0.113.7', '203.0.113.8', '203.0.113.9'] as $ip) {
+			$ids[] = (string)$this->banService->banManually($ip, 1, 'test', null)->getId();
+		}
+		$data = $this->container->get(BanApiController::class)->liftBans([$ids[0], $ids[1], '999'], 'false alarm')->getData();
+		$this->assertSame([$ids[0], $ids[1]], array_column($data['lifted'], 'id'));
+		$this->assertSame(['false alarm', 'false alarm'], array_column($data['lifted'], 'liftNote'));
+		$this->assertSame(['999'], array_column($data['failed'], 'id'));
+		$this->assertSame(['203.0.113.9/32'], array_column($this->container->get(BanApiController::class)->bans()->getData()['bans'], 'cidr'));
 	}
 
 	public function testManualBlockThroughTheApi(): void {

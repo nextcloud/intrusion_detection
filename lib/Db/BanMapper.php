@@ -11,6 +11,7 @@ namespace OCA\IntrusionDetection\Db;
 
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\QBMapper;
+use OCP\DB\QueryBuilder\ICompositeExpression;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
@@ -103,7 +104,10 @@ class BanMapper extends QBMapper {
 	/**
 	 * @return list<Ban> active bans first by expiry, or every ban when $includeInactive
 	 */
-	public function findList(int $now, bool $includeInactive = false, int $limit = 200, int $offset = 0): array {
+	public function findList(int $now, bool $includeInactive = false, int $limit = 200, int $offset = 0, ?BanFilter $filter = null): array {
+		if ($filter?->isEmpty()) {
+			return [];
+		}
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from(self::TABLE);
 		if (!$includeInactive) {
@@ -113,8 +117,28 @@ class BanMapper extends QBMapper {
 		} else {
 			$qb->orderBy('created_at', 'DESC');
 		}
-		$qb->setMaxResults($limit)->setFirstResult($offset);
+		if ($filter !== null) {
+			$qb->andWhere($this->matches($qb, $filter));
+		}
+		$qb->addOrderBy('id', 'DESC')->setMaxResults($limit)->setFirstResult($offset);
 		return $this->findEntities($qb);
+	}
+
+	private function matches(IQueryBuilder $qb, BanFilter $filter): ICompositeExpression {
+		$parts = [];
+		if ($filter->banKeys !== []) {
+			$parts[] = $qb->expr()->in('ban_key', $qb->createNamedParameter($filter->banKeys, IQueryBuilder::PARAM_STR_ARRAY));
+		}
+		if ($filter->cidrPrefix !== null) {
+			$parts[] = $qb->expr()->like('cidr', $qb->createNamedParameter($this->db->escapeLikeParameter($filter->cidrPrefix) . '%'));
+		}
+		if ($filter->referencePrefix !== null) {
+			$parts[] = $qb->expr()->like('reference', $qb->createNamedParameter($this->db->escapeLikeParameter($filter->referencePrefix) . '%'));
+		}
+		if ($filter->checkIds !== []) {
+			$parts[] = $qb->expr()->in('check_id', $qb->createNamedParameter($filter->checkIds, IQueryBuilder::PARAM_STR_ARRAY));
+		}
+		return $qb->expr()->orX(...$parts);
 	}
 
 	/**

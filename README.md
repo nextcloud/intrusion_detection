@@ -216,7 +216,7 @@ Everything lives under **Administration settings → Intrusion detection**, in f
 
 *A blocked visitor sends a reference. The admin sees what was blocked and why, and lifts it with a reason.*
 
-**Blocks, blocklists and traps.** All active blocks with their level and expiry, block by hand, and manage blocklists, decoy credentials, reserved names and trap paths.
+**Blocks, blocklists and traps.** All active blocks with their level and expiry. Search them by address, reference or check, lift one or several (up to 100 at once, with one reason), download them as CSV, block by hand, and manage blocklists, decoy credentials, reserved names and trap paths.
 
 <details>
 <summary><strong>Blocks tab</strong> (screenshot)</summary>

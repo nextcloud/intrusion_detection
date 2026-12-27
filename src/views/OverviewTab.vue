@@ -118,7 +118,7 @@ watch(openDetectionId, async (id) => {
 			<DetectionChart v-else :days="stats.days" />
 		</section>
 
-		<LiftBanDialog :ban="liftTarget" @close="liftTarget = null" />
+		<LiftBanDialog :bans="liftTarget ? [liftTarget] : []" @close="liftTarget = null" />
 	</div>
 </template>
 

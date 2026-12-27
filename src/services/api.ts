@@ -27,6 +27,7 @@ import type {
 	IncidentRequest,
 	Learning,
 	LearningRecap,
+	LiftedBans,
 	LoginApproval,
 	LookupResult,
 	Mode,
@@ -233,10 +234,19 @@ export function fetchDailyStats(days = 30, signal?: AbortSignal): Promise<DailyS
  * @param all - Also ended and lifted blocks
  * @param limit - Page size
  * @param offset - Page start
+ * @param search - Only blocks of this address, reference or check
  * @param signal - Cancels the request
  */
-export function fetchBans(all = false, limit = 50, offset = 0, signal?: AbortSignal): Promise<BanList> {
-	return call<BanList>('get', 'bans', { params: { all: all ? 1 : 0, limit, offset }, signal })
+export function fetchBans(all = false, limit = 50, offset = 0, search = '', signal?: AbortSignal): Promise<BanList> {
+	return call<BanList>('get', 'bans', { params: { all: all ? 1 : 0, limit, offset, search }, signal })
+}
+
+/**
+ * @param ids - The blocks, at most 100
+ * @param note - Why they are lifted
+ */
+export function liftBans(ids: string[], note: string): Promise<LiftedBans> {
+	return call<LiftedBans>('post', 'bans/lift', { data: { ids, note }, confirm: true })
 }
 
 /**
