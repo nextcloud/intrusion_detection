@@ -178,7 +178,7 @@ class HistoryStepTest extends TestCase {
 			$context,
 			$gate,
 			Server::get(ITimeFactory::class),
-			LoginSteps::withRequest($container, $request, new RemoteAddressResolver($request, $throttler, Server::get(ServerAddresses::class)), $context),
+			LoginSteps::withRequest($container, $request, new RemoteAddressResolver($request, $throttler, $this->createMock(ServerAddresses::class)), $context),
 			$logger ?? $this->createMock(LoggerInterface::class),
 		);
 	}
