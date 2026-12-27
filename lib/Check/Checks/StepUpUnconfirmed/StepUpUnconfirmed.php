@@ -69,6 +69,7 @@ final class StepUpUnconfirmed implements ICheck, IExplainsDetection, IExplainsTo
 			),
 			internal: true,
 			userAlertInterval: 86400,
+			adminAlerts: CheckDefinition::VICTIM_ALERTS,
 		);
 	}
 

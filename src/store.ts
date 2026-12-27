@@ -116,6 +116,15 @@ export const state = reactive({
 /** The detection filters of the overview; other tabs set them with "Show recent detections" */
 export const detectionFilters = reactive<DetectionFilters>({ check: '', severity: '', user: '', address: '', mode: '' })
 
+/**
+ * Filter the overview to the detections of one check.
+ *
+ * @param check - The check id
+ */
+export function showDetectionsOf(check: string) {
+	Object.assign(detectionFilters, { check, severity: '', user: '', address: '', mode: '' })
+}
+
 /** A detection to open in the overview, from a link or another tab */
 export const openDetectionId = ref<string | null>(null)
 

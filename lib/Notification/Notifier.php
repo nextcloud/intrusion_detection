@@ -112,6 +112,7 @@ class Notifier implements INotifier {
 	private function prepareSubject(INotification $notification, IL10N $l, string $languageCode): INotification {
 		return match ($notification->getSubject()) {
 			AdminAlerts::SUBJECT => $this->prepareDetection($notification, $l),
+			AdminAlerts::SUBJECT_MANY => $this->prepareManyDetections($notification, $l),
 			self::SUBJECT_LEARNING_ENDS => $this->prepareLearningEnds($notification, $l),
 			self::SUBJECT_PROTECTION_STARTED => $this->prepareProtectionStarted($notification, $l),
 			UserAlerts::SUBJECT => $this->prepareUserDetection($notification, $languageCode),
@@ -170,6 +171,31 @@ class Notifier implements INotifier {
 		}
 		$notification->setParsedMessage(implode(' ', $message))
 			->setLink($this->links->detection((string)$detection->getId()));
+		return $notification;
+	}
+
+	/**
+	 * The notification that the addresses or accounts beyond the hour's
+	 * limit share, with their number of now.
+	 */
+	private function prepareManyDetections(INotification $notification, IL10N $l): INotification {
+		$this->requireRecipient($notification, false);
+		$alert = $this->alerts->find(self::id($notification->getSubjectParameters(), 'alert'));
+		if ($alert === null) {
+			throw new AlreadyProcessedException();
+		}
+		$checkId = $alert['check_id'];
+		$name = $this->adminAlerts->checkName($checkId, $l);
+		$subject = static fn (string $check): string => str_starts_with($alert['source_key'], AdminAlerts::MANY_ACCOUNTS)
+			? $l->n('%1$s: %n account', '%1$s: %n accounts', $alert['hits'], [$check])
+			: $l->n('%1$s from %n address', '%1$s from %n addresses', $alert['hits'], [$check]);
+		$notification->setParsedSubject($subject($name))
+			->setRichSubject($subject('{check}'), ['check' => ['type' => 'highlight', 'id' => $checkId, 'name' => $name]])
+			->setParsedMessage(implode(' ', [
+				$l->t('There were so many within one hour that further ones share this notification. The number counts all of them and goes up until the hour is over.'),
+				$l->t('Open the list to see each detection and what Nextcloud did.'),
+			]))
+			->setLink($this->links->detectionsOf($checkId));
 		return $notification;
 	}
 

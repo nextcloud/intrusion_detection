@@ -65,6 +65,7 @@ final class DecoyCredential implements ICheck, IExplainsDetection {
 			),
 			actsWhileLearning: true,
 			digestSection: DigestSection::Decoys,
+			adminAlerts: CheckDefinition::VICTIM_ALERTS,
 		);
 	}
 

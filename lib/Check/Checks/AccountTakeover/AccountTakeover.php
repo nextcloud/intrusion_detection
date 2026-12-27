@@ -118,6 +118,7 @@ final class AccountTakeover implements ICheck, IExplainsDetection, IExplainsToUs
 					], $points),
 				);
 			},
+			adminAlerts: CheckDefinition::VICTIM_ALERTS,
 		);
 	}
 

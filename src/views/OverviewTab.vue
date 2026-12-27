@@ -76,7 +76,7 @@ watch(openDetectionId, async (id) => {
 		</ProblemList>
 
 		<div :class="$style.overview__main">
-			<div :class="$style.card">
+			<div id="overview-detections" :class="[$style.card, $style.overview__detections]">
 				<DetectionList @lift="liftTarget = $event" />
 			</div>
 
@@ -164,5 +164,10 @@ watch(openDetectionId, async (id) => {
 	.card {
 		padding: var(--ids-space-3);
 	}
+}
+
+/* A link scrolls here; the button for the navigation must not cover the heading */
+.overview__detections {
+	scroll-margin-top: calc(var(--default-clickable-area) + var(--ids-space-4));
 }
 </style>
