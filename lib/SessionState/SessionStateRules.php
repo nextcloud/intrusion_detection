@@ -11,6 +11,8 @@ namespace OCA\IntrusionDetection\SessionState;
 
 use OCA\IntrusionDetection\Check\Checks\TokenConcurrentUse\CredentialUse;
 use OCA\IntrusionDetection\Check\Checks\TokenConcurrentUse\CredentialUseResolver;
+use OCA\IntrusionDetection\Config\AppSettings;
+use OCA\IntrusionDetection\Login\CoreSession;
 use OCA\IntrusionDetection\Login\RequestContext;
 use OCA\IntrusionDetection\Login\SessionMarkers;
 use OCA\IntrusionDetection\Sensitive\DirectoryRoutes;
@@ -45,6 +47,7 @@ class SessionStateRules {
 	public const RULES = [
 		Rules\StepUpRule::class,
 		Rules\AdminNetworkRule::class,
+		Rules\AdminAppPasswordRule::class,
 		Rules\PasswordChangeRule::class,
 		Rules\CredentialUseRule::class,
 		Rules\LoginHistoryRule::class,
@@ -54,6 +57,8 @@ class SessionStateRules {
 
 	/** A credential the credential check waits to learn about ({@see CredentialUseResolver}) */
 	public const CREDENTIAL_TO_LEARN = '@credential';
+	/** An app password in the session, while administrators may use theirs from known networks only */
+	public const APP_PASSWORD = '@app_password';
 	/** A read of the user directory ({@see DirectoryRoutes}) */
 	public const DIRECTORY_READ = '@directory';
 
@@ -67,6 +72,7 @@ class SessionStateRules {
 	public const LOOKS_AT = [
 		Rules\StepUpRule::class => [SessionMarkers::STEP_UP, SessionMarkers::LOGIN_DETECTIONS, SessionMarkers::CONFIRMATION],
 		Rules\AdminNetworkRule::class => [SessionMarkers::ADMIN_SESSION],
+		Rules\AdminAppPasswordRule::class => [self::APP_PASSWORD],
 		Rules\PasswordChangeRule::class => [SessionMarkers::PASSWORD_CHANGE],
 		Rules\CredentialUseRule::class => [self::CREDENTIAL_TO_LEARN],
 		Rules\LoginHistoryRule::class => [SessionMarkers::LOGIN_HISTORY],
@@ -87,6 +93,8 @@ class SessionStateRules {
 		private readonly LoggerInterface $logger,
 		private readonly RequestContext $context,
 		private readonly IRequest $request,
+		private readonly AppSettings $settings,
+		private readonly CoreSession $coreSession,
 	) {
 	}
 
@@ -134,6 +142,14 @@ class SessionStateRules {
 	}
 
 	/**
+	 * The rule about app passwords alone, for a remote.php request no other
+	 * rule may ever see. Fails open like every rule but the step-up's.
+	 */
+	public function checkAppPassword(SessionMarkers $state, RequestTarget $target): ?SessionBlock {
+		return $this->appPasswordToCheck() ? $this->container->get(Rules\AdminAppPasswordRule::class)->check($state, $target) : null;
+	}
+
+	/**
 	 * The rules for a WebDAV request. Most have nothing to check, and then
 	 * neither the request target nor a rule is built.
 	 */
@@ -171,6 +187,7 @@ class SessionStateRules {
 			foreach ($facts as $fact) {
 				$present = match ($fact) {
 					self::CREDENTIAL_TO_LEARN => $this->credentialToLearn(),
+					self::APP_PASSWORD => $this->appPasswordToCheck(),
 					self::DIRECTORY_READ => $directoryGroup() !== null,
 					default => isset($markers[$fact]),
 				};
@@ -180,6 +197,14 @@ class SessionStateRules {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Not a marker of the login, so that it covers the sessions that exist
+	 * when the setting is switched on.
+	 */
+	private function appPasswordToCheck(): bool {
+		return $this->settings->adminAppPasswordNetworksOnly() && $this->coreSession->appPassword() !== null;
 	}
 
 	private function credentialToLearn(): bool {

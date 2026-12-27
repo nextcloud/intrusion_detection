@@ -122,6 +122,41 @@ class LoginHistoryMapper {
 	}
 
 	/**
+	 * The networks these accounts used app passwords or tokens from since a
+	 * time, without those refused, the last use first.
+	 *
+	 * @param list<string> $uids
+	 * @return list<array{uid: string, network: string, ip: string, lastUsedAt: int}> `ip`: one of the addresses used
+	 */
+	public function appPasswordNetworks(array $uids, int $since, int $limit): array {
+		if ($uids === []) {
+			return [];
+		}
+		$qb = $this->db->getQueryBuilder();
+		$last = $qb->func()->max('created_at');
+		$qb->select('uid', 'net_key')
+			->selectAlias($last, 'last_used_at')
+			->selectAlias($qb->func()->max('ip'), 'sample_ip')
+			->from(self::TABLE)
+			->where($qb->expr()->in('uid', $qb->createNamedParameter($uids, IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($qb->expr()->gte('created_at', $qb->createNamedParameter($since, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->in('method', $qb->createNamedParameter([LoginHistory::METHOD_APP_PASSWORD, LoginHistory::METHOD_TOKEN], IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($qb->expr()->isNotNull('net_key'))
+			->andWhere($qb->expr()->isNull('step_up'))
+			->groupBy('uid', 'net_key')
+			->orderBy('last_used_at', 'DESC')
+			->addOrderBy('uid', 'ASC')
+			->setMaxResults($limit);
+		$result = $qb->executeQuery();
+		$rows = [];
+		while ($row = $result->fetch()) {
+			$rows[] = ['uid' => (string)$row['uid'], 'network' => (string)$row['net_key'], 'ip' => (string)$row['sample_ip'], 'lastUsedAt' => (int)$row['last_used_at']];
+		}
+		$result->closeCursor();
+		return $rows;
+	}
+
+	/**
 	 * The newest login of the account since a time that the session token
 	 * is linked to.
 	 */
@@ -229,6 +264,8 @@ class LoginHistoryMapper {
 			->andWhere($qb->expr()->gte('created_at', $qb->createNamedParameter($started - 5, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->lte('created_at', $qb->createNamedParameter($started + 60, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->isNotNull('step_up'))
+			// An app password refused for its network waits for nothing, and its row names the app password.
+			->andWhere($qb->expr()->notIn('method', $qb->createNamedParameter([LoginHistory::METHOD_APP_PASSWORD, LoginHistory::METHOD_TOKEN], IQueryBuilder::PARAM_STR_ARRAY)))
 			->orderBy('created_at', 'ASC')
 			->addOrderBy('id', 'ASC')
 			->setMaxResults(self::AROUND_ROWS);

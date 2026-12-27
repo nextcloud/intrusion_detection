@@ -136,7 +136,7 @@ class RemoteEndpointsTest extends StepUpTestCase {
 		$request->method('getRequestUri')->willReturnCallback(fn (): string => $this->requestUri);
 		$request->method('getMethod')->willReturnCallback(fn (): string => $this->method);
 		$request->method('getHeader')->willReturn('');
-		$rules = new SessionStateRules(new OverridingContainer([StepUpRule::class => $this->rule()]), Server::get(LoggerInterface::class), $this->context, $request);
-		return new RemoteSessionCheck($request, new SessionGate($rules, $this->state, $this->userSession, $request, Server::get(LoggerInterface::class)), $this->state);
+		$rules = new SessionStateRules(new OverridingContainer([StepUpRule::class => $this->rule()]), Server::get(LoggerInterface::class), $this->context, $request, $this->appSettings(), $this->coreSession);
+		return new RemoteSessionCheck($request, new SessionGate($rules, $this->state, $this->userSession, $request, Server::get(LoggerInterface::class)), $this->state, $this->appSettings(), $this->coreSession);
 	}
 }

@@ -923,7 +923,8 @@
                     "outcomes",
                     "users",
                     "admins",
-                    "approvers"
+                    "approvers",
+                    "adminAppPasswords"
                 ],
                 "properties": {
                     "methods": {
@@ -1002,6 +1003,33 @@
                     "approvers": {
                         "type": "integer",
                         "format": "int64"
+                    },
+                    "adminAppPasswords": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": [
+                                "uid",
+                                "displayName",
+                                "network",
+                                "lastUsedAt"
+                            ],
+                            "properties": {
+                                "uid": {
+                                    "type": "string"
+                                },
+                                "displayName": {
+                                    "type": "string"
+                                },
+                                "network": {
+                                    "type": "string"
+                                },
+                                "lastUsedAt": {
+                                    "type": "integer",
+                                    "format": "int64"
+                                }
+                            }
+                        }
                     }
                 }
             },

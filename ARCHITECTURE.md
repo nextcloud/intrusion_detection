@@ -181,6 +181,10 @@ A login passes through these, each using only the ones before it
    On remote.php, `Dav\RemoteSessionCheck` holds the step-up also where
    the WebDAV plugin does not run: at the app's boot for a session with a
    step-up, and at the login for an app refused on the request itself.
+   `Confirm\AdminAppPasswords` decides the one rule about app passwords,
+   which need no confirmation: whether an administrator may use one from
+   this network. It is asked on every request, not at the login, and by
+   the same three entry points.
 
 The session format is read as remembered logins stored it: they last
 about 15 days, so `LoginConfirmation::fromMarkers()` keeps reading every

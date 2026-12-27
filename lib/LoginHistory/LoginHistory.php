@@ -218,6 +218,14 @@ class LoginHistory implements IAcceptedLogins, IPurges {
 	}
 
 	/**
+	 * @param list<string> $uids
+	 * @return list<array{uid: string, network: string, ip: string, lastUsedAt: int}> the networks the accounts used app passwords from since a time, the last use first
+	 */
+	public function appPasswordNetworks(array $uids, int $since, int $limit): array {
+		return $this->mapper->appPasswordNetworks($uids, $since, $limit);
+	}
+
+	/**
 	 * A login that waited for its confirmation since `$started` failed
 	 * (it was left waiting past its deadline).
 	 *

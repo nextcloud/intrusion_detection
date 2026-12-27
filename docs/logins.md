@@ -24,7 +24,7 @@ networks only" is on.
 | Login form with the password | All reasons. Confirmed with the second factor, a remembered device, an emailed code or an administrator's approval, in this order. |
 | Another login that hands core the password (for example an SSO backend with a stored secret) | Treated like the login form. |
 | An app or script that sends the account's password (Basic auth) | All reasons, but it can never answer a confirmation: it is refused and pointed to app passwords, or let in where the reason's setting allows it. Lenient reasons let it in from a familiar place. |
-| App passwords (Basic auth) and OAuth2 Bearer tokens | No reasons. A session that comes back with a token after its login was never confirmed is ended. |
+| App passwords (Basic auth) and OAuth2 Bearer tokens | No reasons. A session that comes back with a token after its login was never confirmed is ended. Those of administrators can be limited to known networks (below). |
 | Single sign-on without a password (`user_oidc`, `user_saml`, `apache_backend` without a secret) and passwordless logins (WebAuthn) | No reasons, including the administrator network rule. The identity provider's own policies apply. |
 | A browser that comes back with its remember-me cookie, or a session core restores from its token | No new reasons. A login that was never confirmed cannot come back this way: its session is ended. An administrator's session is held to the network rule (below). |
 | Any login from an address on the brute-force allowlist | Only the administrator network rule; every other reason is skipped. |
@@ -64,6 +64,41 @@ is available.
 Approving a new administrator or a held settings change needs a login
 that proved more than the password: a second factor, an emailed code, an approval or a remembered
 device. A client that sends the password with Basic auth cannot approve.
+
+### App passwords of administrators
+
+App passwords need no confirmation, so a copied one works from anywhere.
+"Administrators use app passwords from known networks only" closes that. It
+is off by default and independent of the rule above, which is about
+passwords and browser sessions. While it is on, an app password or OAuth2
+Bearer token of an administrator (the admin group or delegated
+administration) is refused, on every request, unless it comes from
+
+- one of the trusted networks, the same list the rule above uses, or
+- a network the administrator trusts for their own account: "Yes, it was
+  me" allows it for 30 days, and the Account protection page lists and
+  removes them.
+
+A refused request gets 403, on WebDAV with `X-Nextcloud-Step-Up: required`,
+as for any app that cannot confirm its login. The app password stays and
+works again from a known network. Logins with a browser are never refused
+by this rule, so nobody is locked out.
+
+The administrator is told at most once per network and hour, and for at
+most 3 networks an hour, with a link to the question "Was this you?": "Yes"
+allows the network, which like any "Yes" needs a login that proved more
+than the password; "No" revokes the app passwords that were used there. A
+network can always be added to the trusted networks instead.
+
+Before you switch it on, the settings list the networks where app passwords
+of administrators were used in the last 30 days and that are not known yet:
+those would be refused. They are shown rather than trusted silently, since
+one of them could be an intruder's. Phones change networks all the time,
+so for apps on the road use a VPN whose addresses are trusted.
+
+Requests from an address on the brute-force allowlist are held to the rule
+too. When the rule cannot be evaluated, for example because the database
+fails, the request passes and the error is logged.
 
 ## Labels on the personal page
 

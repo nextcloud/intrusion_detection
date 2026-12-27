@@ -60,6 +60,7 @@ function overview(overrides: Partial<ConfirmationOverview> = {}): ConfirmationOv
 		users: { withoutMethod: 37, active: 200 },
 		admins: { total: 3, withoutEmail: 1, withoutSecondFactor: 2, withNeither: ['bob'] },
 		approvers: 3,
+		adminAppPasswords: [],
 		...overrides,
 	}
 }
@@ -188,6 +189,29 @@ describe('the login confirmation section', () => {
 		state.settings = state.settings.map((s) => s.name === 'risky_network_office_networks' ? { ...s, value: ['192.0.2.0/24'] } : s)
 		await nextTick()
 		expect(wrapper.find('[data-test="admin-networks-empty"]').exists()).toBe(false)
+	})
+
+	test('app passwords from known networks only: off by default, shows who would be refused, and trusts a network', async () => {
+		state.settings.push(setting('admin_app_password_networks_only', 'bool', false), { ...setting('risky_network_office_networks', 'cidr_list', ['192.0.2.0/24']), label: 'Trusted networks (office, VPN)', group: 'risky_network' })
+		vi.mocked(updateSettings).mockImplementation(async (values) => ({ settings: state.settings.map((s) => s.name in values ? { ...s, value: values[s.name]! } : s), templates: {} }))
+		const wrapper = await mountTab(overview({ adminAppPasswords: [{ uid: 'admin', displayName: 'The Admin', network: '203.0.113.0/24', lastUsedAt: 1_760_000_000 }] }))
+		expect((wrapper.get('[data-test="admin-app-passwords"] input').element as HTMLInputElement).checked).toBe(false)
+		const networks = wrapper.get('[data-test="app-password-networks"]')
+		expect(networks.text()).toContain('would be refused')
+		await networks.get('button').trigger('click')
+		expect(networks.text()).toContain('203.0.113.0/24')
+		expect(networks.text()).toContain('The Admin')
+
+		await wrapper.get('[data-test="admin-app-passwords"] input').setValue(true)
+		await flushPromises()
+		expect(updateSettings).toHaveBeenCalledWith({ admin_app_password_networks_only: true })
+		expect(networks.text()).toContain('are refused')
+		expect(wrapper.get('[data-test="admin-networks-details"]').text()).toContain('Trusted networks (office, VPN)')
+
+		await networks.get('button[aria-label="Trust the network 203.0.113.0/24"]').trigger('click')
+		await flushPromises()
+		expect(updateSettings).toHaveBeenCalledWith({ risky_network_office_networks: ['192.0.2.0/24', '203.0.113.0/24'] })
+		expect(wrapper.find('[data-test="app-password-networks"]').exists()).toBe(false)
 	})
 
 	test('shows the methods in the order they are tried, with their state', async () => {

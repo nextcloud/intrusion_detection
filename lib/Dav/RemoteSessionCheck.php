@@ -9,10 +9,13 @@ declare(strict_types=1);
 
 namespace OCA\IntrusionDetection\Dav;
 
+use OCA\IntrusionDetection\Config\AppSettings;
 use OCA\IntrusionDetection\Confirm\ConfirmationStatus;
 use OCA\IntrusionDetection\Confirm\LoginConfirmation;
+use OCA\IntrusionDetection\Login\CoreSession;
 use OCA\IntrusionDetection\Login\RequestContext;
 use OCA\IntrusionDetection\Login\SessionMarkers;
+use OCA\IntrusionDetection\SessionState\Rules\AdminAppPasswordRule;
 use OCA\IntrusionDetection\SessionState\Rules\StepUpRule;
 use OCA\IntrusionDetection\SessionState\SessionBlock;
 use OCA\IntrusionDetection\SessionState\SessionGate;
@@ -27,9 +30,12 @@ use Sabre\DAV\Exception\NotAuthenticated;
  *
  * - A session that already carries a step-up is refused when the app boots
  *   on remote.php, before the endpoint runs ({@see self::atBoot()}).
- * - A login decided on the request itself, an app sending the password,
- *   is refused at the login when no plugin of the app was added to the
- *   request ({@see self::atLogin()}). Where the plugins run, they answer.
+ * - A session logged in with an app password is refused there too when the
+ *   app password may not be used from the address ({@see \OCA\IntrusionDetection\Confirm\AdminAppPasswords}).
+ * - A login decided on the request itself, an app sending the password or
+ *   an app password, is refused at the login when no plugin of the app was
+ *   added to the request ({@see self::atLogin()}, {@see self::appPasswordAtLogin()}).
+ *   Where the plugins run, they answer.
  */
 final class RemoteSessionCheck {
 	/** Set in the {@see RequestContext} once the app's WebDAV plugins are added to the request's server */
@@ -40,6 +46,8 @@ final class RemoteSessionCheck {
 		private readonly IRequest $request,
 		private readonly SessionGate $gate,
 		private readonly SessionMarkers $markers,
+		private readonly AppSettings $settings,
+		private readonly CoreSession $coreSession,
 	) {
 	}
 
@@ -49,11 +57,17 @@ final class RemoteSessionCheck {
 
 	/**
 	 * The step-up rule for a remote.php request of a session with a
-	 * step-up; null for any other request.
+	 * step-up, and the app password rule for one of a session with an app
+	 * password; null for any other request.
 	 */
 	public function atBoot(): ?SessionBlock {
-		if (!self::isRemote($this->request) || $this->markers->get(SessionMarkers::STEP_UP) === null) {
+		if (!self::isRemote($this->request)) {
 			return null;
+		}
+		if ($this->markers->get(SessionMarkers::STEP_UP) === null) {
+			return $this->settings->adminAppPasswordNetworksOnly() && $this->coreSession->appPassword() !== null
+				? $this->gate->decideAppPasswordDav($this->request->getMethod(), $this->request->getRequestUri())
+				: null;
 		}
 		return $this->gate->decideStepUpDav($this->request->getMethod(), $this->request->getRequestUri());
 	}
@@ -66,7 +80,7 @@ final class RemoteSessionCheck {
 	 * @throws NotAuthenticated
 	 */
 	public static function atLogin(IRequest $request, RequestContext $context, LoginConfirmation $confirmation): void {
-		if ($confirmation->stepUp === null || $context->get(self::PLUGINS_ADDED) === true || !self::isRemote($request)) {
+		if ($confirmation->stepUp === null || !self::isUnguarded($request, $context)) {
 			return;
 		}
 		throw new NotAuthenticated(match ($confirmation->status) {
@@ -75,6 +89,24 @@ final class RemoteSessionCheck {
 			ConfirmationStatus::Resumed => StepUpRule::MESSAGE_ENDED,
 			default => StepUpRule::MESSAGE_PENDING,
 		});
+	}
+
+	/**
+	 * Refuse an app password that may not be used from the address on a
+	 * remote.php request that no plugin of the app guards.
+	 *
+	 * @param \Closure(): void $record records the refusal
+	 * @throws NotAuthenticated
+	 */
+	public static function appPasswordAtLogin(IRequest $request, RequestContext $context, \Closure $record): void {
+		if (self::isUnguarded($request, $context)) {
+			$record();
+			throw new NotAuthenticated(AdminAppPasswordRule::MESSAGE);
+		}
+	}
+
+	private static function isUnguarded(IRequest $request, RequestContext $context): bool {
+		return $context->get(self::PLUGINS_ADDED) !== true && self::isRemote($request);
 	}
 
 	/**

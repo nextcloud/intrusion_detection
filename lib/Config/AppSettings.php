@@ -216,6 +216,10 @@ class AppSettings extends StoredSettings {
 		return (bool)$this->value(GlobalSettings::ADMIN_TRUSTED_NETWORKS_ONLY);
 	}
 
+	public function adminAppPasswordNetworksOnly(): bool {
+		return (bool)$this->value(GlobalSettings::ADMIN_APP_PASSWORD_NETWORKS_ONLY);
+	}
+
 	/**
 	 * @return list<string>
 	 */

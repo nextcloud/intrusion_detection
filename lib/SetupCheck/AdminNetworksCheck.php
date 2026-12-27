@@ -14,9 +14,9 @@ use OCA\IntrusionDetection\Notification\AdminLinks;
 use OCP\IL10N;
 
 /**
- * Administrators log in from the trusted networks only, but there are no
- * trusted networks: every administrator login needs confirmation, from
- * anywhere. Administrators who cannot confirm are reported by
+ * Administrators log in, or use app passwords, from the trusted networks
+ * only, but there are no trusted networks: every administrator login needs
+ * confirmation, from anywhere, or every app password is refused. Administrators who cannot confirm are reported by
  * {@see AdminContactCheck}.
  */
 class AdminNetworksCheck extends ProblemCheck {
@@ -42,11 +42,19 @@ class AdminNetworksCheck extends ProblemCheck {
 
 	#[\Override]
 	public function finding(IL10N $l): ?Finding {
-		if (!$this->settings->adminTrustedNetworksOnly()) {
-			return null;
-		}
 		if ($this->settings->riskyNetworkOfficeNetworks() !== []) {
 			return null;
+		}
+		if (!$this->settings->adminTrustedNetworksOnly()) {
+			return !$this->settings->adminAppPasswordNetworksOnly() ? null : new Finding(
+				'admin_networks_empty',
+				Finding::LEVEL_WARNING,
+				$l->t('No trusted networks for administrators'),
+				$l->t('App passwords of administrators work from known networks only, but there are no trusted networks yet, so they work only from networks an administrator allowed for their own account.'),
+				$l->t('Add your office and VPN networks to the trusted networks, or turn "Administrators use app passwords from known networks only" off.'),
+				'#settings-confirmation',
+				$l->t('Open the login confirmation settings'),
+			);
 		}
 		return new Finding(
 			'admin_networks_empty',

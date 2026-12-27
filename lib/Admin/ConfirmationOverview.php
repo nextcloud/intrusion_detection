@@ -13,6 +13,7 @@ use OCA\IntrusionDetection\AdminChange\ApprovalService;
 use OCA\IntrusionDetection\AdminChange\Approvers;
 use OCA\IntrusionDetection\Config\AppSettings;
 use OCA\IntrusionDetection\Config\Prerequisites;
+use OCA\IntrusionDetection\Confirm\AdminAppPasswords;
 use OCA\IntrusionDetection\Confirm\ConfirmationCoverage;
 use OCA\IntrusionDetection\Confirm\IConfirmationMethod;
 use OCA\IntrusionDetection\Confirm\NoMethodOutcome;
@@ -50,6 +51,7 @@ class ConfirmationOverview {
 		private readonly ApprovalService $approvals,
 		private readonly IUserManager $userManager,
 		private readonly NoMethodPreset $preset,
+		private readonly AdminAppPasswords $adminAppPasswords,
 	) {
 	}
 
@@ -72,6 +74,7 @@ class ConfirmationOverview {
 				'withNeither' => $admins['withNeither'],
 			],
 			'approvers' => count($this->approvers->all()),
+			'adminAppPasswords' => $this->adminAppPasswords->unknownNetworks(),
 		];
 	}
 

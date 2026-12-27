@@ -48,7 +48,7 @@ class ApiResponsesTest extends IntegrationTestCase {
 		'GET /api/v1/approvals/admin-grants' => [200, []],
 		'GET /api/v1/blocklists' => [200, ['lists', 'countsMatches', 'matchDays', 'check', 'networkCheck', 'maxLists', 'minInterval', 'maxInterval', 'formats']],
 		'GET /api/v1/export' => [200, ['directory', 'active', 'formats', 'files', 'lastWriteAt', 'error', 'errorText', 'errorAt', 'entries', 'nodes', 'configKey', 'snippetsUseDirectory', 'exampleDirectory', 'snippets']],
-		'GET /api/v1/confirmation' => [200, ['methods', 'policies', 'preset', 'outcomes', 'users', 'admins', 'approvers']],
+		'GET /api/v1/confirmation' => [200, ['methods', 'policies', 'preset', 'outcomes', 'users', 'admins', 'approvers', 'adminAppPasswords']],
 		'GET /api/v1/confirmation/waiting' => [200, []],
 		'GET /api/v1/confirmation/accounts' => [200, []],
 		'GET /api/v1/decoys' => [200, ['decoys', 'decoyCheck', 'reservedCheck', 'trapCheck', 'decoyCollisions', 'reservedNames', 'trapPaths', 'limits']],
