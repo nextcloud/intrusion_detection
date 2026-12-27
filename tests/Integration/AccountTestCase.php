@@ -12,9 +12,12 @@ namespace OCA\IntrusionDetection\Tests\Integration;
 use OC\Authentication\Token\IProvider as PrivateTokenProvider;
 use OCA\IntrusionDetection\Audit\AuditLogger;
 use OCA\IntrusionDetection\Check\CheckRegistry;
+use OCA\IntrusionDetection\Db\BanMapper;
+use OCA\IntrusionDetection\Db\DetectionMapper;
 use OCA\IntrusionDetection\Db\TokenOriginMapper;
 use OCA\IntrusionDetection\Detection\DetectionService;
 use OCA\IntrusionDetection\Event\TypedEvents;
+use OCA\IntrusionDetection\Guide\SecureAccountGuide;
 use OCA\IntrusionDetection\Login\CoreSession;
 use OCA\IntrusionDetection\Notification\AdminNotices;
 use OCA\IntrusionDetection\Notification\Db\AlertMapper;
@@ -25,12 +28,17 @@ use OCA\IntrusionDetection\Notification\MailReach;
 use OCA\IntrusionDetection\Notification\Mails;
 use OCA\IntrusionDetection\Notification\UserAlerts;
 use OCA\IntrusionDetection\Notification\UserMessages;
+use OCA\IntrusionDetection\Response\BanService;
+use OCA\IntrusionDetection\Response\FlaggedSources;
 use OCA\IntrusionDetection\Response\Handlers\KillSessionHandler;
 use OCA\IntrusionDetection\Response\Handlers\NotifyUserHandler;
+use OCA\IntrusionDetection\Response\PasswordChangeService;
 use OCA\IntrusionDetection\Response\ResponseEngine;
 use OCA\IntrusionDetection\Response\SessionKiller;
 use OCA\IntrusionDetection\Response\Tokens;
+use OCA\IntrusionDetection\WasThisYou\AnswerUndo;
 use OCA\IntrusionDetection\WasThisYou\Questions;
+use OCA\IntrusionDetection\WasThisYou\WasThisYouService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Authentication\Exceptions\InvalidTokenException;
 use OCP\Authentication\Token\IProvider;
@@ -148,6 +156,26 @@ abstract class AccountTestCase extends IntegrationTestCase {
 			Server::get(MailQueue::class),
 			Server::get(CheckRegistry::class),
 			Server::get(MailReach::class),
+		);
+	}
+
+	/**
+	 * "I answered by mistake" about answers of the given service.
+	 */
+	protected function answerUndo(WasThisYouService $answers): AnswerUndo {
+		return new AnswerUndo(
+			Server::get(DetectionMapper::class),
+			$answers,
+			Server::get(BanMapper::class),
+			Server::get(BanService::class),
+			Server::get(FlaggedSources::class),
+			Server::get(PasswordChangeService::class),
+			Server::get(SecureAccountGuide::class),
+			Server::get(AdminNotices::class),
+			$this->userAlerts(),
+			Server::get(UserMessages::class),
+			Server::get(AuditLogger::class),
+			Server::get(ITimeFactory::class),
 		);
 	}
 

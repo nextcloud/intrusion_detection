@@ -19,11 +19,13 @@ use OCA\IntrusionDetection\Config\ModeState;
 use OCA\IntrusionDetection\Confirm\SessionConfirmation;
 use OCA\IntrusionDetection\Crypto\Fingerprinter;
 use OCA\IntrusionDetection\Db\Detection;
+use OCA\IntrusionDetection\Db\DetectionFilter;
 use OCA\IntrusionDetection\Db\DetectionMapper;
 use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Detection\CommonFacts;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
 use OCA\IntrusionDetection\Event\WasThisYouAnsweredEvent;
+use OCA\IntrusionDetection\Explain\DetectionFacts;
 use OCA\IntrusionDetection\Login\CoreSession;
 use OCA\IntrusionDetection\Net\RemoteAddressResolver;
 use OCA\IntrusionDetection\Notification\UserAlerts;
@@ -64,6 +66,8 @@ use OCP\Notification\IManager as INotificationManager;
  *   user, and ends the lock link sent about the detection
  *   ({@see LockLinks}).
  *
+ * A "No" that acted can be taken back for a short time ({@see AnswerUndo}).
+ *
  * Detections that involve two addresses ({@see Questions::TWO_SOURCES})
  * never block, mark or trust a network on an answer.
  *
@@ -73,6 +77,8 @@ use OCP\Notification\IManager as INotificationManager;
 class WasThisYouService {
 	/** "No" blocks the address at this escalation level */
 	public const BAN_LEVEL = 2;
+	/** An answer's own detection is looked for this many seconds before the answer */
+	private const DENIAL_SLACK = 60;
 
 	public function __construct(
 		private readonly DetectionMapper $detections,
@@ -201,6 +207,22 @@ class WasThisYouService {
 			return false;
 		}
 		return !in_array($current, Questions::sessionTokens($detection), true) && $current !== Questions::tokenId($detection);
+	}
+
+	/**
+	 * The detection that the current "No, it was not me" about a detection
+	 * was recorded as ({@see UserDenied}); null when none was recorded.
+	 */
+	public function denialOf(Detection $answered): ?Detection {
+		$since = ($answered->getVerdictAt() ?? $this->timeFactory->getTime()) - self::DENIAL_SLACK;
+		$denials = $this->detections->findList(new DetectionFilter(checkIds: [UserDenied::ID], uid: $answered->getUid(), since: $since, limit: 10));
+		foreach ($denials as $denial) {
+			$facts = UserDeniedFacts::fromArray(DetectionFacts::of($denial)->facts);
+			if ($facts->detection === (string)$answered->getId() && !$facts->weakSession && $facts->undoneAt === null) {
+				return $denial;
+			}
+		}
+		return null;
 	}
 
 	/**

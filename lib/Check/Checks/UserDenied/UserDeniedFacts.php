@@ -27,6 +27,7 @@ final readonly class UserDeniedFacts implements IMergeableFacts {
 	 * @param ?string $network the network whose logins need extra confirmation
 	 * @param bool $weakSession the answer came from a session whose login proved no more than the password
 	 * @param ?int $tokenId the app password the answer revokes
+	 * @param ?int $undoneAt when the user took the answer back
 	 */
 	public function __construct(
 		public string $detection = '',
@@ -38,6 +39,7 @@ final readonly class UserDeniedFacts implements IMergeableFacts {
 		public bool $weakSession = false,
 		public ?int $tokenId = null,
 		public CommonFacts $common = new CommonFacts(),
+		public ?int $undoneAt = null,
 	) {
 	}
 
@@ -55,6 +57,7 @@ final readonly class UserDeniedFacts implements IMergeableFacts {
 			FactValues::bool($stored, 'weakSession') ?? false,
 			FactValues::int($stored, 'tokenId'),
 			CommonFacts::fromArray($stored),
+			FactValues::int($stored, 'undoneAt'),
 		);
 	}
 
@@ -70,6 +73,7 @@ final readonly class UserDeniedFacts implements IMergeableFacts {
 			'tokenId' => $this->tokenId,
 		] + FactValues::recorded([
 			'detectedAt' => $this->detectedAt,
+			'undoneAt' => $this->undoneAt,
 		]) + $this->common->toArray();
 	}
 
@@ -87,6 +91,7 @@ final readonly class UserDeniedFacts implements IMergeableFacts {
 			$new->weakSession,
 			$new->tokenId,
 			CommonFacts::merge($old->common, $new->common),
+			$new->undoneAt,
 		);
 	}
 

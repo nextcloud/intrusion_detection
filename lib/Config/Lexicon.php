@@ -43,6 +43,7 @@ final class Lexicon implements ILexicon {
 			new Entry(UserKeys::BREACH_CHECKED_AT, ValueType::INT, 0, 'when the password was last checked against the breach list', lazy: true),
 			new Entry(UserKeys::BREACHED, ValueType::BOOL, false, 'the current password was found on the breach list', lazy: true),
 			new Entry(UserKeys::FORCE_PASSWORD_CHANGE, ValueType::INT, 0, 'when a new password was required at the next login (0: not required)'),
+			new Entry(UserKeys::FORCE_PASSWORD_CHANGE_BY, ValueType::STRING, '', 'the detection that required the new password, while it is the only reason (empty: another reason, or several)', lazy: true),
 			new Entry(UserKeys::LOGIN_NOTICE_SINCE, ValueType::INT, 0, 'when the oldest security event happened that the user could only be told inside Nextcloud and has not seen at a login yet (0: none)'),
 			new Entry(UserKeys::UNTRUSTED_SECOND_FACTORS, ValueType::ARRAY, [], 'second factors set up from a session whose login proved only the password: provider id => when, or when and until when'),
 			new Entry(UserKeys::CODE_MAILS, ValueType::ARRAY, [], 'when the last confirmation codes were sent to the account, to limit them per hour', lazy: true),

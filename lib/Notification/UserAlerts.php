@@ -107,13 +107,7 @@ class UserAlerts {
 			return ['bell' => self::BELL_AGGREGATED, 'email' => self::EMAIL_AGGREGATED, 'admins' => 0];
 		}
 
-		$notification = $this->notifications->createNotification();
-		$notification->setApp(Application::APP_ID)
-			->setUser($uid)
-			->setDateTime(new \DateTime('@' . $now))
-			->setObject(self::OBJECT_TYPE, (string)$detection->getId())
-			->setSubject(self::SUBJECT, ['detection' => (string)$detection->getId()]);
-		$this->notifications->notify($notification);
+		$this->bell($detection, $uid, $now);
 
 		if (!$this->reach->hasAddress($user)) {
 			return ['bell' => self::BELL_SENT, 'email' => self::EMAIL_NO_ADDRESS, 'admins' => $this->unreachable($detection, $uid, self::EMAIL_NO_ADDRESS)];
@@ -123,6 +117,27 @@ class UserAlerts {
 			return ['bell' => self::BELL_SENT, 'email' => self::EMAIL_LIMITED, 'admins' => 0];
 		}
 		return ['bell' => self::BELL_SENT, 'email' => self::EMAIL_QUEUED, 'admins' => 0];
+	}
+
+	/**
+	 * Show the notification with the question once more, after its answer
+	 * was taken back. No email: the user, or whoever answered for them, was
+	 * there a moment ago.
+	 */
+	public function askAgain(Detection $detection, string $uid): void {
+		if ($this->questions->isOpen($detection) && $this->messages->tellsUser($detection)) {
+			$this->bell($detection, $uid, $this->timeFactory->getTime());
+		}
+	}
+
+	private function bell(Detection $detection, string $uid, int $now): void {
+		$notification = $this->notifications->createNotification();
+		$notification->setApp(Application::APP_ID)
+			->setUser($uid)
+			->setDateTime(new \DateTime('@' . $now))
+			->setObject(self::OBJECT_TYPE, (string)$detection->getId())
+			->setSubject(self::SUBJECT, ['detection' => (string)$detection->getId()]);
+		$this->notifications->notify($notification);
 	}
 
 	/**

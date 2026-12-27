@@ -27,15 +27,18 @@ use OCA\IntrusionDetection\LoginHistory\SignInHistory;
 use OCA\IntrusionDetection\Net\SourceKey;
 use OCA\IntrusionDetection\Notification\AdminNotices;
 use OCA\IntrusionDetection\Notification\LoginNotices;
+use OCA\IntrusionDetection\Notification\UserMessages;
 use OCA\IntrusionDetection\Response\FlaggedSources;
 use OCA\IntrusionDetection\SessionState\RequestTarget;
 use OCA\IntrusionDetection\SessionState\Rules\LoginNoticeRule;
 use OCA\IntrusionDetection\TrustedNetwork\TrustedNetworks;
 use OCA\IntrusionDetection\WasThisYou\PersonalDetections;
 use OCA\IntrusionDetection\WasThisYou\Questions;
+use OCA\IntrusionDetection\WasThisYou\SignInComparison;
 use OCA\IntrusionDetection\WasThisYou\WasThisYouService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\RedirectResponse;
+use OCP\AppFramework\Http\Attribute\PasswordConfirmationRequired;
 use OCP\AppFramework\Http\StandaloneTemplateResponse;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Config\IUserConfig;
@@ -168,6 +171,29 @@ class LoginNoticesTest extends StepUpTestCase {
 		$this->assertStringContainsString('/apps/intrusion_detection/secure-account', $html, 'Secure my account');
 	}
 
+	public function testNoCanBeTakenBackOnThePageAndAsksAgain(): void {
+		$this->refusedLogin();
+		$this->session->clear();
+		$this->startSession($this->bob);
+		$this->service()->proved($this->bob->getUID(), IConfirmationMethod::SECOND_FACTOR);
+		$this->notices()->atLogin($this->bob->getUID(), null);
+		$id = $this->detectionsOf(StepUpRefused::ID)[0]->getId();
+		$this->assertStringNotContainsString('I answered by mistake', $this->controller()->show()->render(), 'Nothing was answered yet');
+		$this->assertStringContainsString('I answered by mistake', $this->controller()->deny($id)->render());
+
+		$html = $this->controller()->undoDeny($id)->render();
+
+		$this->assertNull(Server::get(DetectionMapper::class)->findById($id)->getUserVerdict());
+		$this->assertStringContainsString('You took your answer back, so the question is open again.', $html);
+		$this->assertStringContainsString('<li>You do not have to choose a new password.</li>', $html);
+		$this->assertStringContainsString('<p>Your remembered devices stay forgotten, so your next logins may need a confirmation again.</p>', $html, 'Without a check mark: it was not undone');
+		$this->assertStringContainsString('No, it was not me</button>', $html);
+		$again = $this->controller()->undoDeny($id);
+		$this->assertSame(400, $again->getStatus());
+		$this->assertStringContainsString('There is no &quot;No, it was not me&quot; to take back for this event.', $again->render());
+		$this->assertCount(1, (new \ReflectionMethod(NoticeController::class, 'undoDeny'))->getAttributes(PasswordConfirmationRequired::class));
+	}
+
 	public function testNoAfterALoginWithOnlyThePasswordTellsHowToAnswerSoThatItCounts(): void {
 		$this->refusedLogin();
 		$this->session->clear();
@@ -206,34 +232,36 @@ class LoginNoticesTest extends StepUpTestCase {
 
 	private function controller(): NoticeController {
 		$request = $this->request;
+		$answers = new WasThisYouService(
+			Server::get(DetectionMapper::class),
+			Server::get(Questions::class),
+			$this->engine(),
+			$this->appSettings(), $this->checkSettings(),
+			Server::get(FlaggedSources::class),
+			Server::get(TrustedNetworks::class),
+			$this->sessionKiller(),
+			$this->coreSession,
+			$this->addresses(),
+			$this->sessionConfirmation(),
+			Server::get(INotificationManager::class),
+			Server::get(IEventDispatcher::class),
+			Server::get(AuditLogger::class),
+			Server::get(ITimeFactory::class),
+			Server::get(\OCA\IntrusionDetection\Takeover\LockLinks::class),
+			Server::get(\OCA\IntrusionDetection\Crypto\Fingerprinter::class),
+		);
 		return new NoticeController(
 			$request,
 			$this->userSession,
 			$this->notices(),
-			Server::get(PersonalDetections::class),
-			new WasThisYouService(
-				Server::get(DetectionMapper::class),
-				Server::get(Questions::class),
-				$this->engine(),
-				$this->appSettings(), $this->checkSettings(),
-				Server::get(FlaggedSources::class),
-				Server::get(TrustedNetworks::class),
-				$this->sessionKiller(),
-				$this->coreSession,
-				$this->addresses(),
-				$this->sessionConfirmation(),
-				Server::get(INotificationManager::class),
-				Server::get(IEventDispatcher::class),
-				Server::get(AuditLogger::class),
-				Server::get(ITimeFactory::class),
-				Server::get(\OCA\IntrusionDetection\Takeover\LockLinks::class),
-				Server::get(\OCA\IntrusionDetection\Crypto\Fingerprinter::class),
-			),
+			new PersonalDetections(Server::get(DetectionMapper::class), Server::get(UserMessages::class), Server::get(Questions::class), $answers, $this->appSettings(), Server::get(ITimeFactory::class), Server::get(SignInComparison::class)),
+			$answers,
 			Server::get(IURLGenerator::class),
 			Server::get(LocalRedirect::class),
 			Server::get(IFactory::class)->get(Application::APP_ID, 'en'),
 			Server::get(SignInHistory::class),
 			$this->appSettings(),
+			$this->answerUndo($answers),
 		);
 	}
 }

@@ -28,8 +28,8 @@ Every line names who acted (an account, `occ`, or the app itself) and what it ac
 - **Detections:** `<check> detected (<severity>, <mode>), source <address>, account <account>`.
 - **Logins:** a login needs extra confirmation, was confirmed, allowed without confirmation, refused, given up, or ended because nobody confirmed it; a session whose login was never confirmed came back and was ended.
 - **Responses to an account:** sessions and app passwords ended, a token revoked, a new password required or no longer required, a password to be reset in an external directory, known devices forgotten, an account locked with a lock link or enabled again, an open lock link ended by "Yes, it was me".
-- **The user's answers:** "Yes, it was me" and "No, it was not me", networks trusted and removed, devices removed, "Log out everywhere else", unused app passwords and devices removed.
-- **Blocks and lists:** blocks added and lifted (with the reason given), lists changed, downloaded and removed, share links disabled from a notification.
+- **The user's answers:** "Yes, it was me" and "No, it was not me", a "No" that was taken back, networks trusted and removed, devices removed, "Log out everywhere else", unused app passwords and devices removed.
+- **Blocks and lists:** blocks added, lifted and set back to an earlier level (with the reason given), lists changed, downloaded and removed, share links disabled from a notification.
 - **Approvals:** requested, approved, rejected, expired, withdrawn, or not stored.
 - **Settings:** checks changed or reset, settings changed or reset, the protection level, learning mode started, extended or ended, intrusion detection turned on or off, trap paths, reserved names and decoys changed.
 - **Reports and tests:** incident reports generated, test alerts and test digests sent.

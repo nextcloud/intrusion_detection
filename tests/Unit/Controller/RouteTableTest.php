@@ -21,6 +21,7 @@ class RouteTableTest extends TestCase {
 		'DELETE /api/v1/blocklists/{id}' => 'administration admin password',
 		'DELETE /api/v1/decoys/{id}' => 'administration admin password',
 		'DELETE /api/v1/learning/recap' => 'administration admin',
+		'DELETE /api/v1/personal/detections/{id}/deny' => 'default user password user-limit:10/600',
 		'DELETE /api/v1/personal/known-devices/{id}' => 'default user user-limit:20/600',
 		'DELETE /api/v1/personal/secure-account' => 'default user user-limit:10/600',
 		'DELETE /api/v1/personal/stale-credentials' => 'default user password user-limit:10/600',
@@ -97,6 +98,7 @@ class RouteTableTest extends TestCase {
 		'POST /notice/continue' => 'ignore user session user-limit:20/600',
 		'POST /notice/{id}/confirm' => 'ignore user password user-limit:20/600',
 		'POST /notice/{id}/deny' => 'ignore user user-limit:20/600',
+		'POST /notice/{id}/undo' => 'ignore user password user-limit:10/600',
 		'POST /password' => 'ignore user session user-limit:10/600 brute-force:intrusion_detection_password',
 		'POST /verify' => 'ignore user session user-limit:20/600 brute-force:intrusion_detection_verify',
 		'POST /verify/approval' => 'ignore user session user-limit:5/600',
@@ -118,6 +120,7 @@ class RouteTableTest extends TestCase {
 	/** Operations by spec file, without the OCS prefix */
 	private const SPECS = [
 		'openapi.json' => [
+			'DELETE /api/v1/personal/detections/{id}/deny',
 			'DELETE /api/v1/personal/known-devices/{id}',
 			'DELETE /api/v1/personal/secure-account',
 			'DELETE /api/v1/personal/stale-credentials',
@@ -203,6 +206,7 @@ class RouteTableTest extends TestCase {
 			'DELETE /api/v1/blocklists/{id}',
 			'DELETE /api/v1/decoys/{id}',
 			'DELETE /api/v1/learning/recap',
+			'DELETE /api/v1/personal/detections/{id}/deny',
 			'DELETE /api/v1/personal/known-devices/{id}',
 			'DELETE /api/v1/personal/secure-account',
 			'DELETE /api/v1/personal/stale-credentials',

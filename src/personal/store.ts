@@ -4,7 +4,7 @@
  */
 
 import type { ResourceOptions } from '../composables/useResource.ts'
-import type { DenialReceipt, KnownDevice, LoggedOutElsewhere, ManageSummary, PersonalActivity, PersonalOverview, PersonalState, SecurityEvent, StaleCredential, TrustedNetwork } from './types.ts'
+import type { DenialReceipt, KnownDevice, LoggedOutElsewhere, ManageSummary, PersonalActivity, PersonalOverview, PersonalState, SecurityEvent, StaleCredential, TrustedNetwork, UndoNote } from './types.ts'
 
 import { loadState } from '@nextcloud/initial-state'
 import { reactive, ref } from 'vue'
@@ -26,6 +26,7 @@ import {
 	removeKnownDevice,
 	removeStaleCredential,
 	removeTrustedNetwork,
+	undoDenial,
 } from './api.ts'
 
 /** Timeline entries loaded first, and added by each "Show more" */
@@ -64,6 +65,10 @@ export const personal = reactive({
 	manage: { devices: 0, networks: 0, otherBrowsers: 0 } as ManageSummary,
 	/** What Nextcloud did after each "No, it was not me" answered on this page */
 	receipts: [] as DenialReceipt[],
+	/** The receipts the user closed; the server lists them as long as they can be taken back */
+	closedReceipts: [] as string[],
+	/** What taking an answer back did, until it is closed */
+	undone: [] as UndoNote[],
 	/** App passwords and remembered browsers not used for 90 days */
 	get staleCredentials(): StaleCredential[] {
 		return staleCredentials.data ?? []
@@ -146,13 +151,59 @@ export async function answerEvent(id: string, answer: 'confirm' | 'deny'): Promi
 		current.questions = current.questions.filter((question) => question.id !== id)
 	})
 	if (answer === 'deny') {
-		personal.receipts = [...personal.receipts.filter((receipt) => receipt.id !== id), { id, subject: event.subject, lines: event.receipt ?? [] }]
+		personal.receipts = [...personal.receipts.filter((receipt) => receipt.id !== id), denialReceipt(event)]
+		personal.closedReceipts = personal.closedReceipts.filter((closed) => closed !== id)
+		personal.undone = personal.undone.filter((note) => note.id !== id)
 	}
 	if (answer === 'confirm') {
 		personal.manage.networks = Math.max(personal.manage.networks, 1)
 	}
 	await invalidate('personal-activity', 'personal-overview', 'personal-networks')
 	return event
+}
+
+/**
+ * What Nextcloud did after "No, it was not me", from the answered event.
+ *
+ * @param event - The event with its receipt
+ */
+function denialReceipt(event: SecurityEvent): DenialReceipt {
+	return { id: event.id, subject: event.subject, lines: event.receipt ?? [], undoUntil: event.undoUntil, canUndo: event.canUndo }
+}
+
+/**
+ * The receipts to show: those of answers given on this page, and those
+ * given elsewhere, such as in a notification, that can still be taken back.
+ */
+export function openReceipts(): DenialReceipt[] {
+	const own = personal.receipts.map((receipt) => receipt.id)
+	const elsewhere = (personal.activity?.denials ?? []).filter((event) => !own.includes(event.id)).map(denialReceipt)
+	return [...personal.receipts, ...elsewhere].filter((receipt) => !personal.closedReceipts.includes(receipt.id))
+}
+
+/**
+ * @param id - The answered event
+ */
+export function closeReceipt(id: string): void {
+	personal.receipts = personal.receipts.filter((receipt) => receipt.id !== id)
+	personal.closedReceipts = [...personal.closedReceipts, id]
+}
+
+/**
+ * Take "No, it was not me" back. The question comes back, and a note says
+ * what was undone and what was not.
+ *
+ * @param id - The answered event
+ */
+export async function undoAnswer(id: string): Promise<void> {
+	const { event, restored, kept } = await undoDenial(id)
+	personal.receipts = personal.receipts.filter((receipt) => receipt.id !== id)
+	personal.undone = [...personal.undone.filter((note) => note.id !== id), { id, restored, kept }]
+	update<PersonalActivity>('personal-activity', (current) => {
+		current.denials = current.denials.filter((denial) => denial.id !== id)
+		current.questions = [event, ...current.questions.filter((question) => question.id !== id)]
+	})
+	await invalidate('personal-activity', 'personal-overview', 'secure-account-progress')
 }
 
 /**

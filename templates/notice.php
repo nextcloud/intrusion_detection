@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 
 /** @var \OCP\IL10N $l */
-/** @var array{events: list<array{id: int, subject: string, when: string, happened: list<string>, done: list<string>, asks: bool, verdict: ?string, canConfirm: bool, comparison: ?array{seen: string, usually: ?string}, denyAction: string, confirmAction: string}>, error: ?string, notice: ?string, receipt: list<string>, secureAccountUrl: ?string, redirect_url: string, continueAction: string, logout_url: string, requesttoken: string} $_ */
+/** @var array{events: list<array{id: int, subject: string, when: string, happened: list<string>, done: list<string>, asks: bool, verdict: ?string, canConfirm: bool, comparison: ?array{seen: string, usually: ?string}, denyAction: string, confirmAction: string, undoAction: string, canUndo: bool, undoElsewhere: bool}>, error: ?string, notice: ?string, receipt: list<string>, kept: list<string>, secureAccountUrl: ?string, redirect_url: string, continueAction: string, logout_url: string, requesttoken: string} $_ */
 $events = $_['events'];
 ?>
 <div class="guest-box ids-page ids-page--wide">
@@ -28,6 +28,9 @@ $events = $_['events'];
 					<?php endforeach; ?>
 				</ul>
 			<?php endif; ?>
+			<?php foreach ($_['kept'] as $line): ?>
+				<p><?php p($line); ?></p>
+			<?php endforeach; ?>
 		</div>
 		<?php if ($_['secureAccountUrl'] !== null): ?>
 			<p class="ids-page__actions"><a href="<?php p($_['secureAccountUrl']); ?>"><?php p($l->t('Secure my account')); ?></a></p>
@@ -70,6 +73,15 @@ $events = $_['events'];
 						<?php endif; ?>
 					<?php elseif ($event['verdict'] !== null): ?>
 						<p class="ids-page__answered"><?php p($event['verdict'] === 'denied' ? $l->t('You answered: No, it was not me.') : $l->t('You answered: Yes, it was me.')); ?></p>
+						<?php if ($event['canUndo']): ?>
+							<form class="ids-page__undo" method="post" action="<?php p($event['undoAction']); ?>">
+								<input type="hidden" name="requesttoken" value="<?php p($_['requesttoken']); ?>">
+								<input type="hidden" name="redirect_url" value="<?php p($_['redirect_url']); ?>">
+								<button class="ids-page__quiet" type="submit"><?php p($l->t('I answered by mistake')); ?></button>
+							</form>
+						<?php elseif ($event['undoElsewhere']): ?>
+							<p class="ids-page__hint"><?php p($l->t('Answered by mistake? For a short time you can take it back on your Account protection page, after a login with your second factor, a confirmed login, or from a remembered device.')); ?></p>
+						<?php endif; ?>
 					<?php endif; ?>
 				</li>
 			<?php endforeach; ?>

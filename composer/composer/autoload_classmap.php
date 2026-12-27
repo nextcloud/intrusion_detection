@@ -678,6 +678,8 @@ return array(
     'OCA\\IntrusionDetection\\TrustedNetwork\\ITrustedNetworks' => $baseDir . '/../lib/TrustedNetwork/ITrustedNetworks.php',
     'OCA\\IntrusionDetection\\TrustedNetwork\\TrustedNetworks' => $baseDir . '/../lib/TrustedNetwork/TrustedNetworks.php',
     'OCA\\IntrusionDetection\\WasThisYou\\AnswerException' => $baseDir . '/../lib/WasThisYou/AnswerException.php',
+    'OCA\\IntrusionDetection\\WasThisYou\\AnswerUndo' => $baseDir . '/../lib/WasThisYou/AnswerUndo.php',
+    'OCA\\IntrusionDetection\\WasThisYou\\AnswerUndone' => $baseDir . '/../lib/WasThisYou/AnswerUndone.php',
     'OCA\\IntrusionDetection\\WasThisYou\\PersonalDetections' => $baseDir . '/../lib/WasThisYou/PersonalDetections.php',
     'OCA\\IntrusionDetection\\WasThisYou\\Questions' => $baseDir . '/../lib/WasThisYou/Questions.php',
     'OCA\\IntrusionDetection\\WasThisYou\\SignInComparison' => $baseDir . '/../lib/WasThisYou/SignInComparison.php',

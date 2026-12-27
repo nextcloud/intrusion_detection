@@ -32,6 +32,7 @@ use OCA\IntrusionDetection\Response\FlaggedSources;
 use OCA\IntrusionDetection\Takeover\Db\SecurityChangeMapper;
 use OCA\IntrusionDetection\Tests\Unit\Controller\AnswersLikeTheApi;
 use OCA\IntrusionDetection\TrustedNetwork\TrustedNetworks;
+use OCA\IntrusionDetection\WasThisYou\AnswerUndo;
 use OCA\IntrusionDetection\WasThisYou\PersonalDetections;
 use OCA\IntrusionDetection\WasThisYou\WasThisYouService;
 use OCP\AppFramework\Http;
@@ -196,6 +197,7 @@ class ConfirmationApiTest extends StepUpTestCase {
 			Server::get(PersonalOverview::class),
 			Server::get(LogOutElsewhere::class),
 			Server::get(PersonalActivity::class),
+			Server::get(AnswerUndo::class),
 		);
 	}
 }

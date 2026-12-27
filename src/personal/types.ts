@@ -25,6 +25,20 @@ export interface DenialReceipt {
 	id: string
 	subject: string
 	lines: string[]
+	/** Until when the answer can be taken back; null when it cannot */
+	undoUntil: number | null
+	/** Whether this session may take it back */
+	canUndo: boolean
+}
+
+/** What taking "No, it was not me" back did */
+export type AnswerUndone = Schemas['AnswerUndone']
+
+/** An answer that was taken back on this page, until its note is closed */
+export interface UndoNote {
+	id: string
+	restored: string[]
+	kept: string[]
 }
 export type Login = Schemas['Login']
 export type SignInLabel = Login['labels'][number]

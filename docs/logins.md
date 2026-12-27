@@ -150,6 +150,33 @@ account's password is being guessed, it also says how many wrong passwords
 were entered for the account today, as the Account protection page counts
 them. Nothing is stored for either.
 
+### Taking "No, it was not me" back
+
+"No" acts at once, also from a notification, so that a victim loses no
+time. For 15 minutes the answer can be taken back with "I answered by
+mistake": on the Account protection page, where the notification about
+"Secure my account" leads, and on the security notice. The question is
+then open again, and its notification comes back.
+
+Undone is only what this answer did:
+
+- the block it created is lifted; a block it only raised goes back to its
+  earlier level and end. A block stays when it was changed since, or when
+  another detection relies on it;
+- the mark on the event's network is removed, unless something else was
+  detected from there since;
+- the new password is no longer required, unless there is another reason
+  for it.
+
+Ended sessions, removed app passwords and forgotten devices cannot come
+back; the page lists them. A network that was trusted before is trusted
+again after "Yes, it was me". When the answer ended the user's own
+session, the next login asks for the new password before the answer can be
+taken back. A "No" from an app or after a login with only the password
+changed nothing on the account, so there is nothing to undo: the question
+is still open. Who may take an answer back is in
+[Authorization](authorization.md).
+
 ## Timers
 
 | What | How long |
@@ -164,6 +191,7 @@ them. Nothing is stored for either.
 | A network trusted with "Yes, it was me" | 30 days |
 | The record of a session whose login was never confirmed | As long as core could resume it: the longer of `remember_login_cookie_lifetime` (15 days by default) and `session_lifetime` (1 day), plus an hour |
 | A lock link | 7 days, once |
+| Taking "No, it was not me" back | 15 minutes after the answer |
 
 ## Limits
 

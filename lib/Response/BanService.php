@@ -311,9 +311,10 @@ class BanService implements IPurges {
 	 * already stays as it is.
 	 *
 	 * @param string $note why, at most MAX_NOTE characters
+	 * @param bool $keepFlag keep a flag on the address: whoever lifts the block did not decide that the address is fine
 	 * @throws InvalidBanException for a note that is too long
 	 */
-	public function lift(Ban $ban, string $actor, string $note): void {
+	public function lift(Ban $ban, string $actor, string $note, bool $keepFlag = false): void {
 		$note = (string)self::note($note);
 		if ($ban->getLiftedAt() !== null) {
 			return;
@@ -322,10 +323,24 @@ class BanService implements IPurges {
 		$ban->setLiftedBy($actor);
 		$ban->setLiftNote($note);
 		$this->mapper->update($ban);
-		$this->flags->unflagBan($ban);
+		if (!$keepFlag) {
+			$this->flags->unflagBan($ban);
+		}
 		$this->invalidate($ban);
 		$this->events->banLifted($ban);
 		$this->audit->log('block %s (%s) lifted by %s: %s', ['reference' => $ban->getDisplayReference(), 'cidr' => $ban->getCidr(), 'actor' => $actor, 'note' => $note]);
+	}
+
+	/**
+	 * Set a block that was raised back to its earlier level and end, and
+	 * write it to the audit log.
+	 */
+	public function lower(Ban $ban, int $level, int $expiresAt, string $actor, string $note): void {
+		$ban->setLevel($level);
+		$ban->setExpiresAt($expiresAt);
+		$this->mapper->update($ban);
+		$this->changed($ban, true);
+		$this->audit->log('block %s (%s) set back to level %s by %s: %s', ['reference' => $ban->getDisplayReference(), 'cidr' => $ban->getCidr(), 'level' => $level, 'actor' => $actor, 'note' => $note]);
 	}
 
 	/**

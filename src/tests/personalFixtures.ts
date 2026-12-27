@@ -61,6 +61,8 @@ export function securityEvent(id: number, overrides: Partial<SecurityEvent> = {}
 		canConfirm: false,
 		comparison: null,
 		receipt: null,
+		undoUntil: null,
+		canUndo: false,
 		...overrides,
 	}
 }
@@ -174,6 +176,7 @@ export function activityItem(of: { login: Login } | { change: SecurityChange } |
 export function activity(overrides: Partial<PersonalActivity> = {}): PersonalActivity {
 	return {
 		questions: [],
+		denials: [],
 		items: [],
 		hasMore: false,
 		today: dayOf(NOW),

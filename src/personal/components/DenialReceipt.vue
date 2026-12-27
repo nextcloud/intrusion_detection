@@ -8,14 +8,17 @@ import type { DenialReceipt } from '../types.ts'
 
 import { mdiCheck, mdiShieldAccountOutline } from '@mdi/js'
 import { generateUrl } from '@nextcloud/router'
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import { useAction } from '../../composables/useAction.ts'
 import { APP_ID } from '../../utils/format.ts'
 import { t } from '../../utils/l10n.ts'
+import { personal, reloadActivity, undoAnswer } from '../store.ts'
+import { clock } from '../time.ts'
 
 /** What Nextcloud did after "No, it was not me", as the server reported it */
-defineProps<{
+const props = defineProps<{
 	receipt: DenialReceipt
 }>()
 
@@ -25,6 +28,23 @@ const emit = defineEmits<{
 }>()
 
 const id = useId()
+const { busy, run } = useAction()
+const undoTime = computed(() => props.receipt.undoUntil === null ? null : clock(props.receipt.undoUntil, personal.overview?.timezone))
+
+/**
+ * "I answered by mistake", after the password.
+ */
+function undo() {
+	run('undo', () => undoAnswer(props.receipt.id), {
+		done: t(APP_ID, 'Your answer was taken back.'),
+		fallback: t(APP_ID, 'Your answer could not be taken back. Please try again.'),
+		handle: () => {
+			reloadActivity()
+			return false
+		},
+	})
+}
+
 const checklistUrl = generateUrl('/apps/intrusion_detection/secure-account')
 </script>
 
@@ -67,7 +87,20 @@ const checklistUrl = generateUrl('/apps/intrusion_detection/secure-account')
 			<NcButton variant="tertiary" data-test="receipt-close" @click="emit('close')">
 				{{ t(APP_ID, 'Close') }}
 			</NcButton>
+			<NcButton
+				v-if="undoTime !== null && receipt.canUndo"
+				variant="tertiary"
+				:disabled="busy !== null"
+				data-test="receipt-undo"
+				@click="undo()">
+				{{ t(APP_ID, 'I answered by mistake') }}
+			</NcButton>
 		</div>
+		<p v-if="undoTime !== null" :class="$style.receipt__note" data-test="receipt-undo-note">
+			{{ receipt.canUndo
+				? t(APP_ID, 'You can take your answer back until {time}.', { time: undoTime })
+				: t(APP_ID, 'Answered by mistake? You can take it back until {time}, after a login with your second factor, a confirmed login, or from a remembered device, but not from the session this event is about.', { time: undoTime }) }}
+		</p>
 	</li>
 </template>
 
@@ -99,6 +132,14 @@ const checklistUrl = generateUrl('/apps/intrusion_detection/secure-account')
 .receipt__text {
 	margin: 0;
 	max-width: 75ch;
+	line-height: 1.5;
+}
+
+.receipt__note {
+	composes: muted from '../../styles/shared.module.css';
+	margin: 0;
+	max-width: 75ch;
+	font-size: 0.92em;
 	line-height: 1.5;
 }
 

@@ -75,7 +75,7 @@ class ApiErrorMiddleware extends Middleware {
 			$e instanceof AnswerException => [match ($e->reason) {
 				AnswerException::NOT_FOUND => Http::STATUS_NOT_FOUND,
 				AnswerException::NOT_ASKED => Http::STATUS_BAD_REQUEST,
-				AnswerException::ANSWERED => Http::STATUS_CONFLICT,
+				AnswerException::ANSWERED, AnswerException::NOT_DENIED, AnswerException::UNDO_EXPIRED => Http::STATUS_CONFLICT,
 				default => Http::STATUS_FORBIDDEN,
 			}, self::body($e->describe($this->l), null, $e->reason)],
 			$e instanceof OCSNotFoundException => [Http::STATUS_NOT_FOUND, self::body($e->getMessage(), null, 'not_found')],
