@@ -11,6 +11,8 @@ namespace OCA\IntrusionDetection\Tests\Integration;
 
 use OCA\IntrusionDetection\AppInfo\Application;
 use OCA\IntrusionDetection\BackgroundJob\FirewallExportJob;
+use OCA\IntrusionDetection\Command\Export\Write;
+use OCA\IntrusionDetection\Command\Status;
 use OCA\IntrusionDetection\Config\GlobalSettings;
 use OCA\IntrusionDetection\Db\Ban;
 use OCA\IntrusionDetection\Db\BanMapper;
@@ -18,6 +20,8 @@ use OCA\IntrusionDetection\Event\BanCreatedEvent;
 use OCA\IntrusionDetection\Event\BanLiftedEvent;
 use OCA\IntrusionDetection\Export\ExportDirectory;
 use OCA\IntrusionDetection\Export\ExportException;
+use OCA\IntrusionDetection\Export\ExportNode;
+use OCA\IntrusionDetection\Export\ExportNodes;
 use OCA\IntrusionDetection\Export\FirewallExporter;
 use OCA\IntrusionDetection\Listener\FirewallExportListener;
 use OCA\IntrusionDetection\Net\ProtectedRanges;
@@ -31,12 +35,16 @@ use OCP\Security\ISecureRandom;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
 
 #[Group('DB')]
 class FirewallExporterTest extends IntegrationTestCase {
 	private int $now = 1792490400;
 	private string $base;
 	private ?string $exportDir;
+	/** The configured name of the server that runs */
+	private string $node = '';
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -335,6 +343,148 @@ class FirewallExporterTest extends IntegrationTestCase {
 		$this->assertNull($exporter->status()->error, 'A successful write clears the error');
 	}
 
+	public function testABlockIsLoggedWhenTheServerCannotBeRecorded(): void {
+		$state = $this->createMock(AppState::class);
+		$state->method('getJson')->willThrowException(new \RuntimeException('database is gone'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error');
+		$exporter = $this->exporter($state, $logger);
+		$ban = $this->ban('203.0.113.7/32', 3600);
+		$exporter->banChanged($ban, false);
+		$exporter->banChanged($ban, true);
+		$this->assertCount(2, file($this->exportDir . '/bans.log') ?: []);
+	}
+
+	public function testEachServerOfAClusterWritesItsOwnFiles(): void {
+		$this->ban('203.0.113.7/32', 7200);
+		$this->onServer('web1');
+		$this->assertTrue($this->exporter()->writeIfDue());
+		$this->assertFalse($this->exporter()->writeIfDue());
+
+		$this->onServer('web2');
+		$this->assertTrue($this->exporter()->writeIfDue(), 'What web1 wrote is not on web2');
+		$this->assertStringContainsString('203.0.113.7', $this->read('bans.txt'));
+		$this->assertFalse($this->exporter()->writeIfDue());
+
+		$this->now += 60;
+		$this->ban('198.51.100.9/32', 3600);
+		$this->assertTrue($this->exporter()->writeIfDue());
+		$status = $this->exporter()->status();
+		$this->assertSame(['web1' => $this->now - 60, 'web2' => $this->now], array_column(array_map(static fn (ExportNode $n): array => $n->toArray(), $status->nodes), 'lastWriteAt', 'name'));
+		$this->assertSame($this->now, $status->lastWriteAt);
+		$this->assertSame(2, $status->entries);
+
+		$this->onServer('web1');
+		$this->assertStringNotContainsString('198.51.100.9', $this->read('bans.txt'));
+		$this->assertTrue($this->exporter()->writeIfDue(), 'web1 still has the files of before');
+		$this->assertStringContainsString('198.51.100.9', $this->read('bans.txt'));
+	}
+
+	public function testAServerOnWhichTheExportNeverRunsIsShown(): void {
+		$this->onServer('web1');
+		$this->exporter()->write();
+		$this->onServer('web2');
+		$this->exporter()->banChanged($this->ban('203.0.113.7/32', 7200), false);
+
+		[$first, $second] = $this->exporter()->status()->nodes;
+		$this->assertSame(['web1', false], [$first->name, $first->behind]);
+		$this->assertSame(['web2', null, true], [$second->name, $second->lastWriteAt, $second->behind]);
+
+		$this->now += ExportNodes::BEHIND + 1;
+		$this->exporter()->writeIfDue();
+		$this->assertSame([true, false], array_map(static fn (ExportNode $n): bool => $n->behind, $this->exporter()->status()->nodes), 'Now web1 did not run for long');
+	}
+
+	public function testAServerWhereNothingChangesStaysAndOneThatIsGoneIsForgotten(): void {
+		Server::get(AppState::class)->setJson(ExportNodes::STATE_PREFIX, ['last_write_at' => $this->now]);
+		$this->onServer('gone');
+		$this->exporter()->write();
+		$this->onServer('web1');
+		$this->exporter()->write();
+		for ($hours = 0; $hours <= ExportNodes::RETENTION / 3600; $hours++) {
+			$this->now += 3600;
+			$this->assertFalse($this->exporter()->writeIfDue());
+		}
+		[$node] = $nodes = $this->exporter()->status()->nodes;
+		$this->assertCount(1, $nodes);
+		$this->assertSame('web1', $node->name);
+		$this->assertFalse($node->behind);
+
+		$this->ban('203.0.113.7/32', 3600);
+		$this->assertTrue($this->exporter()->writeIfDue());
+		$this->assertCount(1, Server::get(AppState::class)->getPrefixed(ExportNodes::STATE_PREFIX), 'The row of the server that is gone, and the one of older versions, are deleted');
+	}
+
+	public function testAServerThatKeepsFailingStaysInTheStatus(): void {
+		$this->onServer('web1');
+		$this->exporter()->write();
+		$this->onServer('web2');
+		chmod((string)$this->exportDir, 0o777);
+		$since = $this->now;
+		for ($hours = 0; $hours <= ExportNodes::RETENTION / 3600; $hours++) {
+			$this->exporter()->writeIfDue();
+			$this->now += 3600;
+		}
+		$status = $this->exporter()->status();
+		$this->assertSame(ExportException::WORLD_WRITABLE, $status->error);
+		$this->assertSame($since, $status->errorAt);
+		$this->assertSame(['web2'], array_map(static fn (ExportNode $n): string => $n->name, $status->nodes));
+	}
+
+	public function testWithoutANameTheHostNameTellsServersApart(): void {
+		$this->exporter()->write();
+		$this->assertSame(gethostname(), $this->exporter()->status()->nodes[0]->name);
+	}
+
+	public function testTheCommandForEachServerWritesOnlyChanges(): void {
+		$this->onServer('web1');
+		$this->ban('203.0.113.7/32', 3600);
+		$run = function (array $options): string {
+			$tester = new CommandTester(new Write($this->exporter()));
+			$this->assertSame(Command::SUCCESS, $tester->execute($options));
+			return $tester->getDisplay();
+		};
+		$this->assertStringStartsWith('Wrote 1 block(s) to ', $run(['--if-changed' => true]));
+		$this->assertSame('', $run(['--if-changed' => true]), 'Nothing for cron to mail');
+		$this->assertStringStartsWith('Wrote 1 block(s) to ', $run([]));
+
+		chmod((string)$this->exportDir, 0o777);
+		$this->ban('203.0.113.8/32', 3600);
+		$tester = new CommandTester(new Write($this->exporter()));
+		$this->assertSame(Command::FAILURE, $tester->execute(['--if-changed' => true]));
+		$this->assertStringContainsString('Nothing written', $tester->getDisplay());
+	}
+
+	public function testTheStatusCommandListsTheServersOfACluster(): void {
+		$config = Server::get(IConfig::class);
+		$config->setSystemValue(ExportDirectory::CONFIG_KEY, $this->base);
+		$this->now = time();
+		try {
+			$this->onServer('web1');
+			$this->exporter()->write();
+			$single = new CommandTester(Server::get(Status::class));
+			$single->execute([]);
+			$this->assertStringNotContainsString('web1', $single->getDisplay(), 'One server is not listed');
+
+			$this->onServer('web2');
+			$this->exporter()->banChanged($this->ban('203.0.113.7/32', 7200), false);
+			$tester = new CommandTester(Server::get(Status::class));
+			$tester->execute([]);
+			$this->assertStringContainsString('web1: last written ' . date('c', $this->now) . "\n", $tester->getDisplay());
+			$this->assertStringContainsString("web2: last written never, the export never ran there\n", $tester->getDisplay());
+		} finally {
+			$config->deleteSystemValue(ExportDirectory::CONFIG_KEY);
+		}
+	}
+
+	private function onServer(string $name): void {
+		$this->node = $name;
+		$this->exportDir = $this->base . '/' . $name;
+		if (!is_dir($this->exportDir)) {
+			mkdir($this->exportDir, 0o750);
+		}
+	}
+
 	private function ban(string $cidr, int $duration, string $reference = ''): Ban {
 		$ban = new Ban();
 		$ban->setReference($reference !== '' ? $reference : Server::get(ISecureRandom::class)->generate(8, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'));
@@ -348,10 +498,11 @@ class FirewallExporterTest extends IntegrationTestCase {
 		return Server::get(BanMapper::class)->insert($ban);
 	}
 
-	private function exporter(): FirewallExporter {
+	private function exporter(?AppState $state = null, ?LoggerInterface $logger = null): FirewallExporter {
 		$config = $this->createMock(IConfig::class);
 		$config->method('getSystemValueString')->willReturnCallback(fn (string $key, string $default = ''): string => match ($key) {
 			ExportDirectory::CONFIG_KEY => $this->exportDir ?? '',
+			ExportNodes::CONFIG_KEY => $this->node,
 			'datadirectory' => $this->base . '/data',
 			default => $default,
 		});
@@ -360,11 +511,11 @@ class FirewallExporterTest extends IntegrationTestCase {
 			new ExportDirectory($config),
 			$this->appSettings(),
 			Server::get(BanMapper::class),
-			Server::get(AppState::class),
+			new ExportNodes($state ?? Server::get(AppState::class), $config),
 			new ProtectedRanges($this->appConfig, Server::get(ServerAddresses::class)),
 			$this->time(),
 			Server::get(ISecureRandom::class),
-			Server::get(LoggerInterface::class),
+			$logger ?? Server::get(LoggerInterface::class),
 		);
 	}
 

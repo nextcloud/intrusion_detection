@@ -1607,6 +1607,32 @@
                     }
                 }
             },
+            "ExportNode": {
+                "type": "object",
+                "required": [
+                    "name",
+                    "lastWriteAt",
+                    "errorText",
+                    "behind"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "lastWriteAt": {
+                        "type": "integer",
+                        "format": "int64",
+                        "nullable": true
+                    },
+                    "errorText": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "behind": {
+                        "type": "boolean"
+                    }
+                }
+            },
             "FirewallExport": {
                 "type": "object",
                 "required": [
@@ -1619,6 +1645,7 @@
                     "errorText",
                     "errorAt",
                     "entries",
+                    "nodes",
                     "configKey",
                     "snippetsUseDirectory",
                     "exampleDirectory",
@@ -1665,6 +1692,12 @@
                     "entries": {
                         "type": "integer",
                         "format": "int64"
+                    },
+                    "nodes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ExportNode"
+                        }
                     },
                     "configKey": {
                         "type": "string"

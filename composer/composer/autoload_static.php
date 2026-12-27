@@ -418,6 +418,8 @@ class ComposerStaticInitIntrusionDetection
         'OCA\\IntrusionDetection\\Export\\ExportEntry' => __DIR__ . '/..' . '/../lib/Export/ExportEntry.php',
         'OCA\\IntrusionDetection\\Export\\ExportException' => __DIR__ . '/..' . '/../lib/Export/ExportException.php',
         'OCA\\IntrusionDetection\\Export\\ExportFormat' => __DIR__ . '/..' . '/../lib/Export/ExportFormat.php',
+        'OCA\\IntrusionDetection\\Export\\ExportNode' => __DIR__ . '/..' . '/../lib/Export/ExportNode.php',
+        'OCA\\IntrusionDetection\\Export\\ExportNodes' => __DIR__ . '/..' . '/../lib/Export/ExportNodes.php',
         'OCA\\IntrusionDetection\\Export\\ExportRenderer' => __DIR__ . '/..' . '/../lib/Export/ExportRenderer.php',
         'OCA\\IntrusionDetection\\Export\\ExportStatus' => __DIR__ . '/..' . '/../lib/Export/ExportStatus.php',
         'OCA\\IntrusionDetection\\Export\\FirewallExporter' => __DIR__ . '/..' . '/../lib/Export/FirewallExporter.php',
