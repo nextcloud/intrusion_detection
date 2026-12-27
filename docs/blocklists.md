@@ -36,6 +36,10 @@ Limits for every list:
 
 A list that fails any of these keeps the version it had.
 
+## What a sync writes
+
+Every download is parsed, sorted and merged into ranges that do not overlap. When these are the ranges in use, the sync succeeds without writing anything, also when the publisher sends neither an `ETag` nor a `Last-Modified` header: the cached answers for addresses stay valid. Only a list with other ranges is written as a new version, and every address is then looked up again. `occ intrusion:blocklists:sync <list> --force` writes the list again in any case. The rows of an old version are deleted a few minutes later, at most 1,000 per statement.
+
 ## Addresses the server may download from
 
 The address of a list is checked when you save it, before every download and at every redirect: `https://` only, no user name or password in it, and a host that core's remote host check accepts, so not in the local network. Core also pins the resolved address of the host for the connection (DNS pinning), so a host name cannot point somewhere else between the check and the download.

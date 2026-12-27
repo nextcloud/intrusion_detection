@@ -159,6 +159,74 @@ class BlocklistSyncTest extends IntegrationTestCase {
 		$this->assertArrayNotHasKey('If-Modified-Since', $this->requests[2]['options']['headers']);
 	}
 
+	public function testAFileWithTheRangesInUseIsNotWrittenAgain(): void {
+		// Without ETag and Last-Modified every download is a full one.
+		$this->respond(self::URL, 200, "192.0.2.0/24\n198.51.100.0/24\n2001:db8:42::/48\n");
+		$this->respond(self::URL, 503);
+		$this->respond(self::URL, 200, "# reordered, split and doubled\n2001:db8:42::/48\n198.51.100.0/24\n192.0.2.128/25\n192.0.2.0/25\n192.0.2.7\n", ['ETag' => '"new"']);
+		$this->respond(self::URL, 200, "192.0.2.0/24\n198.51.100.0/25\n2001:db8:42::/48\n");
+		$this->sync()->sync();
+		$verdicts = Server::get(AppState::class)->get(AddressCache::VERSION_STATE);
+		$this->now += 3600;
+		$this->sync()->sync();
+		$this->now += 3600;
+		$writes = 0;
+		$this->duringWrite = static function () use (&$writes): void {
+			$writes++;
+		};
+
+		[$same] = $this->sync()->sync();
+		$this->assertSame(SyncResult::UNCHANGED, $same->outcome);
+		$this->assertSame(3, $same->ranges);
+		$this->assertSame(0, $writes);
+		$this->assertSame($verdicts, Server::get(AppState::class)->get(AddressCache::VERSION_STATE), 'The cached verdicts stay');
+		$state = $this->states()->get('office_block');
+		$this->assertSame(1, $state->version);
+		$this->assertSame($this->now, $state->successAt, 'The sync succeeded');
+		$this->assertNull($state->error);
+		$this->assertSame(0, $state->failures);
+		$this->assertSame(5, $state->entries);
+		$this->assertSame('"new"', $state->etag, 'The next request can be conditional');
+
+		[$changed] = $this->sync()->sync();
+		$this->assertSame(SyncResult::UPDATED, $changed->outcome, 'The same number of ranges, but other ones');
+		$this->assertSame(2, $this->states()->get('office_block')->version);
+		$this->assertNotSame($verdicts, Server::get(AppState::class)->get(AddressCache::VERSION_STATE));
+	}
+
+	public function testAForcedSyncAndAListWithoutItsRowsAreWrittenAgain(): void {
+		$body = "192.0.2.0/24\n198.51.100.0/24\n";
+		for ($i = 0; $i < 3; $i++) {
+			$this->respond(self::URL, 200, $body);
+		}
+		$this->sync()->sync();
+		$this->assertSame(SyncResult::UPDATED, $this->sync()->sync('office_block', true)[0]->outcome);
+		$this->ranges()->deleteVersion('office_block', 2);
+		$this->assertSame(SyncResult::UPDATED, $this->sync()->sync()[0]->outcome);
+		$this->assertSame(2, $this->ranges()->countVersion('office_block', 3));
+	}
+
+	public function testAnotherFormatReadsTheFileAgain(): void {
+		$headers = ['ETag' => '"abc"'];
+		$this->respond(self::URL, 200, "192.0.2.0/24,DE,,\n", $headers);
+		$this->respond(self::URL, 200, "192.0.2.0/24,DE,,\n198.51.100.0/24,FR,,\n", $headers);
+		$source = ['id' => 'office_block', 'url' => self::URL, 'purpose' => 'hosting', 'enabled' => true];
+		$this->setSources([$source + ['format' => 'geofeed_csv']]);
+		$this->assertSame(SyncResult::UPDATED, $this->sync()->sync()[0]->outcome);
+		$this->setSources([$source + ['format' => 'cidr']]);
+		$this->sync()->sync();
+		$this->assertArrayNotHasKey('If-None-Match', $this->requests[1]['options']['headers'], 'The file in the old format says nothing about the new one');
+	}
+
+	public function testAFileThatCouldNotBeStoredIsDownloadedAgain(): void {
+		$this->respond(self::URL, 200, "192.0.2.0/24\n", ['ETag' => '"one"']);
+		$this->respond(self::URL, 200, "198.51.100.0/24\n", ['ETag' => '"two"']);
+		$this->sync()->sync();
+		$this->duringWrite = static fn () => throw new \RuntimeException('database gone');
+		$this->assertSame(SyncResult::FAILED, $this->sync()->sync()[0]->outcome);
+		$this->assertSame('"one"', $this->states()->get('office_block')->etag);
+	}
+
 	public function testAListWithTooManyEntriesIsRefusedAndTheOldVersionStays(): void {
 		$this->respond(self::URL, 200, $this->fixture('custom.txt'));
 		$this->respond(self::URL, 200, self::networks(BlocklistSync::MAX_ENTRIES + 1));

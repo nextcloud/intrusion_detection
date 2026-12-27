@@ -12,7 +12,7 @@ namespace OCA\IntrusionDetection\Blocklist;
 final class SyncResult {
 	/** A new version was written and is now in use */
 	public const UPDATED = 'updated';
-	/** The publisher reported no change since the last download */
+	/** The publisher reported no change since the last download, or the file has the ranges in use */
 	public const UNCHANGED = 'unchanged';
 	/** The download or the list was refused; the previous version stays in use */
 	public const FAILED = 'failed';
