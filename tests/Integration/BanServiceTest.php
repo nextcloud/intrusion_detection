@@ -494,6 +494,44 @@ class BanServiceTest extends IntegrationTestCase {
 		$this->assertTrue(Server::get(AddressResolver::class)->resolve(SourceKey::fromIp('2001:db8:7:ffff::1'))->isDenied(time()));
 	}
 
+	/**
+	 * @return array<string, array{0: list<string>, 1: list<string>}> the addresses, and the networks blocked for them
+	 */
+	public static function slash64sOfFewSlash56s(): array {
+		$slash64s = static fn (int ...$slash56s): array => array_merge(...array_map(
+			static fn (int $high): array => array_map(static fn (int $low): string => sprintf('2001:db8:7:%x::1', $high * 256 + $low), range(1, 9)),
+			array_values($slash56s),
+		));
+		return [
+			'one customer' => [$slash64s(0x2a), ['2001:db8:7:2a00::/56']],
+			'one customer, the first /56' => [$slash64s(0), ['2001:db8:7::/56']],
+			'two customers' => [$slash64s(0x2a, 0x2b), ['2001:db8:7:2a00::/56', '2001:db8:7:2b00::/56']],
+		];
+	}
+
+	/**
+	 * @param list<string> $ips
+	 * @param list<string> $expected
+	 */
+	#[DataProvider('slash64sOfFewSlash56s')]
+	public function testManySlash64sOfFewSlash56sNeverBlockTheSlash48(array $ips, array $expected): void {
+		$results = $this->bans->banMany(array_map(SourceKey::fromIp(...), $ips), 'password_spraying');
+		$networks = array_values(array_filter(array_map(static fn (BanResult $r): ?string => $r->netBan?->getCidr(), $results)));
+		$this->assertSame($expected, $networks);
+		$this->assertFalse(Server::get(AddressResolver::class)->resolve(SourceKey::fromIp('2001:db8:7:4000::1'))->isDenied(time()), 'Other customers of the /48 keep their access');
+	}
+
+	public function testSlash64sOfEnoughSlash56sBlockTheSlash48AtOnce(): void {
+		$ips = [];
+		foreach ([0x2a, 0x2b, 0x2c] as $high) {
+			foreach ([1, 2, 3] as $low) {
+				$ips[] = SourceKey::fromIp(sprintf('2001:db8:7:%x::1', $high * 256 + $low));
+			}
+		}
+		$networks = array_values(array_filter(array_map(static fn (BanResult $r): ?string => $r->netBan?->getCidr(), $this->bans->banMany($ips, 'password_spraying'))));
+		$this->assertSame(['2001:db8:7::/48'], $networks);
+	}
+
 	public function testIpv6NetworksFollowTheSafetyRules(): void {
 		Server::get(LoginHistoryMapper::class)->insert('admin', time(), SourceKey::fromIp('2001:db8:1:2a50::5'), null, 'password', true, 'known_device', null, null);
 		foreach (['2001:db8:1:2a01::1', '2001:db8:1:2a02::1', '2001:db8:1:2a03::1'] as $ip) {
