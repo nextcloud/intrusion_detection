@@ -5,7 +5,7 @@
 
 import type { TabDefinition } from '../extensions.ts'
 
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
 import AdminTabs from './AdminTabs.vue'
@@ -51,6 +51,8 @@ describe('the tab bar', () => {
 		sizes(500, 150)
 		const wrapper = await mountTabs()
 		expect(shown(wrapper)).toEqual(['overview', 'checks'])
+		await vi.dynamicImportSettled()
+		await flushPromises()
 		expect(wrapper.find('[data-test="more-tabs"]').exists()).toBe(true)
 	})
 

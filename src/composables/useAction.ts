@@ -5,10 +5,10 @@
 
 import type { Ref } from 'vue'
 
-import { showError, showSuccess } from '@nextcloud/dialogs'
 import { ref } from 'vue'
 import { errorMessage, isCancelled } from '../services/api.ts'
 import { logger } from '../services/logger.ts'
+import { showError, showSuccess } from '../services/toast.ts'
 import { useAnnouncer } from './useAnnouncer.ts'
 
 export interface ActionOptions<T> {

@@ -10,7 +10,10 @@ import { ApiError, approveRequest, fetchStatus, isRateLimited, rejectRequest, up
 
 vi.mock('@nextcloud/axios', async (importOriginal) => ({
 	...(await importOriginal<object>()),
-	default: { request: vi.fn(() => Promise.resolve({ data: { ocs: { meta: {}, data: {} } } })) },
+	default: {
+		request: vi.fn(() => Promise.resolve({ data: { ocs: { meta: {}, data: {} } } })),
+		interceptors: { request: { use: vi.fn() }, response: { use: vi.fn() } },
+	},
 }))
 
 /**
@@ -34,7 +37,9 @@ describe('a request', () => {
 	test('becomes an ApiError with the setting when the server explains the failure', async () => {
 		const refusal = Object.assign(new Error('Request failed'), { isAxiosError: true, response: { status: 400, data: { ocs: { meta: { message: '' }, data: { message: 'Too high', param: 'min_failures' } } } } })
 		vi.mocked(axios.request).mockRejectedValueOnce(refusal)
+		expect(axios.interceptors.request.use).not.toHaveBeenCalled()
 		const error = await updateCheck('credential_stuffing', { params: { min_failures: 5000 } }).catch((e: unknown) => e)
+		expect(axios.interceptors.request.use).toHaveBeenCalledOnce()
 		expect(error).toBeInstanceOf(ApiError)
 		expect(error).toMatchObject({ message: 'Too high', param: 'min_failures', cause: refusal })
 	})

@@ -6,9 +6,9 @@
 import type { AccountGuide, SecureAccount, SecureAccountProgress, SecureAccountStepId } from '../secureAccountTypes.ts'
 
 import axios, { isAxiosError } from '@nextcloud/axios'
-import { PwdConfirmationMode } from '@nextcloud/password-confirmation'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
 import { ApiError, call } from './api.ts'
+import { withPassword } from './passwordConfirmation.ts'
 
 /**
  * @param signal - Cancels the request
@@ -41,7 +41,7 @@ export function completeStep(step: SecureAccountStepId): Promise<SecureAccount> 
  * @param id - The token id
  */
 export async function revokeSession(id: number): Promise<void> {
-	await axios.delete(generateUrl('/settings/personal/authtokens/{id}', { id }), { confirmPassword: PwdConfirmationMode.Strict })
+	await axios.delete(generateUrl('/settings/personal/authtokens/{id}', { id }), await withPassword('Strict'))
 }
 
 /**

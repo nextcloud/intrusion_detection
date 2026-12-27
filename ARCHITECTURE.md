@@ -114,6 +114,10 @@ enforces this on every test run.
   sentence is a slot of `components/common/TranslatedText.vue`, not
   `v-html`. `.tx/config` and `.l10nignore` are for Nextcloud's translation
   sync, which writes the files in `l10n/`.
+- **A page loads what it shows.** Toasts and the password dialog come
+  through `src/services/toast.ts` and `passwordConfirmation.ts`, which load
+  them after the page; components few visitors need are async.
+  `npm run build:check` compares each page's first load with its limit.
 - **The plain request path stays cheap.** Registries are lazy class-string
   lists (`CheckRegistry::CHECKS`, `CheckRegistry::DETECTORS`,
   `ResponseEngine::HANDLERS`, `Application::SETUP_CHECKS`). Registering the app reads no constant of

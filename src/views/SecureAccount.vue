@@ -18,11 +18,10 @@ import {
 	mdiShieldCheckOutline,
 	mdiTwoFactorAuthentication,
 } from '@mdi/js'
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcContent from '@nextcloud/vue/components/NcContent'
-import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
@@ -46,6 +45,8 @@ import {
 } from '../stores/secureAccount.ts'
 import { APP_ID } from '../utils/format.ts'
 import { t } from '../utils/l10n.ts'
+
+const NcDialog = defineAsyncComponent(() => import('@nextcloud/vue/components/NcDialog'))
 
 const { data, error } = useSecureAccount({ failure: () => t(APP_ID, 'The checklist could not be loaded. Please reload the page.') })
 /** A failed reload after a change keeps the checklist shown */
@@ -421,6 +422,7 @@ const dismissButtons = computed(() => [
 				</template>
 
 				<NcDialog
+					v-if="confirmDismiss"
 					v-model:open="confirmDismiss"
 					:name="t(APP_ID, 'Close the checklist?')"
 					:message="t(APP_ID, 'The steps you have not done yet stay undone. You can start the checklist again at any time.')"

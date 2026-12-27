@@ -5,6 +5,7 @@
 
 import { createAppConfig } from '@nextcloud/vite-config'
 import { resolve } from 'node:path'
+import { splitTranslations } from './vite/splitTranslations.ts'
 
 // Without a prefix the entries are emitted as `js/<entry>.mjs` and
 // `css/<entry>.css`, the files `Util::addScript()` and `Util::addStyle()` load.
@@ -15,6 +16,9 @@ export default createAppConfig({
 	'settings-personal': resolve(import.meta.dirname, 'src', 'settings-personal.ts'),
 }, {
 	assetsPrefix: '',
+	config: {
+		plugins: [splitTranslations()],
+	},
 	createEmptyCSSEntryPoints: true,
 	extractLicenseInformation: {
 		includeSourceMaps: true,
