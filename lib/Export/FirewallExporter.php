@@ -121,7 +121,12 @@ class FirewallExporter {
 			return;
 		}
 		$now = $this->timeFactory->getTime();
-		$this->nodes->seen($now);
+		try {
+			$this->nodes->seen($now);
+		} catch (\Throwable $e) {
+			// Only the list of servers misses this one; the log line does not need the database. Tried once per request.
+			$this->logger->error('Intrusion detection could not record which server writes the firewall export', ['exception' => $e]);
+		}
 		if (!in_array(ExportFormat::Log, $this->formats(), true)) {
 			return;
 		}

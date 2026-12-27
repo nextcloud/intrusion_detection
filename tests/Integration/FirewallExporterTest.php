@@ -323,6 +323,18 @@ class FirewallExporterTest extends IntegrationTestCase {
 		$this->assertNull($exporter->status()->error, 'A successful write clears the error');
 	}
 
+	public function testABlockIsLoggedWhenTheServerCannotBeRecorded(): void {
+		$state = $this->createMock(AppState::class);
+		$state->method('getJson')->willThrowException(new \RuntimeException('database is gone'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error');
+		$exporter = $this->exporter($state, $logger);
+		$ban = $this->ban('203.0.113.7/32', 3600);
+		$exporter->banChanged($ban, false);
+		$exporter->banChanged($ban, true);
+		$this->assertCount(2, file($this->exportDir . '/bans.log') ?: []);
+	}
+
 	public function testEachServerOfAClusterWritesItsOwnFiles(): void {
 		$this->ban('203.0.113.7/32', 7200);
 		$this->onServer('web1');
@@ -466,7 +478,7 @@ class FirewallExporterTest extends IntegrationTestCase {
 		return Server::get(BanMapper::class)->insert($ban);
 	}
 
-	private function exporter(): FirewallExporter {
+	private function exporter(?AppState $state = null, ?LoggerInterface $logger = null): FirewallExporter {
 		$config = $this->createMock(IConfig::class);
 		$config->method('getSystemValueString')->willReturnCallback(fn (string $key, string $default = ''): string => match ($key) {
 			ExportDirectory::CONFIG_KEY => $this->exportDir ?? '',
@@ -479,11 +491,11 @@ class FirewallExporterTest extends IntegrationTestCase {
 			new ExportDirectory($config),
 			$this->appSettings(),
 			Server::get(BanMapper::class),
-			new ExportNodes(Server::get(AppState::class), $config),
+			new ExportNodes($state ?? Server::get(AppState::class), $config),
 			new ProtectedRanges($this->appConfig, Server::get(ServerAddresses::class)),
 			$this->time(),
 			Server::get(ISecureRandom::class),
-			Server::get(LoggerInterface::class),
+			$logger ?? Server::get(LoggerInterface::class),
 		);
 	}
 
