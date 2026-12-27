@@ -44,7 +44,7 @@ class AdminLinks {
 	}
 
 	/**
-	 * The recap of the learning period that ended last, on the overview.
+	 * The recap of the running learning period, or of the one that ended last, on the overview.
 	 */
 	public function learningRecap(): string {
 		return $this->adminPage() . '#overview-recap';

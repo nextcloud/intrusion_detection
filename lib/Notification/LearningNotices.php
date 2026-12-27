@@ -20,7 +20,8 @@ use OCP\Notification\IManager as INotificationManager;
  * Tells the administrators about the learning period:
  *
  * - a day before it ends, what the app would have done so far, with the
- *   actions "Start protecting now" and "Observe 7 more days";
+ *   actions "Start protecting now" and "Observe 7 more days", linking to
+ *   the recap of the running period on the overview of the admin page;
  * - when protection starts automatically, linking to the recap of the
  *   period on the overview of the admin page.
  *
@@ -55,15 +56,17 @@ class LearningNotices {
 	/**
 	 * Send the "learning ends tomorrow" notice once, when it is due.
 	 *
+	 * @param \Closure(): int $ownPeople counts the server's own people who would still be blocked; asked only when the notice is due
 	 * @return bool whether it was sent now
 	 */
-	public function sendEndingNoticeIfDue(): bool {
+	public function sendEndingNoticeIfDue(\Closure $ownPeople): bool {
 		$now = $this->timeFactory->getTime();
 		$until = $this->learning->until();
 		if (!$this->learning->isActive() || $until - $now > self::NOTICE_BEFORE || $this->learning->isEndingNoticePending()) {
 			return false;
 		}
 		[$detections, $blocks] = $this->summary($now - self::SUMMARY_DAYS * 86400);
+		$people = $ownPeople();
 		$this->state->setInt(LearningService::NOTICE_STATE, $now);
 		foreach ($this->recipients->users() as $user) {
 			$notification = $this->notifications->createNotification();
@@ -76,6 +79,7 @@ class LearningNotices {
 					'days' => self::SUMMARY_DAYS,
 					'detections' => $detections,
 					'blocks' => $blocks,
+					'ownPeople' => $people,
 				]);
 			$protect = $notification->createAction();
 			$protect->setLabel(Notifier::ACTION_PROTECT)

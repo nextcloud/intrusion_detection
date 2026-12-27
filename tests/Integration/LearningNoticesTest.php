@@ -12,13 +12,19 @@ namespace OCA\IntrusionDetection\Tests\Integration;
 use OCA\IntrusionDetection\AppInfo\Application;
 use OCA\IntrusionDetection\Audit\AuditLogger;
 use OCA\IntrusionDetection\BackgroundJob\LearningModeJob;
+use OCA\IntrusionDetection\Check\Checks\InjectionProbe\InjectionProbe;
 use OCA\IntrusionDetection\Check\Checks\ManualBlock\ManualBlock;
+use OCA\IntrusionDetection\Check\Checks\TrapUrl\TrapUrl;
 use OCA\IntrusionDetection\Config\GlobalSettings;
 use OCA\IntrusionDetection\Config\ModeState;
 use OCA\IntrusionDetection\Db\StatsMapper;
 use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
+use OCA\IntrusionDetection\Learning\AffectedPeople;
 use OCA\IntrusionDetection\Learning\LearningService;
+use OCA\IntrusionDetection\LoginHistory\Db\LoginHistoryMapper;
+use OCA\IntrusionDetection\LoginHistory\LoginHistory;
+use OCA\IntrusionDetection\Net\RemoteAddressResolver;
 use OCA\IntrusionDetection\Net\SourceKey;
 use OCA\IntrusionDetection\Notification\AdminLinks;
 use OCA\IntrusionDetection\Notification\AdminRecipients;
@@ -47,6 +53,7 @@ class LearningNoticesTest extends IntegrationTestCase {
 	private int $dismissed = 0;
 	private LearningNotices $notices;
 	private LearningService $learning;
+	private AffectedPeople $affected;
 	private string $groupId;
 	/** @var list<IUser> */
 	private array $users = [];
@@ -76,6 +83,7 @@ class LearningNoticesTest extends IntegrationTestCase {
 		$this->users[2]->setEnabled(false);
 		$this->settingsEditor()->setGlobal(GlobalSettings::NOTIFY_ADMIN_GROUP, [$this->groupId]);
 
+		$this->affected = new AffectedPeople($this->learning, Server::get(StatsMapper::class), Server::get(LoginHistory::class), $this->checkSettings(), Server::get(RemoteAddressResolver::class), Server::get(ITimeFactory::class));
 		$this->notices = new LearningNotices(
 			$this->learning,
 			Server::get(AdminRecipients::class),
@@ -97,11 +105,11 @@ class LearningNoticesTest extends IntegrationTestCase {
 
 	public function testTheNoticeIsSentOnceADayBeforeTheEnd(): void {
 		$this->learning->start(7, 'test');
-		$this->assertFalse($this->notices->sendEndingNoticeIfDue(), 'Too early');
+		$this->assertFalse($this->notices->sendEndingNoticeIfDue($this->affected->now(...)), 'Too early');
 
 		$this->setLearningUntil(time() + 3600);
-		$this->assertTrue($this->notices->sendEndingNoticeIfDue());
-		$this->assertFalse($this->notices->sendEndingNoticeIfDue(), 'Only once per learning period');
+		$this->assertTrue($this->notices->sendEndingNoticeIfDue($this->affected->now(...)));
+		$this->assertFalse($this->notices->sendEndingNoticeIfDue($this->affected->now(...)), 'Only once per learning period');
 		$this->assertCount(2, $this->sent, 'Disabled members are not notified');
 
 		$notification = $this->sent[0];
@@ -134,7 +142,7 @@ class LearningNoticesTest extends IntegrationTestCase {
 	#[DataProvider('periodChanges')]
 	public function testChangingThePeriodRemovesTheNotice(\Closure $change): void {
 		$this->setLearningUntil(time() + 3600);
-		$this->notices->sendEndingNoticeIfDue();
+		$this->notices->sendEndingNoticeIfDue($this->affected->now(...));
 		$notice = $this->sent[0];
 		$this->assertSame('The learning period of intrusion detection ends tomorrow', Server::get(Notifier::class)->prepare($notice, 'en')->getParsedSubject());
 
@@ -146,17 +154,17 @@ class LearningNoticesTest extends IntegrationTestCase {
 
 	public function testExtendingSendsTheNoticeAgainBeforeTheNewEnd(): void {
 		$this->setLearningUntil(time() + 3600);
-		$this->assertTrue($this->notices->sendEndingNoticeIfDue());
+		$this->assertTrue($this->notices->sendEndingNoticeIfDue($this->affected->now(...)));
 		$this->learning->extend(3, 'admin');
-		$this->assertFalse($this->notices->sendEndingNoticeIfDue(), 'Not before the last day of the new period');
+		$this->assertFalse($this->notices->sendEndingNoticeIfDue($this->affected->now(...)), 'Not before the last day of the new period');
 
 		$this->appConfig->setValueInt(Application::APP_ID, GlobalSettings::LEARNING_UNTIL, time() + 3600);
-		$this->assertTrue($this->notices->sendEndingNoticeIfDue(), 'The last day of the new period has its notice');
+		$this->assertTrue($this->notices->sendEndingNoticeIfDue($this->affected->now(...)), 'The last day of the new period has its notice');
 	}
 
 	public function testTheNoticeIsGoneOnceLearningEndedByItself(): void {
 		$this->setLearningUntil(time() + 3600);
-		$this->notices->sendEndingNoticeIfDue();
+		$this->notices->sendEndingNoticeIfDue($this->affected->now(...));
 		$notice = $this->sent[0];
 		$this->setLearningUntil(time() - 10);
 		$this->assertTrue($this->learning->expireIfDue());
@@ -167,7 +175,7 @@ class LearningNoticesTest extends IntegrationTestCase {
 
 	public function testTheNoticeSaysWhatStillBlocksWhileLearning(): void {
 		$this->setLearningUntil(time() + 3600);
-		$this->notices->sendEndingNoticeIfDue();
+		$this->notices->sendEndingNoticeIfDue($this->affected->now(...));
 		$message = Server::get(Notifier::class)->prepare($this->sent[0], 'en')->getParsedMessage();
 		$this->assertStringContainsString('earlier blocks, blocks you add by hand, a user\'s "No, it was not me", decoys and reserved names still block.', $message);
 		$this->assertStringNotContainsString('blocks nothing', $message);
@@ -175,7 +183,7 @@ class LearningNoticesTest extends IntegrationTestCase {
 
 	public function testTheJobTellsTheAdminsWhenProtectionStarts(): void {
 		$this->setLearningUntil(time() - 10);
-		$job = new LearningModeJob(Server::get(ITimeFactory::class), $this->learning, $this->notices);
+		$job = new LearningModeJob(Server::get(ITimeFactory::class), $this->learning, $this->notices, $this->affected);
 		self::invokePrivate($job, 'run', [null]);
 		$this->assertFalse($this->learning->isActive());
 		$this->assertSame(1, $this->dismissed, 'The notice about the ending period goes');
@@ -196,10 +204,40 @@ class LearningNoticesTest extends IntegrationTestCase {
 		$engine->handle(new DetectionDraft(ManualBlock::ID, SourceKey::fromIp('198.51.100.9'), mode: new ModeState(Mode::Observe, Mode::Observe)));
 
 		$this->setLearningUntil(time() + 3600);
-		$this->assertTrue($this->notices->sendEndingNoticeIfDue());
+		$this->assertTrue($this->notices->sendEndingNoticeIfDue($this->affected->now(...)));
 		$params = $this->sent[0]->getSubjectParameters();
 		$this->assertSame(3, $params['detections']);
 		$this->assertSame(2, $params['blocks'], 'Addresses, not detections');
+	}
+
+	public function testTheNoticeSaysHowManyOwnPeopleWouldHaveBeenBlockedAndOpensTheRecap(): void {
+		$this->learning->start(7, 'test');
+		Server::get(AppState::class)->setInt(LearningService::STARTED_STATE, time() - 60);
+		$engine = Server::get(ResponseEngine::class);
+		foreach (['198.51.100.7', '198.51.100.8', '198.51.100.9'] as $i => $ip) {
+			$engine->handle(new DetectionDraft($i === 1 ? InjectionProbe::ID : TrapUrl::ID, SourceKey::fromIp($ip)));
+		}
+		$history = Server::get(LoginHistoryMapper::class);
+		$history->insert('ids-mia', time(), SourceKey::fromIp('198.51.100.7'), 'Mozilla/5.0', LoginHistory::METHOD_PASSWORD, false, LoginHistory::CONFIRMED_BY_NONE, null, null);
+		$history->insert('ids-noah', time(), SourceKey::fromIp('198.51.100.8'), 'Mozilla/5.0', LoginHistory::METHOD_PASSWORD, false, LoginHistory::CONFIRMED_BY_NONE, null, null);
+		// Noah is taken care of: the check only observes from now on.
+		$this->settingsEditor()->setMode(InjectionProbe::ID, Mode::Observe);
+
+		$this->setLearningUntil(time() + 3600);
+		$this->assertTrue($this->notices->sendEndingNoticeIfDue($this->affected->now(...)));
+		$this->assertSame(1, $this->sent[0]->getSubjectParameters()['ownPeople']);
+		$prepared = Server::get(Notifier::class)->prepare($this->sent[0], 'en');
+		$this->assertStringContainsString('1 of your own people would have been blocked.', $prepared->getParsedMessage());
+		$this->assertStringEndsWith('/settings/admin/intrusion_detection#overview-recap', $prepared->getLink());
+	}
+
+	public function testANoticeSentBeforeTheOwnPeopleWereCountedDoesNotGuess(): void {
+		$this->setLearningUntil(time() + 3600);
+		$this->notices->sendEndingNoticeIfDue(static fn (): int => 0);
+		$notifier = Server::get(Notifier::class);
+		$this->assertStringContainsString('None of your own people would have been blocked.', $notifier->prepare($this->sent[0], 'en')->getParsedMessage());
+		$this->sent[1]->setSubject(Notifier::SUBJECT_LEARNING_ENDS, ['until' => time() + 3600, 'days' => 7, 'detections' => 0, 'blocks' => 0]);
+		$this->assertStringNotContainsString('your own people', $notifier->prepare($this->sent[1], 'en')->getParsedMessage());
 	}
 
 	private function setLearningUntil(int $until): void {

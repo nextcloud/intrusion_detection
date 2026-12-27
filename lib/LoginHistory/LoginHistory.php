@@ -246,13 +246,13 @@ class LoginHistory implements IAcceptedLogins, IPurges {
 	/**
 	 * The different accounts with logins in [since, until) from an address
 	 * (`ip`) or networks (`net_key`) that were not refused or left
-	 * unconfirmed, at most `$limit`.
+	 * unconfirmed, each with that address or network, at most `$limit` pairs.
 	 *
 	 * @param 'ip'|'net_key' $column
-	 * @return list<string>
+	 * @return list<array{0: string, 1: string}>
 	 */
-	public function acceptedUidsBetween(string $column, KeyMatch $keys, int $since, int $until, int $limit): array {
-		return $this->mapper->acceptedUidsFrom($column, $keys, $since, $limit, $until);
+	public function acceptedSourcesBetween(string $column, KeyMatch $keys, int $since, int $until, int $limit): array {
+		return $this->mapper->acceptedSourcesBetween($column, $keys, $since, $until, $limit);
 	}
 
 	#[\Override]

@@ -181,17 +181,18 @@ class StatsMapper {
 	/**
 	 * What learning mode held back in [since, until): the detections that
 	 * were only observed because of it (not those of checks set to Observe),
-	 * and the addresses they would have blocked.
+	 * and the addresses they would have blocked, each with the checks that
+	 * would have done it.
 	 *
 	 * At most `$limit` detections are read; `complete` is false when there
 	 * may have been more.
 	 *
-	 * @return array{detections: int, addresses: list<string>, complete: bool}
+	 * @return array{detections: int, addresses: list<string>, checks: array<array-key, list<string>>, complete: bool} `checks` by address
 	 */
 	public function heldBackByLearning(int $since, ?int $until, int $limit): array {
 		$qb = $this->db->getQueryBuilder();
 		$expr = $qb->expr();
-		$qb->select('ip', 'explanation', 'actions')
+		$qb->select('check_id', 'ip', 'explanation', 'actions')
 			->from(DetectionMapper::TABLE)
 			->where($expr->gte('created_at', $qb->createNamedParameter($since, IQueryBuilder::PARAM_INT)))
 			->andWhere($expr->orX(
@@ -220,12 +221,12 @@ class StatsMapper {
 			$detection->setActions(is_string($row['actions']) ? $row['actions'] : null);
 			foreach ($detection->getActionList() as $action) {
 				if ($action['type'] === ResponseType::Ban->value && !$action['enforced']) {
-					$addresses[$row['ip']] = true;
+					$addresses[$row['ip']][(string)$row['check_id']] = true;
 					break;
 				}
 			}
 		}
 		$result->closeCursor();
-		return ['detections' => $detections, 'addresses' => array_map('strval', array_keys($addresses)), 'complete' => $read < $limit];
+		return ['detections' => $detections, 'addresses' => array_map('strval', array_keys($addresses)), 'checks' => array_map(static fn (array $checks): array => array_map('strval', array_keys($checks)), $addresses), 'complete' => $read < $limit];
 	}
 }

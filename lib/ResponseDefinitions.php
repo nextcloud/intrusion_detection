@@ -129,12 +129,27 @@ namespace OCA\IntrusionDetection;
  *     attempts: int,
  * }
  *
+ * @psalm-type IntrusionDetectionRecapSource = array{
+ *     address: string,
+ *     neverBlocked: bool,
+ *     checks: list<array{
+ *         checkId: string,
+ *         name: string,
+ *         protects: bool,
+ *         canObserve: bool,
+ *     }>,
+ * }
+ *
  * @psalm-type IntrusionDetectionRecapAccount = array{
  *     uid: string,
  *     displayName: string,
+ *     handled: bool,
+ *     sources: list<IntrusionDetectionRecapSource>,
+ *     moreSources: int,
  * }
  *
  * @psalm-type IntrusionDetectionLearningRecap = array{
+ *     live: bool,
  *     startedAt: int,
  *     endedAt: int,
  *     days: int,
@@ -144,7 +159,9 @@ namespace OCA\IntrusionDetection;
  *     topAttack: ?IntrusionDetectionRecapAttack,
  *     wouldHaveBlocked: int,
  *     ownPeople: int,
+ *     handled: int,
  *     accounts: list<IntrusionDetectionRecapAccount>,
+ *     canAllowlist: bool,
  *     complete: bool,
  * }
  *

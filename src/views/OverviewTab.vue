@@ -26,8 +26,12 @@ import { useDailyStats, useLearningRecap } from '../stores/overview.ts'
 import { APP_ID } from '../utils/format.ts'
 import { t } from '../utils/l10n.ts'
 
+/** The recap of the running learning period is looked up this often (ms) */
+const RECAP_POLL = 60_000
+
 const { data: stats, error: statsError } = useDailyStats({ failure: () => t(APP_ID, 'The chart could not be loaded.') })
-const { data: recap } = useLearningRecap()
+/** While learning, the recap follows the detections as they arrive */
+const { data: recap } = useLearningRecap(state.status?.learning.active ? { poll: RECAP_POLL } : {})
 const liftTarget = ref<Ban | null>(null)
 
 /**
@@ -58,9 +62,11 @@ watch(openDetectionId, async (id) => {
 
 <template>
 	<div :class="$style.overview">
-		<LearningRecap v-if="recap" :recap="recap" />
+		<LearningRecap v-if="recap && !recap.live" :recap="recap" />
 
 		<StatusBanner v-if="state.status" :status="state.status" />
+
+		<LearningRecap v-if="recap?.live" :recap="recap" />
 
 		<ProblemList
 			v-if="problems.length > 0 || decidableLogins.length > 0 || adminGrants.length > 0"

@@ -6,12 +6,13 @@
 <script setup lang="ts">
 import type { LearningRecap } from '../../types.ts'
 
-import { mdiShieldCheckOutline } from '@mdi/js'
+import { mdiEyeOutline, mdiShieldCheckOutline } from '@mdi/js'
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import RecapPeople from './RecapPeople.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { closeRecap } from '../../stores/overview.ts'
 import { APP_ID, formatNumber } from '../../utils/format.ts'
@@ -29,13 +30,19 @@ const firstWeek = computed(() => props.recap.first && props.recap.days === 7)
 const quiet = computed(() => props.recap.attempts === 0 && props.recap.wouldHaveBlocked === 0)
 
 const lead = computed(() => {
-	const { attempts, addresses, days, first } = props.recap
+	const { attempts, addresses, days, first, live } = props.recap
 	if (quiet.value) {
+		if (live) {
+			return t(APP_ID, 'Nothing would have been blocked so far.')
+		}
 		return firstWeek.value ? t(APP_ID, 'A quiet first week: nothing to block.') : t(APP_ID, 'A quiet learning period: nothing to block.')
 	}
 	const figures = {
 		attempts: n(APP_ID, '{count} attempt', '{count} attempts', attempts, { count: formatNumber(attempts) }),
 		addresses: n(APP_ID, '{count} address', '{count} addresses', addresses, { count: formatNumber(addresses) }),
+	}
+	if (live) {
+		return t(APP_ID, 'So far: {attempts} from {addresses}.', figures)
 	}
 	if (firstWeek.value) {
 		return t(APP_ID, 'In your first week: {attempts} from {addresses}.', figures)
@@ -45,8 +52,8 @@ const lead = computed(() => {
 		: n(APP_ID, 'In %n day of learning: {attempts} from {addresses}.', 'In %n days of learning: {attempts} from {addresses}.', days, figures)
 })
 
-/** Accounts that logged in from an address that would have been blocked and are not named */
-const unnamed = computed(() => props.recap.ownPeople - props.recap.accounts.length)
+/** Own people who would be blocked now, as nobody took care of their address or check */
+const open = computed(() => props.recap.ownPeople - props.recap.handled)
 
 const close = () => run('close', closeRecap, { fallback: t(APP_ID, 'That did not work. Please reload the page and try again.') })
 </script>
@@ -54,19 +61,21 @@ const close = () => run('close', closeRecap, { fallback: t(APP_ID, 'That did not
 <template>
 	<section
 		id="overview-recap"
-		:class="$style.recap"
+		:class="[$style.recap, { [$style.recap_live]: recap.live }]"
 		aria-labelledby="ids-recap-heading"
 		data-test="learning-recap">
 		<div :class="$style.recap__head">
 			<span :class="$style.recap__icon" aria-hidden="true">
-				<NcIconSvgWrapper :path="mdiShieldCheckOutline" :size="28" />
+				<NcIconSvgWrapper :path="recap.live ? mdiEyeOutline : mdiShieldCheckOutline" :size="28" />
 			</span>
 			<div :class="$style.recap__title">
 				<h3 id="ids-recap-heading" :class="$style.recap__heading">
-					{{ t(APP_ID, 'Learning mode is over') }}
+					{{ recap.live ? t(APP_ID, 'What would have been blocked') : t(APP_ID, 'Learning mode is over') }}
 				</h3>
 				<p :class="$style.recap__muted">
-					{{ t(APP_ID, 'Checks set to Protect act now. This is what they saw while learning.') }}
+					{{ recap.live
+						? t(APP_ID, 'Learning mode is on: checks set to Protect only record what they would block. This is updated as detections arrive.')
+						: t(APP_ID, 'Checks set to Protect act now. This is what they saw while learning.') }}
 				</p>
 			</div>
 		</div>
@@ -107,27 +116,32 @@ const close = () => run('close', closeRecap, { fallback: t(APP_ID, 'That did not
 				data-test="recap-own-people">
 				<p>{{ t(APP_ID, 'No account logged in from an address the checks would have blocked.') }}</p>
 			</NcNoteCard>
-			<NcNoteCard
-				v-else
-				type="warning"
-				:class="$style.note"
-				:heading="n(APP_ID, '{count} of your own people would have been blocked', '{count} of your own people would have been blocked', recap.ownPeople, { count: formatNumber(recap.ownPeople) })"
-				data-test="recap-own-people">
-				<p>
-					{{ n(APP_ID, 'This account logged in from an address the checks would have blocked. Look it up below to see why.', 'These accounts logged in from an address the checks would have blocked. Look them up below to see why.', recap.ownPeople) }}
-				</p>
-				<ul :class="$style.accounts" data-test="recap-accounts">
-					<li v-for="account in recap.accounts" :key="account.uid" :class="$style.account">
-						<strong>{{ account.displayName }}</strong>
-						<span v-if="account.displayName !== account.uid" :class="$style.recap__muted">({{ account.uid }})</span>
-					</li>
-					<li v-if="unnamed > 0" :class="$style.recap__muted">
-						{{ n(APP_ID, 'and %n more', 'and %n more', unnamed) }}
-					</li>
-				</ul>
-			</NcNoteCard>
+			<template v-else>
+				<NcNoteCard
+					v-if="open > 0"
+					type="warning"
+					:class="$style.note"
+					:heading="n(APP_ID, '{count} of your own people would have been blocked', '{count} of your own people would have been blocked', recap.ownPeople, { count: formatNumber(recap.ownPeople) })"
+					data-test="recap-own-people">
+					<p>
+						{{ n(APP_ID, 'This account logged in from an address the checks would have blocked.', 'These accounts logged in from an address the checks would have blocked.', recap.ownPeople) }}
+						<template v-if="recap.handled > 0">
+							{{ n(APP_ID, 'You took care of %n of them.', 'You took care of %n of them.', recap.handled) }}
+						</template>
+					</p>
+				</NcNoteCard>
+				<NcNoteCard
+					v-else
+					type="success"
+					:class="$style.note"
+					:heading="t(APP_ID, 'You took care of everyone')"
+					data-test="recap-own-people">
+					<p>{{ n(APP_ID, '%n of your own people would have been blocked, but not any more.', '%n of your own people would have been blocked, but not any more.', recap.ownPeople) }}</p>
+				</NcNoteCard>
+				<RecapPeople :recap="recap" />
+			</template>
 		</template>
-		<p v-else :class="$style.recap__muted">
+		<p v-else-if="!recap.live" :class="$style.recap__muted">
 			{{ t(APP_ID, 'No check found anything it would have blocked. Nextcloud is watching.') }}
 		</p>
 
@@ -135,7 +149,7 @@ const close = () => run('close', closeRecap, { fallback: t(APP_ID, 'That did not
 			{{ t(APP_ID, 'Some detections of the learning period were deleted after the retention period or were too many to read, so the real numbers can be higher.') }}
 		</p>
 
-		<div :class="$style.recap__actions">
+		<div v-if="!recap.live" :class="$style.recap__actions">
 			<NcButton variant="primary" :disabled="busy !== null" @click="close">
 				<template v-if="busy === 'close'" #icon>
 					<NcLoadingIcon />
@@ -156,6 +170,10 @@ const close = () => run('close', closeRecap, { fallback: t(APP_ID, 'That did not
 	border-color: var(--color-border-success, var(--color-success));
 }
 
+.recap_live {
+	border-color: var(--color-border);
+}
+
 .recap__head {
 	display: flex;
 	align-items: center;
@@ -172,6 +190,11 @@ const close = () => run('close', closeRecap, { fallback: t(APP_ID, 'That did not
 	border-radius: 50%;
 	background-color: var(--color-success);
 	color: var(--color-success-text, #fff);
+}
+
+.recap_live .recap__icon {
+	background-color: var(--color-background-hover);
+	color: var(--color-text-maxcontrast);
 }
 
 .recap__title {
@@ -265,19 +288,6 @@ const close = () => run('close', closeRecap, { fallback: t(APP_ID, 'That did not
 
 .note {
 	margin-block: 0 !important;
-}
-
-.accounts {
-	composes: plainList from '../../styles/shared.module.css';
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--ids-space-1) var(--ids-space-4);
-	margin-top: var(--ids-space-2);
-}
-
-.account {
-	display: inline-flex;
-	gap: var(--ids-space-1);
 }
 
 @media (max-width: 600px) {
