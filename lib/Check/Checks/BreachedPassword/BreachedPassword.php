@@ -115,7 +115,6 @@ final class BreachedPassword implements ICheck, IAdvisesAdmin, IExplainsDetectio
 			: $l->t('Ask %s to choose a new password that they use nowhere else.', [AdminAdvice::account($detection, $l)]);
 	}
 
-
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {
 		$message = [

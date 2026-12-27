@@ -139,7 +139,6 @@ final class TokenConcurrentUse implements ICheck, IAdvisesAdmin, IExplainsDetect
 			: $l->t('It still works. Ask %s whether they used it in both places. If not, they should remove it and choose a new password.', [$account]);
 	}
 
-
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {
 		$facts = TokenConcurrentUseFacts::fromArray(DetectionFacts::of($detection)->facts);

@@ -124,7 +124,6 @@ final class TrapUrl implements ICheck, IAdvisesAdmin, IExplainsDetection, ISimul
 		return AdminAdvice::address($detection, $l);
 	}
 
-
 	#[\Override]
 	public function simulate(SourceKey $source, int $now, array $params): DetectionDraft {
 		return new DetectionDraft(

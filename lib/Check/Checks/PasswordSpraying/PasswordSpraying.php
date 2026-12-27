@@ -215,7 +215,6 @@ final class PasswordSpraying implements ICheck, IAdvisesAdmin, IExplainsDetectio
 		return AdminAdvice::address($detection, $l);
 	}
 
-
 	#[\Override]
 	public function simulate(SourceKey $source, int $now, array $params): DetectionDraft {
 		$names = (int)($params['min_names'] ?? 5);

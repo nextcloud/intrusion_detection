@@ -294,7 +294,6 @@ final class AdminChange implements ICheck, IAdvisesAdmin, IExplainsDetection, IH
 		};
 	}
 
-
 	/**
 	 * Told only when the account's own administration rights changed. Its
 	 * creation is no security event for its new owner, a request that waits

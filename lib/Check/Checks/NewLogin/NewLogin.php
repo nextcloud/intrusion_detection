@@ -94,7 +94,6 @@ final class NewLogin implements ICheck, IAdvisesAdmin, IExplainsDetection, IExpl
 			: $l->t('Ask %s whether this was them, for example by phone.', [AdminAdvice::account($detection, $l)]);
 	}
 
-
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {
 		$facts = NewLoginFacts::fromArray(DetectionFacts::of($detection)->facts);

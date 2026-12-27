@@ -116,7 +116,6 @@ final class StepUpUnconfirmed implements ICheck, IAdvisesAdmin, IExplainsDetecti
 			: $l->t('This login was let in. Ask %s, for example by phone, whether it was them. If not, they need a new password.', [AdminAdvice::account($detection, $l)]);
 	}
 
-
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {
 		$facts = StepUpUnconfirmedFacts::fromArray(DetectionFacts::of($detection)->facts);

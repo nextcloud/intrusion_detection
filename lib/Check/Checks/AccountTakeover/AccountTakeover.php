@@ -163,7 +163,6 @@ final class AccountTakeover implements ICheck, IAdvisesAdmin, IExplainsDetection
 		return $l->t('Ask %s, by phone or in person and not by email, whether they made these changes. If not, or if you cannot reach them, disable the account.', [AdminAdvice::account($detection, $l)]);
 	}
 
-
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {
 		$labels = [];

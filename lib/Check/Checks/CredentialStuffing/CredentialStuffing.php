@@ -152,7 +152,6 @@ final class CredentialStuffing implements ICheck, IAdvisesAdmin, IExplainsDetect
 		};
 	}
 
-
 	#[\Override]
 	public function simulate(SourceKey $source, int $now, array $params): DetectionDraft {
 		$window = (int)($params['window'] ?? 600);
