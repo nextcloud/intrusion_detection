@@ -62,6 +62,7 @@ class BlocklistRangeMapper {
 				IQueryBuilder::PARAM_STR, IQueryBuilder::PARAM_INT, IQueryBuilder::PARAM_INT, IQueryBuilder::PARAM_STR,
 			);
 		}
+		/** @psalm-suppress InvalidArgument $types says which values are numbers */
 		$result = $this->db->executeQuery(implode(' UNION ALL ', array_fill(0, count($versions), $one)), $params, $types);
 		$ranges = [];
 		while (($row = $result->fetch()) !== false) {

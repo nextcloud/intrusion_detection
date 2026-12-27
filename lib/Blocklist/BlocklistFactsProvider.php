@@ -171,7 +171,7 @@ class BlocklistFactsProvider implements IAddressFactsProvider {
 	 */
 	private function containing(array $versions, int $family, string $hex): array {
 		$ranges = $this->ranges->lastStartingAtOrBefore($versions, $family, $hex);
-		return array_map(static fn (): bool => true, array_filter($ranges, static fn (array $range): bool => strcmp($range['end'], $hex) >= 0));
+		return array_fill_keys(array_keys(array_filter($ranges, static fn (array $range): bool => strcmp($range['end'], $hex) >= 0)), true);
 	}
 
 	/**
