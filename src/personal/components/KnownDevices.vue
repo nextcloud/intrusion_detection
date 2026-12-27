@@ -14,6 +14,7 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import SectionCard from '../../components/common/SectionCard.vue'
 import StateBadge from '../../components/common/StateBadge.vue'
 import TimeStamp from '../../components/common/TimeStamp.vue'
+import TranslatedText from '../../components/common/TranslatedText.vue'
 import LoadError from './LoadError.vue'
 import SkeletonRows from './SkeletonRows.vue'
 import { useAction } from '../../composables/useAction.ts'
@@ -85,8 +86,11 @@ function remove(device: KnownDevice) {
 						{{ t(APP_ID, 'First used {date}', { date: date(device.createdAt, timeZone) }) }}
 					</p>
 					<p :class="$style.device__meta">
-						{{ t(APP_ID, 'Last used') }}
-						<TimeStamp :timestamp="device.lastSeenAt" :timeZone="timeZone" />
+						<TranslatedText :text="t(APP_ID, 'Last used {time}')">
+							<template #time>
+								<TimeStamp :timestamp="device.lastSeenAt" :timeZone="timeZone" />
+							</template>
+						</TranslatedText>
 					</p>
 				</div>
 				<NcButton

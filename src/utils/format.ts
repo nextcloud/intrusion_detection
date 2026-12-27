@@ -182,6 +182,26 @@ export function formatNumber(value: number): string {
 }
 
 /**
+ * A point in time as short as it stays clear: "18:32" today, "3 Jan, 18:32"
+ * on another day, with the year if it is another one.
+ *
+ * @param timestamp - Seconds since the epoch
+ */
+export function formatMoment(timestamp: number): string {
+	const at = new Date(timestamp * 1000)
+	const now = new Date()
+	const options: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' }
+	if (at.toDateString() !== now.toDateString()) {
+		options.day = 'numeric'
+		options.month = 'short'
+	}
+	if (at.getFullYear() !== now.getFullYear()) {
+		options.year = 'numeric'
+	}
+	return new Intl.DateTimeFormat(getCanonicalLocale(), options).format(at)
+}
+
+/**
  * Split a duration into the largest whole unit, for the duration field.
  *
  * @param seconds - The duration in seconds

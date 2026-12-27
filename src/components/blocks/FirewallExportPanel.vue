@@ -21,7 +21,7 @@ import TimeStamp from '../common/TimeStamp.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { saveSettings, state } from '../../store.ts'
 import { useFirewallExport } from '../../stores/blocks.ts'
-import { APP_ID } from '../../utils/format.ts'
+import { APP_ID, formatMoment } from '../../utils/format.ts'
 import { n, t } from '../../utils/l10n.ts'
 
 const { data: exportState, error: loadError } = useFirewallExport({ failure: () => t(APP_ID, 'The firewall export could not be loaded. Please reload the page.') })
@@ -210,7 +210,7 @@ function setFormat(id: string, on: boolean) {
 					{{ exportState.errorText }}
 				</p>
 				<p v-if="exportState.errorAt">
-					{{ t(APP_ID, 'Since') }} <TimeStamp :timestamp="exportState.errorAt" />
+					{{ t(APP_ID, 'Since {time}', { time: formatMoment(exportState.errorAt) }) }}
 				</p>
 			</NcNoteCard>
 

@@ -12,12 +12,11 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
-import TimeStamp from '../common/TimeStamp.vue'
 import IncidentSummary from './IncidentSummary.vue'
 import IncidentTimeline from './IncidentTimeline.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { downloadIncidentReport } from '../../services/api.ts'
-import { APP_ID } from '../../utils/format.ts'
+import { APP_ID, formatMoment } from '../../utils/format.ts'
 import { t } from '../../utils/l10n.ts'
 
 const props = defineProps<{
@@ -129,10 +128,7 @@ defineExpose({ focus })
 				{{ subject }}
 			</h3>
 			<p :class="$style.report__period">
-				<TimeStamp :timestamp="report.period.since" />
-				<span aria-hidden="true">–</span>
-				<span class="hidden-visually">{{ t(APP_ID, 'to') }}</span>
-				<TimeStamp :timestamp="report.period.until" />
+				{{ t(APP_ID, '{since} to {until}', { since: formatMoment(report.period.since), until: formatMoment(report.period.until) }) }}
 			</p>
 			<div :class="$style.report__actions">
 				<NcButton

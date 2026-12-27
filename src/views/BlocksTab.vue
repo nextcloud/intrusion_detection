@@ -20,11 +20,13 @@ import BlocklistsPanel from '../components/blocks/BlocklistsPanel.vue'
 import FirewallExportPanel from '../components/blocks/FirewallExportPanel.vue'
 import LiftBanDialog from '../components/blocks/LiftBanDialog.vue'
 import LiveSentence from '../components/checks/LiveSentence.vue'
+import BlockEnd from '../components/common/BlockEnd.vue'
 import EmptyNote from '../components/common/EmptyNote.vue'
 import ReferencePill from '../components/common/ReferencePill.vue'
 import SettingsGroup from '../components/common/SettingsGroup.vue'
 import SkeletonBlock from '../components/common/SkeletonBlock.vue'
 import TimeStamp from '../components/common/TimeStamp.vue'
+import TranslatedText from '../components/common/TranslatedText.vue'
 import DecoyCredentials from '../components/decoys/DecoyCredentials.vue'
 import ReservedNamesCard from '../components/decoys/ReservedNamesCard.vue'
 import TrapPathsCard from '../components/decoys/TrapPathsCard.vue'
@@ -270,10 +272,12 @@ function openDetection(ban: Ban) {
 						<template v-if="ban.liftedAt">
 							{{ t(APP_ID, 'Lifted by {admin}', { admin: ban.liftedBy ?? '' }) }}
 						</template>
-						<template v-else>
-							<span class="hidden-visually">{{ ban.active ? t(APP_ID, 'Blocked until') : t(APP_ID, 'Ended') }}</span>
-							<TimeStamp :timestamp="ban.expiresAt" short />
-						</template>
+						<BlockEnd v-else-if="ban.active" :timestamp="ban.expiresAt" short />
+						<TranslatedText v-else :text="t(APP_ID, 'Ended {time}')">
+							<template #time>
+								<TimeStamp :timestamp="ban.expiresAt" short />
+							</template>
+						</TranslatedText>
 						<span :class="$style.ban__level">{{ levelLabel(ban) }}</span>
 					</div>
 					<ReferencePill :class="$style.ban__reference" :reference="ban.reference" />
@@ -483,7 +487,7 @@ function openDetection(ban: Ban) {
 
 .ban {
 	display: grid;
-	grid-template-columns: auto minmax(11em, 1fr) minmax(0, 2fr) minmax(8em, auto) auto var(--default-clickable-area);
+	grid-template-columns: auto minmax(11em, 1fr) minmax(0, 2fr) minmax(8em, 14em) auto var(--default-clickable-area);
 	grid-template-areas: 'select address reason until reference actions';
 	align-items: center;
 	gap: var(--ids-space-1) var(--ids-space-4);
@@ -544,7 +548,7 @@ function openDetection(ban: Ban) {
 /* Narrow: two compact lines, the address and the time first, Lift on the right */
 @container (max-width: 720px) {
 	.ban {
-		grid-template-columns: auto minmax(0, 1fr) auto var(--default-clickable-area);
+		grid-template-columns: auto minmax(0, 1fr) fit-content(11em) var(--default-clickable-area);
 		grid-template-areas:
 			'select address until actions'
 			'select reason reference actions';
@@ -555,6 +559,7 @@ function openDetection(ban: Ban) {
 	.ban__until {
 		align-items: flex-end;
 		font-size: 0.9em;
+		text-align: end;
 	}
 
 	.ban__level {

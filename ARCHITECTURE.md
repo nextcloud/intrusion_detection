@@ -109,6 +109,11 @@ enforces this on every test run.
   guard. That is a workaround until core's request guard API has such a hook.
   An exception in a guard would let the request through, so `answer()`
   catches everything and falls back to core's text.
+- **A text is a whole sentence.** Translators get complete sentences with
+  placeholders, never pieces that code joins. In Vue, an element inside a
+  sentence is a slot of `components/common/TranslatedText.vue`, not
+  `v-html`. `.tx/config` and `.l10nignore` are for Nextcloud's translation
+  sync, which writes the files in `l10n/`.
 - **The plain request path stays cheap.** Registries are lazy class-string
   lists (`CheckRegistry::CHECKS`, `CheckRegistry::DETECTORS`,
   `ResponseEngine::HANDLERS`, `Application::SETUP_CHECKS`). Registering the app reads no constant of

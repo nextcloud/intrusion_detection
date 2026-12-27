@@ -84,7 +84,7 @@ describe('the Blocks tab', () => {
 		expect(rows).toHaveLength(2)
 		expect(rows[0]!.text()).toContain('203.0.113.7')
 		expect(rows[0]!.text()).not.toContain('/32')
-		expect(rows[0]!.text()).toContain('Blocked until')
+		expect(rows[0]!.text()).toContain('Until')
 		expect(rows[0]!.text()).toContain('Scanner')
 		expect(rows[1]!.text()).toContain('198.51.100.0/24')
 		expect(rows[1]!.text()).toContain('network')
