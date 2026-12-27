@@ -21,7 +21,7 @@ use OCP\Snowflake\ISnowflakeGenerator;
  */
 class AttemptMapper {
 	public const TABLE = 'ids_attempts';
-	/** An attack can add hundreds of thousands of attempts between two cleanups */
+	/** Ids read at once, as an attack can add hundreds of thousands of attempts between two cleanups; {@see BatchedDelete} deletes them in smaller parts */
 	private const DELETE_BATCH = 5000;
 	private const DELETE_MAX_BATCHES = 200;
 

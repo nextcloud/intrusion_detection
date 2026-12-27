@@ -40,6 +40,8 @@ use OCP\IRequest;
 #[OpenAPI(scope: OpenAPI::SCOPE_ADMINISTRATION)]
 class DetectionApiController extends AdminOCSController {
 	public const MAX_PAGE = 100;
+	/** More checks than there are, and few enough for one query */
+	public const MAX_CHECKS = 100;
 
 	public function __construct(
 		IRequest $request,
@@ -81,6 +83,9 @@ class DetectionApiController extends AdminOCSController {
 		int $offset = 0,
 	): DataResponse {
 		$checkIds = self::splitList($check);
+		if (count($checkIds) > self::MAX_CHECKS) {
+			return $this->badFilter('check');
+		}
 		foreach ($checkIds as $checkId) {
 			if (!preg_match('/^[a-z][a-z0-9_]{2,31}$/', $checkId)) {
 				return $this->badFilter('check');
@@ -178,7 +183,7 @@ class DetectionApiController extends AdminOCSController {
 	 * @return list<string>
 	 */
 	private static function splitList(string $value): array {
-		return array_values(array_filter(array_map('trim', explode(',', $value)), static fn (string $s): bool => $s !== ''));
+		return array_values(array_unique(array_filter(array_map('trim', explode(',', $value)), static fn (string $s): bool => $s !== '')));
 	}
 
 	/**

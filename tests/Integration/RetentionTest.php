@@ -103,6 +103,29 @@ class RetentionTest extends IntegrationTestCase {
 		$this->assertSame(count(AttemptKind::cases()) + 2, $this->queries() - $queries);
 	}
 
+	public function testNoInListIsLongerThanADatabaseAccepts(): void {
+		$count = 2 * BatchedDelete::IN_LIST + 1;
+		$mapper = Server::get(AttemptMapper::class);
+		$this->db->beginTransaction();
+		for ($i = 0; $i < $count; $i++) {
+			$mapper->insert(AttemptKind::PasswordLogin, 'k', 'n', null, null, null, null, 1000);
+		}
+		$this->db->commit();
+		$where = static fn (IQueryBuilder $qb): IQueryBuilder => $qb->where($qb->expr()->lt('created_at', $qb->createNamedParameter(2000, IQueryBuilder::PARAM_INT)));
+		$parts = iterator_to_array(BatchedDelete::batches($this->db, AttemptMapper::TABLE, 'id', 'created_at', $where, batch: 10_000));
+		$this->assertSame([BatchedDelete::IN_LIST, BatchedDelete::IN_LIST, 1], array_map(count(...), $parts));
+		$this->assertCount($count, array_unique(array_merge(...$parts)));
+
+		$handled = [];
+		$queries = $this->queries();
+		$deleted = BatchedDelete::run($this->db, AttemptMapper::TABLE, 'id', 'created_at', $where, batch: 10_000, beforeDelete: static function (array $ids) use (&$handled): void {
+			$handled[] = count($ids);
+		});
+		$this->assertSame($count, $deleted);
+		$this->assertSame(array_map(count(...), $parts), $handled, 'dependent rows are deleted in the same parts');
+		$this->assertSame(4, $this->queries() - $queries, 'one select, and a delete for each part');
+	}
+
 	public function testAFlagIsOnlyExtendedOnceLessThanHalfRemains(): void {
 		$mapper = Server::get(FlagMapper::class);
 		$this->assertTrue($mapper->flag('ip:attack', 'attack', 1000 + 3600, null, 1000));

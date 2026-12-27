@@ -214,6 +214,8 @@ class ResourceControllersTest extends TestCase {
 		$this->assertSame('mode', $this->answer(fn () => $this->detectionApi->detections(mode: 'maybe'))->getData()['param']);
 		$this->assertSame('limit', $this->answer(fn () => $this->detectionApi->detections(limit: 101))->getData()['param']);
 		$this->assertSame('check', $this->answer(fn () => $this->detectionApi->detections(check: 'Bad Id'))->getData()['param']);
+		$tooMany = implode(',', array_map(static fn (int $i): string => 'check_' . $i, range(0, DetectionApiController::MAX_CHECKS)));
+		$this->assertSame('check', $this->answer(fn () => $this->detectionApi->detections(check: $tooMany))->getData()['param']);
 		$this->assertSame('offset', $this->answer(fn () => $this->detectionApi->detections(offset: -1))->getData()['param']);
 
 		$captured = null;
@@ -224,7 +226,7 @@ class ResourceControllersTest extends TestCase {
 		$this->detectionMapper->expects($this->never())->method('count');
 		$this->detections->method('rows')->willReturn([]);
 
-		$response = $this->detectionApi->detections('a_check, other_check', 'high,critical', ' bob ', '2001:DB8::1', 'observed', 1_789_000_000, 10, 20);
+		$response = $this->detectionApi->detections('a_check, other_check,a_check', 'high,critical', ' bob ', '2001:DB8::1', 'observed', 1_789_000_000, 10, 20);
 
 		$this->assertSame(['detections' => [], 'hasMore' => false], $response->getData());
 		$this->assertInstanceOf(DetectionFilter::class, $captured);
