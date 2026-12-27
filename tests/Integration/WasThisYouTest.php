@@ -501,7 +501,7 @@ class WasThisYouTest extends StepUpTestCase {
 		$list = $response->getData();
 		$this->assertCount(1, $list);
 		$this->assertSame($mine->getId(), $list[0]['id']);
-		$this->assertSame(['id', 'check', 'severity', 'enforced', 'createdAt', 'lastSeenAt', 'hits', 'subject', 'happened', 'when', 'done', 'advice', 'address', 'asks', 'verdict', 'verdictAt', 'canConfirm', 'comparison', 'receipt'], array_keys($list[0]), 'No explanation, thresholds or actions');
+		$this->assertSame(['id', 'check', 'severity', 'enforced', 'createdAt', 'lastSeenAt', 'hits', 'subject', 'happened', 'when', 'done', 'advice', 'address', 'asks', 'verdict', 'verdictAt', 'canConfirm', 'comparison', 'receipt', 'undoUntil', 'canUndo'], array_keys($list[0]), 'No explanation, thresholds or actions');
 		$this->assertTrue($list[0]['asks']);
 		$this->assertTrue($list[0]['canConfirm']);
 		$this->assertStringNotContainsString('limit', strtolower(json_encode($list, JSON_THROW_ON_ERROR)), 'Users never see thresholds');
@@ -635,6 +635,7 @@ class WasThisYouTest extends StepUpTestCase {
 			Server::get(PersonalOverview::class),
 			Server::get(LogOutElsewhere::class),
 			Server::get(PersonalActivity::class),
+			$this->answerUndo($service),
 		);
 	}
 

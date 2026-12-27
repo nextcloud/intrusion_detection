@@ -59,6 +59,14 @@ than the one the question is about. "No, it was not me" from a session
 that only knew the password is recorded and told to the administrators,
 but does not act.
 
+Taking a "No, it was not me" back ("I answered by mistake", for 15
+minutes) opens doors that the answer closed, so it needs what "Yes, it
+was me" needs, and the session the question is about can never do it:
+whoever the answer threw out cannot undo it. The administrators are told
+each time, and the question returns to the account holder's
+notifications, so an undo by somebody else does not go unnoticed. See
+[Taking "No, it was not me" back](logins.md#taking-no-it-was-not-me-back).
+
 The pages of a login that waits for its confirmation (`/verify`,
 `/notice`, `/password`) act only on the current session's own login.
 

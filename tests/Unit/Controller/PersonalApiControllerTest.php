@@ -27,7 +27,7 @@ use Test\TestCase;
  */
 class PersonalApiControllerTest extends TestCase {
 	/** Changes that need the password: they trust a network, or end sessions */
-	private const NEEDS_PASSWORD = ['confirm', 'logOutElsewhere'];
+	private const NEEDS_PASSWORD = ['confirm', 'logOutElsewhere', 'undoDeny'];
 
 	public function testEveryRouteIsForLoggedInUsersAndCsrfProtected(): void {
 		$class = new \ReflectionClass(PersonalApiController::class);

@@ -153,6 +153,25 @@ class DetectionMapper extends QBMapper {
 	}
 
 	/**
+	 * Take the user's answer back, unless it is another one by now or older
+	 * than `$since`. Of several requests at once, one succeeds.
+	 *
+	 * @param Detection::VERDICT_* $verdict
+	 * @return bool whether the detection waits for an answer again
+	 */
+	public function clearVerdict(string $id, string $uid, string $verdict, int $since): bool {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update(self::TABLE)
+			->set('user_verdict', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
+			->set('verdict_at', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id)))
+			->andWhere($qb->expr()->eq('uid', $qb->createNamedParameter($uid)))
+			->andWhere($qb->expr()->eq('user_verdict', $qb->createNamedParameter($verdict)))
+			->andWhere($qb->expr()->gte('verdict_at', $qb->createNamedParameter($since, IQueryBuilder::PARAM_INT)));
+		return $qb->executeStatement() === 1;
+	}
+
+	/**
 	 * Write a merged hit: the changed fields, with `hits` raised by `$hits`
 	 * and `last_seen_at` moved on to `$seenAt`, in one statement that keeps
 	 * the hits other requests add at the same time ({@see addHits()}). The

@@ -1155,7 +1155,12 @@ export type paths = {
         put?: never;
         /** Answer "No, it was not me": end the sessions linked to the event, block its address and tell the administrators */
         post: operations["personal_api-deny"];
-        delete?: never;
+        /**
+         * Take "No, it was not me" back: undo what the answer blocked or required, and ask again
+         * @description Possible for 15 minutes after an answer that acted. Ended sessions, removed app passwords and forgotten devices do not come back.
+         *     This endpoint requires password confirmation
+         */
+        delete: operations["personal_api-undo-deny"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1508,6 +1513,11 @@ export type components = {
             canApprove: boolean;
             own: boolean;
             hint: string | null;
+        };
+        AnswerUndone: {
+            event: components["schemas"]["PersonalDetection"];
+            restored: string[];
+            kept: string[];
         };
         Approval: {
             id: string;
@@ -2279,6 +2289,7 @@ export type components = {
         };
         PersonalActivity: {
             questions: components["schemas"]["PersonalDetection"][];
+            denials: components["schemas"]["PersonalDetection"][];
             items: components["schemas"]["PersonalActivityItem"][];
             hasMore: boolean;
             today: string;
@@ -2321,6 +2332,9 @@ export type components = {
             canConfirm: boolean;
             comparison: components["schemas"]["SignInComparison"] | null;
             receipt: string[] | null;
+            /** Format: int64 */
+            undoUntil: number | null;
+            canUndo: boolean;
         };
         PersonalOverview: {
             status: components["schemas"]["PersonalStatus"];
@@ -7362,6 +7376,93 @@ export interface operations {
                 };
             };
             /** @description The event was answered already */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["Error"];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "personal_api-undo-deny": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required to be true for the API request to pass */
+                "OCS-APIRequest": boolean;
+            };
+            path: {
+                /** @description the event */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer was taken back; the event is open again */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["AnswerUndone"];
+                        };
+                    };
+                };
+            };
+            /** @description Current user is not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description This session may not take an answer back: it is an app password, its login proved no more than the password, or it is the session the event is about */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["Error"];
+                        };
+                    };
+                };
+            };
+            /** @description There is no such event of the current user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["Error"];
+                        };
+                    };
+                };
+            };
+            /** @description The event has no "No, it was not me", or the time to take it back is over */
             409: {
                 headers: {
                     [name: string]: unknown;

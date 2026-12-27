@@ -766,6 +766,14 @@ namespace OCA\IntrusionDetection;
  *     canConfirm: bool,
  *     comparison: ?IntrusionDetectionSignInComparison,
  *     receipt: ?list<string>,
+ *     undoUntil: ?int,
+ *     canUndo: bool,
+ * }
+ *
+ * @psalm-type IntrusionDetectionAnswerUndone = array{
+ *     event: IntrusionDetectionPersonalDetection,
+ *     restored: list<string>,
+ *     kept: list<string>,
  * }
  *
  * @psalm-type IntrusionDetectionTrustedNetwork = array{
@@ -990,6 +998,7 @@ namespace OCA\IntrusionDetection;
  *
  * @psalm-type IntrusionDetectionPersonalActivity = array{
  *     questions: list<IntrusionDetectionPersonalDetection>,
+ *     denials: list<IntrusionDetectionPersonalDetection>,
  *     items: list<IntrusionDetectionPersonalActivityItem>,
  *     hasMore: bool,
  *     today: string,

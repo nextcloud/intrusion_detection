@@ -20,6 +20,7 @@ use OCA\IntrusionDetection\Notification\Notifier;
 use OCA\IntrusionDetection\Notification\UserAlerts;
 use OCA\IntrusionDetection\Personal\PersonalActivity;
 use OCA\IntrusionDetection\Personal\PersonalOverview;
+use OCA\IntrusionDetection\WasThisYou\AnswerUndo;
 use OCA\IntrusionDetection\WasThisYou\PersonalDetections;
 use OCA\IntrusionDetection\WasThisYou\WasThisYouService;
 use OCP\AppFramework\Http\StandaloneTemplateResponse;
@@ -183,6 +184,7 @@ class AdminMadeAccountTest extends AdminChangeTestCase {
 			$this->l(),
 			Server::get(SignInHistory::class),
 			Server::get(AppSettings::class),
+			Server::get(AnswerUndo::class),
 		))->show();
 		$this->assertInstanceOf(StandaloneTemplateResponse::class, $page);
 		return $page->render();

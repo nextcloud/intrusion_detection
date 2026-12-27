@@ -36,8 +36,8 @@ use OCP\IUser;
  */
 class PersonalDetections {
 	public const MAX = 100;
-	/** The answer's own detection is looked for this many seconds before the answer */
-	private const RECEIPT_SLACK = 60;
+	/** Recent answers that can be taken back listed at most */
+	private const MAX_DENIALS = 10;
 
 	public function __construct(
 		private readonly DetectionMapper $detections,
@@ -76,6 +76,7 @@ class PersonalDetections {
 		$message = $this->messages->build($detection, $user, onSecurityPage: true);
 		$asks = $this->questions->asks($detection);
 		$open = $asks && $detection->getUserVerdict() === null;
+		$undoUntil = AnswerUndo::until($detection, $this->timeFactory->getTime());
 		return [
 			'id' => (string)$detection->getId(),
 			'check' => $detection->getCheckId(),
@@ -96,6 +97,8 @@ class PersonalDetections {
 			'canConfirm' => $open && $this->answers->maySessionVouch($detection),
 			'comparison' => $open && $habits !== null ? $this->comparison->describe($detection, $user, $habits) : null,
 			'receipt' => null,
+			'undoUntil' => $undoUntil,
+			'canUndo' => $undoUntil !== null && $this->answers->maySessionVouch($detection),
 		];
 	}
 
@@ -112,20 +115,39 @@ class PersonalDetections {
 		if ($answered->getUserVerdict() !== Detection::VERDICT_DENIED) {
 			return null;
 		}
-		$since = ($answered->getVerdictAt() ?? $this->timeFactory->getTime()) - self::RECEIPT_SLACK;
-		$denials = $this->detections->findList(new DetectionFilter(checkIds: [UserDenied::ID], uid: $user->getUID(), since: $since, limit: 10));
-		foreach ($denials as $denial) {
-			$facts = UserDeniedFacts::fromArray(DetectionFacts::of($denial)->facts);
-			if ($facts->detection !== (string)$answered->getId()) {
-				continue;
-			}
-			$done = $this->messages->build($denial, $user, onSecurityPage: true)->done;
-			if (($facts->network ?? '') !== '' && $denial->isEnforced()) {
-				$l = $this->messages->l10nFor($user);
-				$done[] = $l->t('Logins from that network need extra confirmation for %s.', [TextRenderer::duration(FlaggedSources::DURATION, $l)]);
-			}
-			return $done;
+		$denial = $this->answers->denialOf($answered);
+		if ($denial === null) {
+			return [];
 		}
-		return [];
+		$done = $this->messages->build($denial, $user, onSecurityPage: true)->done;
+		if ((UserDeniedFacts::fromArray(DetectionFacts::of($denial)->facts)->network ?? '') !== '' && $denial->isEnforced()) {
+			$l = $this->messages->l10nFor($user);
+			$done[] = $l->t('Logins from that network need extra confirmation for %s.', [TextRenderer::duration(FlaggedSources::DURATION, $l)]);
+		}
+		return $done;
+	}
+
+	/**
+	 * The answers "No, it was not me" that the user can still take back
+	 * ({@see AnswerUndo}), each with its receipt, the latest first.
+	 *
+	 * @return list<IntrusionDetectionPersonalDetection>
+	 */
+	public function recentDenials(IUser $user): array {
+		$now = $this->timeFactory->getTime();
+		$denials = $this->detections->findList(new DetectionFilter(checkIds: [UserDenied::ID], uid: $user->getUID(), since: $now - AnswerUndo::WINDOW, limit: self::MAX_DENIALS));
+		$ids = [];
+		foreach ($denials as $denial) {
+			$ids[] = UserDeniedFacts::fromArray(DetectionFacts::of($denial)->facts)->detection;
+		}
+		$ids = array_values(array_unique(array_filter($ids)));
+		$events = [];
+		foreach ($ids === [] ? [] : $this->detections->findByIds($ids) as $answered) {
+			if ($answered->getUid() === $user->getUID() && AnswerUndo::until($answered, $now) !== null) {
+				$events[] = ['receipt' => $this->receipt($answered, $user)] + $this->present($answered, $user);
+			}
+		}
+		usort($events, static fn (array $a, array $b): int => $b['verdictAt'] <=> $a['verdictAt']);
+		return $events;
 	}
 }

@@ -40,16 +40,32 @@ class PasswordChangeFlag {
 	}
 
 	/**
+	 * @param ?string $detectionId the detection that requires it; remembered while it is the only reason
 	 * @return int when it was required (an earlier requirement is kept)
 	 */
-	public function set(string $uid): int {
+	public function set(string $uid, ?string $detectionId = null): int {
 		$since = $this->requiredSince($uid);
 		if ($since !== null) {
+			if ($detectionId === null || $this->requiredBy($uid) !== $detectionId) {
+				$this->userConfig->deleteUserConfig($uid, Application::APP_ID, UserKeys::FORCE_PASSWORD_CHANGE_BY);
+			}
 			return $since;
 		}
 		$now = $this->timeFactory->getTime();
 		$this->userConfig->setValueInt($uid, Application::APP_ID, UserKeys::FORCE_PASSWORD_CHANGE, $now);
+		if ($detectionId !== null) {
+			$this->userConfig->setValueString($uid, Application::APP_ID, UserKeys::FORCE_PASSWORD_CHANGE_BY, $detectionId, true);
+		}
 		return $now;
+	}
+
+	/**
+	 * The detection that is the only reason for the new password, or null
+	 * when there is none, another reason, or several.
+	 */
+	public function requiredBy(string $uid): ?string {
+		$by = $this->userConfig->getValueString($uid, Application::APP_ID, UserKeys::FORCE_PASSWORD_CHANGE_BY, '', true);
+		return $by === '' ? null : $by;
 	}
 
 	/**
@@ -60,6 +76,7 @@ class PasswordChangeFlag {
 			return false;
 		}
 		$this->userConfig->deleteUserConfig($uid, Application::APP_ID, UserKeys::FORCE_PASSWORD_CHANGE);
+		$this->userConfig->deleteUserConfig($uid, Application::APP_ID, UserKeys::FORCE_PASSWORD_CHANGE_BY);
 		return true;
 	}
 }

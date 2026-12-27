@@ -158,6 +158,17 @@ class SecureAccountGuide {
 		}
 	}
 
+	/**
+	 * Close the guide that "No, it was not me" about a detection started,
+	 * after that answer was taken back. A guide that was open before, or
+	 * that has another reason by now, stays.
+	 */
+	public function withdraw(string $uid, string $detectionId, int $answeredAt): bool {
+		$state = $this->state($uid);
+		return $state !== null && $state['reason'] === self::REASON_DENIED && $state['detection'] === $detectionId
+			&& $state['started'] >= $answeredAt && $this->dismiss($uid);
+	}
+
 	public function dismiss(string $uid): bool {
 		$state = $this->state($uid);
 		if ($state === null || $state['closed'] !== null) {

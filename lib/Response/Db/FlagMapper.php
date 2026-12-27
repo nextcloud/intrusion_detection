@@ -94,6 +94,21 @@ class FlagMapper {
 			->executeStatement();
 	}
 
+	/**
+	 * Remove a flag only when this detection set it for this reason: a flag
+	 * another detection set or extended stays.
+	 *
+	 * @return bool whether it was removed
+	 */
+	public function unflagOf(string $flagKey, string $reason, string $detectionId): bool {
+		$qb = $this->db->getQueryBuilder();
+		return $qb->delete(self::TABLE)
+			->where($qb->expr()->eq('flag_key', $qb->createNamedParameter($flagKey)))
+			->andWhere($qb->expr()->eq('reason', $qb->createNamedParameter($reason)))
+			->andWhere($qb->expr()->eq('detection_id', $qb->createNamedParameter($detectionId)))
+			->executeStatement() > 0;
+	}
+
 	public function deleteExpired(int $now): int {
 		return BatchedDelete::run($this->db, self::TABLE, 'flag_key', 'expires_at', static fn (IQueryBuilder $qb): IQueryBuilder => $qb->where($qb->expr()->lte('expires_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT))));
 	}

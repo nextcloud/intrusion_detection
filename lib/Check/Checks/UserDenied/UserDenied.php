@@ -65,7 +65,7 @@ final class UserDenied implements ICheck, IAdvisesAdmin, IExplainsDetection, IEx
 				summary: $l->t('A user answered "No, it was not me" about a security event of their account.'),
 				detects: $l->t('Users are asked "Was this you?" about logins and other events that may have been someone else. When they answer no, someone else has used their account or their password.'),
 				decides: $l->t('Ends the sessions and app passwords linked to the event, requires a new password when the event involved the password, blocks the address at the second level unless the answer comes from that very address, and marks its network, so that logins from there need extra confirmation for %s. When the answer comes from a session whose login proved no more than the password, or from a Nextcloud app with its app password, it only tells the administrators, and the question stays open until the user answers after a login that proved more.', [TextRenderer::duration(FlaggedSources::DURATION, $l)]),
-				wrong: $l->t('A user who does not recognise their own login, for example from a new phone. They lose that session and log in again. Lift the block if needed.'),
+				wrong: $l->t('A user who does not recognise their own login, for example from a new phone. They lose that session and log in again. For 15 minutes they can take the answer back themselves; after that, lift the block if needed.'),
 				data: $l->t('Detections: the account, the event the answer was about and what was done.'),
 			),
 			internal: true,
@@ -107,6 +107,13 @@ final class UserDenied implements ICheck, IAdvisesAdmin, IExplainsDetection, IEx
 		if ($facts->weakSession) {
 			$sentences[] = $l->t('The answer came from a session whose login proved no more than the password, or from a Nextcloud app with its app password, so nothing was ended or blocked, and the question stays open for the user. Check with the user that they answered themselves.');
 		}
+		if ($facts->undoneAt !== null) {
+			$sentences[] = $l->t('At %1$s, %2$s took the answer back as a mistake. What the answer had blocked or required was undone where nothing else asked for it; ended sessions and app passwords stay ended. Check with the user that they did both themselves.', [
+				$this->dates->dateTime($facts->undoneAt),
+				(string)$detection->getUid(),
+			]);
+			return $sentences;
+		}
 		$network = $facts->network ?? '';
 		if ($network !== '') {
 			$sentences[] = $l->t('Logins from the network %s need extra confirmation for a while.', [$network]);
@@ -122,7 +129,19 @@ final class UserDenied implements ICheck, IAdvisesAdmin, IExplainsDetection, IEx
 
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {
-		$detectedAt = UserDeniedFacts::fromArray(DetectionFacts::of($detection)->facts)->detectedAt;
+		$facts = UserDeniedFacts::fromArray(DetectionFacts::of($detection)->facts);
+		$detectedAt = $facts->detectedAt;
+		if ($facts->undoneAt !== null) {
+			return new UserNotice(
+				$l->t('You took "No, it was not me" back'),
+				[
+					$l->t('You answered "No, it was not me" about an event on your account at %1$s, and took the answer back at %2$s.', [$this->dates->dateTime($detectedAt ?? $detection->getCreatedTime()), $this->dates->dateTime($facts->undoneAt)]),
+				],
+				[
+					$l->t('If you did not do this yourself, change your password and check your devices and sessions in your security settings.'),
+				],
+			);
+		}
 		return new UserNotice(
 			$l->t('You said it was not you'),
 			[

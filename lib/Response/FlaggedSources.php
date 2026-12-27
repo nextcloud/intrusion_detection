@@ -155,6 +155,17 @@ class FlaggedSources implements IPurges {
 		return true;
 	}
 
+	/**
+	 * Take back a flag of the network of the address that this detection set
+	 * for this reason, and nothing else asked for since.
+	 *
+	 * @return bool whether it was removed
+	 */
+	public function unflagNetworkOf(SourceKey $source, string $reason, string $detectionId): bool {
+		$this->sourceFlags = [];
+		return $this->mapper->unflagOf('net:' . $source->netKey, $reason, $detectionId);
+	}
+
 	public function unflagSource(SourceKey $source): void {
 		$this->sourceFlags = [];
 		$this->mapper->unflag(self::sourceKey($source));

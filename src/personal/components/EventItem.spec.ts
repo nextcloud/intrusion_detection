@@ -177,7 +177,7 @@ describe('EventItem', () => {
 		expect(denyEvent).toHaveBeenCalledWith(snowflake(1))
 		expect(personal.activity?.questions).toEqual([])
 		expect(fetchActivity).toHaveBeenCalled()
-		expect(personal.receipts).toEqual([{ id: snowflake(1), subject: 'Someone entered your password but failed the second factor 1', lines: ['The address 203.0.113.7 was blocked.'] }])
+		expect(personal.receipts).toEqual([{ id: snowflake(1), subject: 'Someone entered your password but failed the second factor 1', lines: ['The address 203.0.113.7 was blocked.'], undoUntil: null, canUndo: false }])
 		expect(showSuccess).toHaveBeenCalledWith('Thank you. Your answer was recorded.')
 	})
 

@@ -118,6 +118,7 @@ class Notifier implements INotifier {
 			UserAlerts::SUBJECT => $this->prepareUserDetection($notification, $languageCode),
 			AdminNotices::SUBJECT_USER_UNREACHABLE => $this->prepareUserUnreachable($notification, $l, $languageCode),
 			AdminNotices::SUBJECT_PASSWORD_EXTERNAL => $this->preparePasswordExternal($notification, $l),
+			AdminNotices::SUBJECT_ANSWER_UNDONE => $this->prepareAnswerUndone($notification, $l),
 			self::SUBJECT_APPROVAL_REQUESTED, self::SUBJECT_APPROVAL_PENDING, self::SUBJECT_APPROVAL_DECIDED => $this->prepareApproval($notification, $l),
 			TestAlert::SUBJECT => $this->prepareTestAlert($notification, $l),
 			self::SUBJECT_STALE_REMINDER => $this->prepareStaleReminder($notification, $l),
@@ -455,6 +456,20 @@ class Notifier implements INotifier {
 		$notification->setParsedSubject($l->t('%s could only be told inside Nextcloud', [$uid]))
 			->setRichSubject($l->t('{user} could only be told inside Nextcloud'), ['user' => ['type' => 'user', 'id' => $uid, 'name' => $uid]])
 			->setParsedMessage($message . ' ' . $l->t('If it matters, reach out to them another way.'))
+			->setLink($this->links->detection((string)$detection->getId()));
+		return $notification;
+	}
+
+	private function prepareAnswerUndone(INotification $notification, IL10N $l): INotification {
+		$this->requireRecipient($notification, false);
+		$detection = $this->detectionOf($notification);
+		$uid = (string)($notification->getSubjectParameters()['uid'] ?? '');
+		if ($this->userManager->get($uid) === null || $detection->getUid() !== $uid) {
+			throw new AlreadyProcessedException();
+		}
+		$notification->setParsedSubject($l->t('%s took the answer "No, it was not me" back', [$uid]))
+			->setRichSubject($l->t('{user} took the answer "No, it was not me" back'), ['user' => ['type' => 'user', 'id' => $uid, 'name' => $uid]])
+			->setParsedMessage($l->t('They say it was a mistake. What the answer had blocked or required was undone where nothing else asked for it. If you are not sure, ask %s, for example by phone.', [$uid]))
 			->setLink($this->links->detection((string)$detection->getId()));
 		return $notification;
 	}
