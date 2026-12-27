@@ -224,6 +224,7 @@ namespace OCA\IntrusionDetection;
  *     happened: list<string>,
  *     done: list<string>,
  *     observedBecause: ?string,
+ *     advice: ?string,
  * }
  *
  * @psalm-type IntrusionDetectionAttempt = array{

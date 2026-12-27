@@ -156,7 +156,7 @@ An app that blocks people has to be careful about *whom* it blocks.
 - **Other sites can't get your visitors blocked.** When the browser says that another site's page or an email started a request (an image, a link, or a form that submits itself), a trap URL, an injection probe or an unknown share link in it is recorded, but its address is not blocked. This covers only what a page can send without the server's consent, and never a request that names an attack tool as its user agent. See [Browser security](docs/browser-security.md#requests-other-sites-start).
 - **People who mistype are not attackers.** Limits count different accounts, not single typos. When a password spray is caught, addresses that tried the password for only one account are not blocked, and blocking for an attacked account needs at least 4 different passwords from one address, so a device with an old saved password is left alone.
 - **Blocks end on their own.** Every automatic block expires, and you can lift one early from its reference in seconds.
-- **Every decision is explained**, in the admin page, in emails and with `occ intrusion:detections:explain`, so a wrong one is easy to recognise and undo.
+- **Every decision is explained**, in the admin page, in emails and with `occ intrusion:detections:explain`, so a wrong one is easy to recognise and undo. One line says what you can do about it, such as whom to call, or that there is nothing to do.
 
 <img src="screenshots/protection-level.gif" alt="Animation: on the Protection tab, the admin switches the protection level from Recommended to Strict, opens Customise for credential stuffing, and changes the failed-logins limit; the 'How it decides' sentence updates with the new number while the admin types." width="960">
 

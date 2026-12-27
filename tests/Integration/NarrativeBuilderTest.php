@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\IntrusionDetection\Tests\Integration;
 
 use OCA\IntrusionDetection\Check\CheckRegistry;
+use OCA\IntrusionDetection\Check\Checks\NewLogin\NewLogin;
 use OCA\IntrusionDetection\Check\Checks\PasswordSpraying\PasswordSpraying;
 use OCA\IntrusionDetection\Check\Checks\PasswordSpraying\PasswordSprayingRule;
 use OCA\IntrusionDetection\Check\Checks\SharedAddress\SharedAddress;
@@ -74,6 +75,7 @@ class NarrativeBuilderTest extends TestCase {
 
 		$this->assertSame('retired_check', $narrative->title);
 		$this->assertCount(1, $narrative->happened, 'only the address');
+		$this->assertNull($narrative->advice);
 		$this->assertStringContainsString('203.0.113.5', $narrative->happened[0]);
 	}
 
@@ -127,6 +129,19 @@ class NarrativeBuilderTest extends TestCase {
 		}
 		$this->assertNotContains(null, $reasons);
 		$this->assertCount(3, array_unique($reasons), 'learning mode, a logged-in request and Observe each have their own reason');
+	}
+
+	public function testTheAdviceEndsTheTextAndFollowsTheAccountHoldersAnswer(): void {
+		$detection = self::detection(NewLogin::ID, []);
+		$open = $this->builder->build($detection, $this->l);
+		$this->assertNotNull($open->advice);
+		$this->assertStringEndsWith("\nWhat you can do:\n" . $open->advice, $open->toText('Done:', 'What you can do:'));
+		$this->assertSame($open->advice, $open->toArray()['advice']);
+
+		$detection->setUserVerdict(Detection::VERDICT_CONFIRMED);
+		$this->assertStringContainsString('Yes, it was me', (string)$this->builder->build($detection, $this->l)->advice);
+		$detection->setUserVerdict(Detection::VERDICT_DENIED);
+		$this->assertStringContainsString('No, it was not me', (string)$this->builder->build($detection, $this->l)->advice);
 	}
 
 	/**

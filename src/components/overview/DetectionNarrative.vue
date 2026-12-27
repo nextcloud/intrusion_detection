@@ -12,6 +12,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import ReferencePill from '../common/ReferencePill.vue'
 import TimeStamp from '../common/TimeStamp.vue'
+import AdviceLine from './AdviceLine.vue'
 import RiskBreakdown from './RiskBreakdown.vue'
 import { useAnnouncer } from '../../composables/useAnnouncer.ts'
 import { useIncidentReport } from '../../composables/useIncidentReport.ts'
@@ -53,6 +54,7 @@ async function copyText() {
 
 <template>
 	<div :class="$style.narrative">
+		<AdviceLine v-if="detail.narrative.advice" :advice="detail.narrative.advice" />
 		<div :class="$style.narrative__actions">
 			<NcButton
 				v-for="ban in activeBans"

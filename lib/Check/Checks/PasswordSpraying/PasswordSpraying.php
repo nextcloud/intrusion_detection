@@ -27,8 +27,10 @@ use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Detection\CommonFacts;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IAsksWasThisYou;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
@@ -46,7 +48,7 @@ use OCP\IL10N;
  * confirmation, the user is told and must choose a new password. The
  * failure rules only block and flag.
  */
-final class PasswordSpraying implements ICheck, IExplainsDetection, ISimulatable, ISelectsResponses, IExplainsToUser, IAsksWasThisYou {
+final class PasswordSpraying implements ICheck, IAdvisesAdmin, IExplainsDetection, ISimulatable, ISelectsResponses, IExplainsToUser, IAsksWasThisYou {
 	public const ID = 'password_spraying';
 
 	/** The responses of the failure rules */
@@ -196,6 +198,22 @@ final class PasswordSpraying implements ICheck, IExplainsDetection, ISimulatable
 		$sentences[] = $l->t('The password itself is never stored. Nextcloud keeps only a keyed fingerprint of it, to recognise it again.');
 		return $sentences;
 	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		$facts = PasswordSprayingFacts::fromArray(DetectionFacts::of($detection)->facts);
+		if ($facts->rule === PasswordSprayingRule::Login) {
+			return AdminAdvice::did($detection, ResponseType::ForcePasswordChange)
+				? $l->t('Attackers know the password of %s. Ask them, for example by phone, whether this login was theirs. They must choose a new password at the next login.', [AdminAdvice::account($detection, $l)])
+				: $l->t('Attackers know the password of %s. Ask them, for example by phone, whether this login was theirs, and to choose a new password.', [AdminAdvice::account($detection, $l)]);
+		}
+		if ($facts->rule === PasswordSprayingRule::Spray && AdminAdvice::did($detection, ResponseType::Ban)) {
+			return $facts->sources !== null && $facts->banTargets === $facts->sources
+				? AdminAdvice::address($detection, $l)
+				: $l->t('Not every address was blocked. Logins with this password need extra confirmation, so watch for more detections.');
+		}
+		return AdminAdvice::address($detection, $l);
+	}
+
 
 	#[\Override]
 	public function simulate(SourceKey $source, int $now, array $params): DetectionDraft {

@@ -91,6 +91,7 @@ class Simulator {
 				'happened' => $narrative->happened,
 				'done' => $narrative->done,
 				'observedBecause' => $narrative->observedBecause,
+				'advice' => $narrative->advice,
 			],
 			'responses' => array_map(static fn (ResponseType $r, string $text): array => [
 				'type' => $r->value,

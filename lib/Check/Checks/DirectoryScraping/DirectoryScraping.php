@@ -24,7 +24,9 @@ use OCA\IntrusionDetection\Definition\ParamType;
 use OCA\IntrusionDetection\Definition\Requirement;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
 use OCA\IntrusionDetection\Explain\IHeadlinesDetection;
@@ -44,7 +46,7 @@ use OCP\IL10N;
  * would cost a write per request. The requests that count are
  * {@see DirectoryRoutes}.
  */
-final class DirectoryScraping implements ICheck, IExplainsDetection, IExplainsToUser, IHeadlinesDetection {
+final class DirectoryScraping implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser, IHeadlinesDetection {
 	public const ID = 'directory_scraping';
 	/** Read on the counting path without building the definition */
 	public const DEFAULT_MODE = Mode::Protect;
@@ -122,6 +124,11 @@ final class DirectoryScraping implements ICheck, IExplainsDetection, IExplainsTo
 		}
 		return $sentences;
 	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return $l->t('Ask %s whether they or an app of theirs did this. If not, someone else uses the account: log it out everywhere and have them choose a new password.', [AdminAdvice::account($detection, $l)]);
+	}
+
 
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {

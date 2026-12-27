@@ -20,8 +20,10 @@ use OCA\IntrusionDetection\Definition\DigestSection;
 use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCP\IL10N;
 
@@ -31,7 +33,7 @@ use OCP\IL10N;
  * The detector is {@see DecoyCredentialDetector}; the decoys are managed by
  * {@see \OCA\IntrusionDetection\Decoy\DecoyService}.
  */
-final class DecoyCredential implements ICheck, IExplainsDetection {
+final class DecoyCredential implements ICheck, IAdvisesAdmin, IExplainsDetection {
 	public const ID = 'decoy_credential';
 
 	/** A use of the secret blocks at this escalation level at once */
@@ -88,4 +90,12 @@ final class DecoyCredential implements ICheck, IExplainsDetection {
 		}
 		return $sentences;
 	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		$label = DecoyCredentialFacts::fromArray(DetectionFacts::of($detection)->facts)->label;
+		return AdminAdvice::did($detection, ResponseType::Ban)
+			? $l->t('Find out who could read the place where the decoy "%s" was planted: someone has been there. The address was blocked.', [$label])
+			: $l->t('Find out who could read the place where the decoy "%s" was planted: someone has been there. The address was not blocked.', [$label]);
+	}
+
 }

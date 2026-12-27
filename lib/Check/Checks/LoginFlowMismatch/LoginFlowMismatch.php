@@ -24,7 +24,9 @@ use OCA\IntrusionDetection\Definition\Requirement;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IAsksWasThisYou;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
@@ -39,7 +41,7 @@ use OCP\IL10N;
  * attacker's own login request looks like. The detector is
  * {@see LoginFlowMismatchDetector}.
  */
-final class LoginFlowMismatch implements ICheck, IExplainsDetection, IExplainsToUser, IAsksWasThisYou, ISelectsResponses {
+final class LoginFlowMismatch implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser, IAsksWasThisYou, ISelectsResponses {
 	public const ID = 'login_flow_mismatch';
 
 	#[\Override]
@@ -114,6 +116,17 @@ final class LoginFlowMismatch implements ICheck, IExplainsDetection, IExplainsTo
 		}
 		return $sentences;
 	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		$facts = LoginFlowMismatchFacts::fromArray(DetectionFacts::of($detection)->facts);
+		$account = AdminAdvice::account($detection, $l);
+		return match (true) {
+			AdminAdvice::did($detection, ResponseType::RevokeToken) => $l->t('The device was disconnected. Ask %s whether it was theirs. If not, someone tricked them into approving it.', [$account]),
+			$facts->trusted, $facts->rule === LoginFlowMismatchRule::OtherFamily => $l->t('Probably normal. Ask %s about the device if you see more like this.', [$account]),
+			default => $l->t('The device is connected. Ask %s whether it is theirs. If not, they should remove it and choose a new password.', [$account]),
+		};
+	}
+
 
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {

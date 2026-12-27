@@ -22,6 +22,7 @@ use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\TextRenderer;
 use OCP\IL10N;
@@ -34,7 +35,7 @@ use OCP\IL10N;
  * no detection per request. A failed login from an address on a list is
  * recorded as a low-severity detection, merged per address and hour.
  */
-final class BlocklistMatch implements ICheck, IExplainsDetection {
+final class BlocklistMatch implements ICheck, IAdvisesAdmin, IExplainsDetection {
 	public const ID = 'blocklist_match';
 	public const ATTRIBUTE_PREFIX = 'list:';
 
@@ -89,4 +90,9 @@ final class BlocklistMatch implements ICheck, IExplainsDetection {
 		$sentences[] = $l->t('Requests from this address were not refused, because the list is set to Observe, or because the check only observes.');
 		return $sentences;
 	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return $l->t('If you expect nobody from this address, set the list to Protect on the Blocks tab.');
+	}
+
 }

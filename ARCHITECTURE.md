@@ -25,6 +25,8 @@ enforces this on every test run.
   in `CheckRegistry::DETECTORS`), its facts (`<Name>Facts`, with a
   `<Name>Rule` enum where it has rules) and the classes only that check uses, such as the payload matching of
   `InjectionProbe` or the credential tracking of `TokenConcurrentUse`.
+  Every check also says what an administrator can do about its detections
+  (`Explain\IAdvisesAdmin`).
 - **Facts are typed.** A check's facts class is what its detections
   record: the detector and the simulation build it, the check's texts
   read it back with `fromArray()`, and it declares how a repeated hit

@@ -2072,6 +2072,7 @@ export type components = {
             happened: string[];
             done: string[];
             observedBecause: string | null;
+            advice: string | null;
         };
         NewDecoy: {
             decoy: components["schemas"]["Decoy"];

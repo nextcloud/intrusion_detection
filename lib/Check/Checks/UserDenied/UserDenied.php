@@ -22,8 +22,10 @@ use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
 use OCA\IntrusionDetection\Explain\TextRenderer;
@@ -36,7 +38,7 @@ use OCP\IL10N;
  * (concept section 11.8). The answer acts even in learning mode: it is the
  * account holder's own decision. Raised by the "Was this you?" service.
  */
-final class UserDenied implements ICheck, IExplainsDetection, IExplainsToUser, ISelectsResponses {
+final class UserDenied implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser, ISelectsResponses {
 	public const ID = 'user_denied';
 
 	public function __construct(
@@ -109,6 +111,12 @@ final class UserDenied implements ICheck, IExplainsDetection, IExplainsToUser, I
 			$sentences[] = $l->t('Logins from the network %s need extra confirmation for a while.', [$network]);
 		}
 		return $sentences;
+	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return UserDeniedFacts::fromArray(DetectionFacts::of($detection)->facts)->weakSession
+			? $l->t('Nothing was ended or blocked. Ask %s, for example by phone, whether they answered themselves, and help them to secure the account.', [AdminAdvice::account($detection, $l)])
+			: $l->t('According to %s, someone else used their account. Help them to go through "Secure my account".', [AdminAdvice::account($detection, $l)]);
 	}
 
 	#[\Override]

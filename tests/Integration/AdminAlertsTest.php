@@ -110,6 +110,7 @@ class AdminAlertsTest extends IntegrationTestCase {
 		// The notifier shows the live counter of the aggregated alert.
 		$prepared = Server::get(Notifier::class)->prepare($this->sent[0]->setUser($this->realAdmin()), 'en');
 		$this->assertStringContainsString('This happened 5 times within the hour.', $prepared->getParsedMessage());
+		$this->assertStringContainsString('Nothing to do: the address was blocked.', $prepared->getParsedMessage(), 'what to do');
 		$this->assertSame('Credential stuffing from 198.51.100.7', $prepared->getParsedSubject());
 		$this->assertStringContainsString('/settings/admin/intrusion_detection#detection-', $prepared->getLink());
 	}
@@ -156,6 +157,7 @@ class AdminAlertsTest extends IntegrationTestCase {
 		$this->assertSame('Intrusion detection: Credential stuffing from 198.51.100.7', $content->subject);
 		$this->assertStringContainsString('#detection-', (string)$content->buttonUrl);
 		$this->assertNotSame([], $content->listItems);
+		$this->assertStringStartsWith('What you can do: ', $content->closing[0]);
 	}
 
 	public function testEveryTimeInTheEmailIsInTheRecipientsTimeZone(): void {
