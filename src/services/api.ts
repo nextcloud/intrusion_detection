@@ -18,6 +18,7 @@ import type {
 	CustomSignature,
 	DailyStats,
 	DecoyFormat,
+	Detection,
 	DetectionDetail,
 	DetectionFilters,
 	DetectionList,
@@ -37,6 +38,7 @@ import type {
 	Privacy,
 	ProtectionLevel,
 	ReservedNames,
+	ReviewState,
 	SettingsPayload,
 	Signatures,
 	Simulation,
@@ -209,8 +211,17 @@ export function resetCheck(id: string): Promise<Check> {
  * @param since - Only detections since this Unix time
  * @param signal - Cancels the request
  */
-export function fetchDetections(filters: Partial<DetectionFilters>, limit = 25, offset = 0, since = 0, signal?: AbortSignal): Promise<DetectionList> {
+export function fetchDetections(filters: Partial<Omit<DetectionFilters, 'days'>>, limit = 25, offset = 0, since = 0, signal?: AbortSignal): Promise<DetectionList> {
 	return call<DetectionList>('get', 'detections', { params: { ...filters, limit, offset, since }, signal })
+}
+
+/**
+ * @param id - The detection id
+ * @param state - What the administrator decided; "open" takes it back
+ * @param note - An optional note
+ */
+export function reviewDetection(id: string, state: ReviewState, note: string): Promise<Detection> {
+	return call<Detection>('put', 'detections/' + id + '/review', { data: { state, note }, confirm: true })
 }
 
 /**
@@ -221,7 +232,7 @@ export function fetchDetections(filters: Partial<DetectionFilters>, limit = 25, 
  * @param limit - At most this many
  * @param signal - Cancels the request
  */
-export function fetchNewDetections(filters: Partial<DetectionFilters>, after: string, limit: number, signal?: AbortSignal): Promise<DetectionList> {
+export function fetchNewDetections(filters: Partial<Omit<DetectionFilters, 'days'>>, after: string, limit: number, signal?: AbortSignal): Promise<DetectionList> {
 	return call<DetectionList>('get', 'detections', { params: { ...filters, after, limit }, signal })
 }
 

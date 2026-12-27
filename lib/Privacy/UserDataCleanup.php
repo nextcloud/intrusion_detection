@@ -79,6 +79,8 @@ class UserDataCleanup {
 		AttemptMapper::TABLE => 'uid',
 		// A change the account made to another account stays in that account's history, without who made it.
 		SecurityChangeMapper::TABLE => 'actor_uid',
+		// A review of a detection stays, without who made it.
+		DetectionMapper::TABLE => 'reviewed_by',
 	];
 
 	/** Detections are rewritten in batches of this size */

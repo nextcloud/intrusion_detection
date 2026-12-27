@@ -356,5 +356,10 @@ class DetectionMapper extends QBMapper {
 		if ($filter->answered !== null) {
 			$qb->andWhere($filter->answered ? $expr->isNotNull('d.user_verdict') : $expr->isNull('d.user_verdict'));
 		}
+		if ($filter->review !== null) {
+			$qb->andWhere($filter->review === DetectionFilter::REVIEW_OPEN
+				? $expr->isNull('review')
+				: $expr->eq('review', $qb->createNamedParameter($filter->review)));
+		}
 	}
 }

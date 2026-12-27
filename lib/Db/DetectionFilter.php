@@ -10,6 +10,9 @@ declare(strict_types=1);
 namespace OCA\IntrusionDetection\Db;
 
 final class DetectionFilter {
+	/** No administrator reviewed it yet */
+	public const REVIEW_OPEN = 'open';
+
 	/**
 	 * @param list<string> $checkIds
 	 * @param list<string> $severities
@@ -31,6 +34,8 @@ final class DetectionFilter {
 		public readonly ?bool $answered = null,
 		/** Only detections about this account or naming it, e.g. as one of the targets of an attack */
 		public readonly ?string $account = null,
+		/** Only detections with this review (Detection::REVIEW_*), or with none yet (REVIEW_OPEN) */
+		public readonly ?string $review = null,
 	) {
 	}
 }

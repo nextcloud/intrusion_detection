@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { Choice, DetectionOutcome, ParamType, ParamValue } from '../types.ts'
+import type { Choice, DetectionOutcome, ParamType, ParamValue, ReviewState } from '../types.ts'
 
 import { getCanonicalLocale } from '@nextcloud/l10n'
 import { n, t } from './l10n.ts'
@@ -55,6 +55,22 @@ export function outcomeLabel(outcome: DetectionOutcome): string {
 			return t(APP_ID, 'Recorded')
 		default:
 			return t(APP_ID, 'Observed')
+	}
+}
+
+/**
+ * What an administrator decided about a detection: "Open", "Reviewed" or "False alarm".
+ *
+ * @param state - The decision
+ */
+export function reviewLabel(state: ReviewState): string {
+	switch (state) {
+		case 'reviewed':
+			return t(APP_ID, 'Reviewed')
+		case 'false_alarm':
+			return t(APP_ID, 'False alarm')
+		default:
+			return t(APP_ID, 'Open')
 	}
 }
 

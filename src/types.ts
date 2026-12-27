@@ -91,12 +91,18 @@ export type ParamValue = number | boolean | string | string[]
 
 export type DetectionOutcome = Schemas['Detection']['outcome']
 
+/** What an administrator decided about a detection; "open" is no decision */
+export type ReviewState = 'open' | 'reviewed' | 'false_alarm'
+
 export interface DetectionFilters {
 	check: string
 	severity: string
 	user: string
 	address: string
 	mode: '' | 'enforced' | 'observed'
+	review: '' | 'open' | 'reviewed' | 'false_alarm'
+	/** Only detections of this many days, '' for all */
+	days: '' | '1' | '7' | '30'
 }
 
 export interface InitialState {

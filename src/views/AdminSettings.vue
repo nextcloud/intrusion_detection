@@ -11,7 +11,7 @@ import MasterSwitch from '../components/MasterSwitch.vue'
 import StatusStrip from '../components/StatusStrip.vue'
 import { useAnnouncer } from '../composables/useAnnouncer.ts'
 import { tabs } from '../extensions.ts'
-import { approvableGrants, decidableLogins, openDetectionId, showDetectionsOf, state, useWaitingRequests } from '../store.ts'
+import { approvableGrants, decidableLogins, filterDetections, openDetectionId, state, useWaitingRequests } from '../store.ts'
 import { resolveLink } from '../utils/deepLinks.ts'
 import { APP_ID } from '../utils/format.ts'
 import { t } from '../utils/l10n.ts'
@@ -62,7 +62,7 @@ function follow(link: string): boolean {
 	activeTab.value = target.tab
 	openCheckId.value = target.tab === 'protection' ? target.check : null
 	if (target.tab === 'overview' && target.check !== null) {
-		showDetectionsOf(target.check)
+		filterDetections({ check: target.check })
 	}
 	if (target.detection !== null) {
 		openDetectionId.value = target.detection

@@ -4,9 +4,9 @@
 -->
 
 <script setup lang="ts">
-import type { Ban } from '../../types.ts'
+import type { Ban, ReviewState } from '../../types.ts'
 
-import { mdiClose, mdiShieldCheckOutline } from '@mdi/js'
+import { mdiClose, mdiDownload, mdiShieldCheckOutline } from '@mdi/js'
 import debounce from 'debounce'
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -20,9 +20,10 @@ import SkeletonBlock from '../common/SkeletonBlock.vue'
 import DetectionGroup from './DetectionGroup.vue'
 import DetectionRow from './DetectionRow.vue'
 import { useAction } from '../../composables/useAction.ts'
-import { detectionFilters, openDetectionId, state } from '../../store.ts'
-import { showNewDetections, useDetectionList, useNewDetections } from '../../stores/overview.ts'
-import { APP_ID } from '../../utils/format.ts'
+import { detectionFilters, filterDetections, openDetectionId, severityLabel, state } from '../../store.ts'
+import { allDetections, showNewDetections, useDetectionList, useNewDetections } from '../../stores/overview.ts'
+import { csvTime, downloadCsv } from '../../utils/csv.ts'
+import { APP_ID, outcomeLabel, reviewLabel } from '../../utils/format.ts'
 import { groupDetections } from '../../utils/groups.ts'
 import { n, t } from '../../utils/l10n.ts'
 
@@ -35,6 +36,10 @@ const list = useDetectionList({ failure: () => t(APP_ID, 'The detections could n
 const detections = computed(() => list.data.value?.detections ?? [])
 const hasMore = computed(() => list.data.value?.hasMore ?? false)
 const more = useAction()
+const download = useAction()
+
+/** The CSV holds at most this many detections */
+const CSV_MAX = 5000
 const arrived = useNewDetections(() => list.data.value?.latest)
 const arrivedCount = computed(() => arrived.data.value?.detections.length ?? 0)
 const heading = useTemplateRef<HTMLElement>('heading')
@@ -49,6 +54,15 @@ const severityOptions = [
 	{ value: 'medium,high,critical', label: () => t(APP_ID, 'Medium and above') },
 	{ value: 'high,critical', label: () => t(APP_ID, 'High and above') },
 	{ value: 'critical', label: () => t(APP_ID, 'Critical only') },
+]
+
+const reviewStates: ReviewState[] = ['open', 'reviewed', 'false_alarm']
+
+const periodOptions = [
+	{ value: '', label: () => t(APP_ID, 'Any time') },
+	{ value: '1', label: () => t(APP_ID, 'Last 24 hours') },
+	{ value: '7', label: () => t(APP_ID, 'Last 7 days') },
+	{ value: '30', label: () => t(APP_ID, 'Last 30 days') },
 ]
 
 /** Configurable checks plus any other check seen in the list, e.g. "Shared address not blocked" */
@@ -101,10 +115,38 @@ watch(() => ({ ...detectionFilters }), () => {
 })
 
 /**
- * Remove every filter.
+ * Download the detections that match the filters.
  */
-function clearFilters() {
-	Object.assign(detectionFilters, { check: '', severity: '', user: '', address: '', mode: '' })
+function downloadList() {
+	download.run('download', async () => {
+		const { detections: rows, cut } = await allDetections(CSV_MAX)
+		downloadCsv('detections', [
+			[t(APP_ID, 'First seen'), t(APP_ID, 'Last seen'), t(APP_ID, 'Severity'), t(APP_ID, 'Check'), t(APP_ID, 'What happened'), t(APP_ID, 'Outcome'), t(APP_ID, 'Address'), t(APP_ID, 'Account'), t(APP_ID, 'Failures'), t(APP_ID, 'Accounts tried'), t(APP_ID, 'Status'), t(APP_ID, 'Note'), t(APP_ID, 'Reviewed by'), t(APP_ID, 'Reviewed at')],
+			...rows.map((row) => [
+				csvTime(row.createdAt),
+				csvTime(row.lastSeenAt),
+				severityLabel(row.severity),
+				row.checkName,
+				row.summary,
+				outcomeLabel(row.outcome),
+				row.ip ?? '',
+				row.uid ?? '',
+				String(row.counts.failures ?? ''),
+				String(row.counts.accounts ?? ''),
+				reviewLabel((row.review?.state ?? 'open') as ReviewState),
+				row.review?.note ?? '',
+				row.review?.by ?? '',
+				csvTime(row.review?.at ?? null),
+			]),
+		])
+		return cut
+	}, {
+		done: (cut) => cut
+			? n(APP_ID, 'The file has the latest %n detection. Use the filters to get the others.', 'The file has the latest %n detections. Use the filters to get the others.', CSV_MAX)
+			: t(APP_ID, 'The detections were downloaded.'),
+		toast: true,
+		fallback: t(APP_ID, 'The detections could not be downloaded. Please try again.'),
+	})
 }
 
 /** A detection opened from a link or the lookup that is not on the first page */
@@ -121,9 +163,24 @@ const pinned = computed(() => openDetectionId.value !== null && !detections.valu
 				:class="$style.detections__heading">
 				{{ t(APP_ID, 'Recent activity') }}
 			</h3>
-			<span v-if="!loading" :class="$style.detections__count" aria-live="polite">
-				{{ detections.length === 0 ? '' : n(APP_ID, 'Showing %n detection', 'Showing %n detections', detections.length) }}
-			</span>
+			<div :class="$style.detections__tools">
+				<span v-if="!loading" :class="$style.detections__count" aria-live="polite">
+					{{ detections.length === 0 ? '' : n(APP_ID, 'Showing %n detection', 'Showing %n detections', detections.length) }}
+				</span>
+				<NcButton
+					v-if="detections.length > 0"
+					variant="tertiary"
+					size="small"
+					:disabled="download.busy.value !== null"
+					data-test="detections-download"
+					@click="downloadList">
+					<template #icon>
+						<NcLoadingIcon v-if="download.busy.value !== null" :size="18" />
+						<NcIconSvgWrapper v-else :path="mdiDownload" :size="18" />
+					</template>
+					{{ t(APP_ID, 'Download as CSV') }}
+				</NcButton>
+			</div>
 		</header>
 
 		<div
@@ -146,6 +203,18 @@ const pinned = computed(() => openDetectionId.value !== null && !detections.valu
 				:class="$style.filter"
 				:label="t(APP_ID, 'Outcome')"
 				:options="[{ value: '', label: t(APP_ID, 'All outcomes') }, { value: 'enforced', label: t(APP_ID, 'Acted on, notified or recorded') }, { value: 'observed', label: t(APP_ID, 'Observed') }]" />
+			<SelectField
+				v-model="detectionFilters.review"
+				:class="$style.filter"
+				:label="t(APP_ID, 'Status')"
+				:options="[{ value: '', label: t(APP_ID, 'Any status') }, ...reviewStates.map((value) => ({ value, label: reviewLabel(value) }))]"
+				data-test="filter-review" />
+			<SelectField
+				v-model="detectionFilters.days"
+				:class="$style.filter"
+				:label="t(APP_ID, 'Period')"
+				:options="periodOptions.map((option) => ({ value: option.value, label: option.label() }))"
+				data-test="filter-period" />
 			<div :class="[$style.filter, $style.filter_text]">
 				<label :for="`${id}-address`">{{ t(APP_ID, 'Address') }}</label>
 				<NcTextField
@@ -170,7 +239,7 @@ const pinned = computed(() => openDetectionId.value !== null && !detections.valu
 				v-if="filtered"
 				variant="tertiary"
 				:class="$style.filters__clear"
-				@click="clearFilters">
+				@click="filterDetections()">
 				<template #icon>
 					<NcIconSvgWrapper :path="mdiClose" />
 				</template>
@@ -270,6 +339,13 @@ const pinned = computed(() => openDetectionId.value !== null && !detections.valu
 
 .detections__arrived:empty {
 	margin-block-end: calc(-1 * var(--ids-space-4));
+}
+
+.detections__tools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--ids-space-2);
 }
 
 .detections__count {

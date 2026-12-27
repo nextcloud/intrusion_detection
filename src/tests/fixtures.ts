@@ -84,6 +84,7 @@ export function makeDetail(overrides: Partial<DetectionDetail> = {}): DetectionD
 			createdAt: 1_790_000_000,
 			lastSeenAt: 1_790_000_400,
 			userVerdict: null,
+			review: null,
 			summary: 'Credential stuffing from 203.0.113.7. The address was blocked.',
 			outcome: 'acted',
 		},

@@ -209,6 +209,7 @@ namespace OCA\IntrusionDetection;
  *     shareId: ?int,
  *     hits: int,
  *     counts: array{failures: ?int, accounts: ?int, addresses: ?int},
+ *     review: ?array{state: string, note: ?string, by: ?string, at: ?int},
  *     createdAt: int,
  *     lastSeenAt: int,
  *     userVerdict: ?string,

@@ -12,6 +12,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import ReferencePill from '../common/ReferencePill.vue'
 import TimeStamp from '../common/TimeStamp.vue'
+import DetectionReview from './DetectionReview.vue'
 import RiskBreakdown from './RiskBreakdown.vue'
 import { useCopy } from '../../composables/useCopy.ts'
 import { useIncidentReport } from '../../composables/useIncidentReport.ts'
@@ -84,6 +85,8 @@ const { createReport } = useIncidentReport()
 			v-for="section in sections"
 			:key="section.id"
 			:detail="detail" />
+
+		<DetectionReview :detection="detail.detection" />
 
 		<div :class="$style.narrative__actions">
 			<NcButton

@@ -584,6 +584,28 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/ocs/v2.php/apps/intrusion_detection/api/v1/detections/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a detection as reviewed or as a false alarm, or open it again
+         * @description This is a record for the administrators. It lifts no block and does not change how the checks work.
+         *     This endpoint requires admin access
+         *     This endpoint requires password confirmation
+         */
+        put: operations["detection_api-review"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ocs/v2.php/apps/intrusion_detection/api/v1/stats/daily": {
         parameters: {
             query?: never;
@@ -1747,6 +1769,13 @@ export type components = {
                 /** Format: int64 */
                 addresses: number | null;
             };
+            review: {
+                state: string;
+                note: string | null;
+                by: string | null;
+                /** Format: int64 */
+                at: number | null;
+            } | null;
             /** Format: int64 */
             createdAt: number;
             /** Format: int64 */
@@ -4935,6 +4964,8 @@ export interface operations {
                 offset?: number;
                 /** @description Only detections newer than the one with this id, e.g. `latest` of an earlier answer */
                 after?: string;
+                /** @description Only detections no administrator reviewed yet, or reviewed ones, or false alarms */
+                review?: string;
             };
             header: {
                 /** @description Required to be true for the API request to pass */
@@ -5028,6 +5059,105 @@ export interface operations {
                         ocs: {
                             meta: components["schemas"]["OCSMeta"];
                             data: components["schemas"]["DetectionDetail"];
+                        };
+                    };
+                };
+            };
+            /** @description Current user is not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Logged in account must be an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description The detection does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "detection_api-review": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required to be true for the API request to pass */
+                "OCS-APIRequest": boolean;
+            };
+            path: {
+                /** @description The detection id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description "reviewed", "false_alarm", or "open" to take an earlier decision back */
+                    state: string;
+                    /**
+                     * @description An optional note, at most 255 characters
+                     * @default
+                     */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Decision recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["Detection"];
+                        };
+                    };
+                };
+            };
+            /** @description The state is not valid, or the note is too long */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["Error"];
                         };
                     };
                 };

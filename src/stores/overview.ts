@@ -6,11 +6,11 @@
 import type { MaybeRefOrGetter } from 'vue'
 import type { ResourceOptions } from '../composables/useResource.ts'
 import type { AccountGuide } from '../secureAccountTypes.ts'
-import type { DetectionList, LearningRecap } from '../types.ts'
+import type { Detection, DetectionList, LearningRecap, ReviewState } from '../types.ts'
 
 import { toValue } from 'vue'
 import { invalidate, update, usePagedResource, useResource } from '../composables/useResource.ts'
-import { closeLearningRecap, fetchDailyStats, fetchDetection, fetchDetections, fetchLearningRecap, fetchNewDetections, lookup } from '../services/api.ts'
+import { closeLearningRecap, fetchDailyStats, fetchDetection, fetchDetections, fetchLearningRecap, fetchNewDetections, lookup, reviewDetection } from '../services/api.ts'
 import { confirmPasswordReset, endAccountSessions, fetchAccountGuide, reenableAccount } from '../services/secureAccount.ts'
 import { detectionFilters } from '../store.ts'
 
@@ -23,6 +23,24 @@ const RECENT_DAYS = 7
 /** At most this many recent detections are listed; the most the API returns */
 const RECENT_LIMIT = 100
 
+/** The most the API returns at once, for the download */
+const DOWNLOAD_PAGE = 100
+
+/**
+ * The filters as the API takes them, without the period.
+ */
+function apiFilters() {
+	const { days, ...filters } = detectionFilters
+	return { filters, since: days === '' ? 0 : Math.floor(Date.now() / 1000) - Number(days) * 86400 }
+}
+
+/**
+ * The key of the list for the filters.
+ */
+function listKey(): string {
+	return 'detections:' + JSON.stringify(detectionFilters)
+}
+
 /**
  * The detections for the overview's filters, with "Show more".
  *
@@ -30,8 +48,11 @@ const RECENT_LIMIT = 100
  */
 export function useDetectionList(options: ResourceOptions = {}) {
 	return usePagedResource<DetectionList>(
-		() => 'detections:' + JSON.stringify(detectionFilters),
-		(list, signal) => fetchDetections({ ...detectionFilters }, DETECTION_PAGE, list?.detections.length ?? 0, 0, signal),
+		listKey,
+		(list, signal) => {
+			const { filters, since } = apiFilters()
+			return fetchDetections(filters, DETECTION_PAGE, list?.detections.length ?? 0, since, signal)
+		},
 		(list, next) => {
 			// Detections that arrived since then move the pages on, so the next page may start with some that are listed.
 			const listed = new Set(list.detections.map((detection) => detection.id))
@@ -51,7 +72,39 @@ export function useNewDetections(latest: MaybeRefOrGetter<string | undefined>) {
 	return useResource(() => {
 		const after = toValue(latest)
 		return after === undefined ? null : `new-detections:${after}:` + JSON.stringify(detectionFilters)
-	}, (signal) => fetchNewDetections({ ...detectionFilters }, toValue(latest)!, DETECTION_PAGE, signal), { poll: NEW_POLL })
+	}, (signal) => fetchNewDetections(apiFilters().filters, toValue(latest)!, DETECTION_PAGE, signal), { poll: NEW_POLL })
+}
+
+/**
+ * Every detection that matches the filters, page by page, for the download.
+ *
+ * @param max - At most this many
+ */
+export async function allDetections(max: number): Promise<{ detections: Detection[], cut: boolean }> {
+	const { filters, since } = apiFilters()
+	const found = new Map<string, Detection>()
+	for (let offset = 0; offset < max; offset += DOWNLOAD_PAGE) {
+		const page = await fetchDetections(filters, DOWNLOAD_PAGE, offset, since)
+		page.detections.forEach((detection) => found.set(detection.id, detection))
+		if (!page.hasMore) {
+			return { detections: [...found.values()], cut: false }
+		}
+	}
+	return { detections: [...found.values()], cut: true }
+}
+
+/**
+ * Record what the administrator decided about a detection. Its row stays
+ * where it is, also when it no longer matches the filters.
+ *
+ * @param id - The detection
+ * @param state - The decision, or "open" to take it back
+ * @param note - An optional note
+ */
+export async function decideDetection(id: string, state: ReviewState, note = ''): Promise<void> {
+	const changed = await reviewDetection(id, state, note)
+	update<DetectionList>(listKey(), (list) => ({ ...list, detections: list.detections.map((detection) => detection.id === id ? changed : detection) }))
+	await invalidate('detection:' + id, 'detections:recent', 'lookup')
 }
 
 /**

@@ -80,6 +80,12 @@ class DetectionPresenter {
 			'createdAt' => $detection->getCreatedTime(),
 			'lastSeenAt' => $detection->getLastSeenAt(),
 			'userVerdict' => $detection->getUserVerdict(),
+			'review' => $detection->getReview() === null ? null : [
+				'state' => $detection->getReview(),
+				'note' => $detection->getReviewNote(),
+				'by' => $detection->getReviewedBy(),
+				'at' => $detection->getReviewedAt(),
+			],
 			'summary' => $this->summaries->summary($detection, $l),
 			'outcome' => self::outcome($detection),
 		];

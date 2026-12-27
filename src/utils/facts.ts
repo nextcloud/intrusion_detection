@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { Detection } from '../types.ts'
+import type { Detection, ReviewState } from '../types.ts'
 
-import { APP_ID, formatNumber } from './format.ts'
+import { APP_ID, formatNumber, reviewLabel } from './format.ts'
 import { n, t } from './l10n.ts'
 
 /**
@@ -33,7 +33,7 @@ export function detectionSubject(detection: Detection, title: string): string[] 
  * @param detection - A detection
  */
 export function detectionFacts(detection: Detection): string[] {
-	const { checkName, counts, hits, summary } = detection
+	const { checkName, counts, hits, review, summary } = detection
 	const { failures, accounts, addresses } = counts
 	const facts = detectionSubject(detection, summary)
 	if (summary !== '' && !summary.includes(checkName)) {
@@ -50,6 +50,9 @@ export function detectionFacts(detection: Detection): string[] {
 	}
 	if (hits > 1) {
 		facts.push(n(APP_ID, 'seen {count} time', 'seen {count} times', hits, { count: formatNumber(hits) }))
+	}
+	if (review !== null) {
+		facts.push(reviewLabel(review.state as ReviewState))
 	}
 	return facts
 }
