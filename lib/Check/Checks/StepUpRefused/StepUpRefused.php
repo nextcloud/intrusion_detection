@@ -99,7 +99,6 @@ final class StepUpRefused implements ICheck, IAdvisesAdmin, IExplainsDetection, 
 		return $l->t('Ask %s whether this was them, for example by phone. If so, add an email address or a second factor to the account; if not, they need a new password.', [AdminAdvice::account($detection, $l)]);
 	}
 
-
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {
 		$facts = StepUpRefusedFacts::fromArray(DetectionFacts::of($detection)->facts);

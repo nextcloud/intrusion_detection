@@ -127,7 +127,6 @@ final class LoginFlowMismatch implements ICheck, IAdvisesAdmin, IExplainsDetecti
 		};
 	}
 
-
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {
 		$facts = LoginFlowMismatchFacts::fromArray(DetectionFacts::of($detection)->facts);

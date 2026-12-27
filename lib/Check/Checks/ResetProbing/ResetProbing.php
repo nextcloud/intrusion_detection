@@ -140,7 +140,6 @@ final class ResetProbing implements ICheck, IAdvisesAdmin, IExplainsDetection, I
 			: $l->t('Tell %s to ignore the reset emails they did not ask for.', [AdminAdvice::account($detection, $l)]);
 	}
 
-
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {
 		$stored = DetectionFacts::of($detection);

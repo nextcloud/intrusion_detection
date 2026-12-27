@@ -119,7 +119,6 @@ final class ReservedName implements ICheck, IAdvisesAdmin, IExplainsDetection, I
 		return AdminAdvice::address($detection, $l);
 	}
 
-
 	#[\Override]
 	public function simulate(SourceKey $source, int $now, array $params): DetectionDraft {
 		$names = is_array($params['names'] ?? null) ? $params['names'] : [];

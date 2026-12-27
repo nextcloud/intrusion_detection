@@ -129,7 +129,6 @@ final class DirectoryScraping implements ICheck, IAdvisesAdmin, IExplainsDetecti
 		return $l->t('Ask %s whether they or an app of theirs did this. If not, someone else uses the account: log it out everywhere and have them choose a new password.', [AdminAdvice::account($detection, $l)]);
 	}
 
-
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {
 		return new UserNotice(

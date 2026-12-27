@@ -198,7 +198,6 @@ final class ShareBruteforce implements ICheck, IAdvisesAdmin, IExplainsDetection
 		};
 	}
 
-
 	/**
 	 * The notice for the people who manage a share whose password is being
 	 * guessed. The share's name is read from the share now; it is not stored.

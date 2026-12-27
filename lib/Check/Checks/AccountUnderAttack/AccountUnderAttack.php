@@ -123,7 +123,6 @@ final class AccountUnderAttack implements ICheck, IAdvisesAdmin, IExplainsDetect
 			: $l->t('Make sure that %s has a strong password, better also a second factor: the account has no extra protection.', [AdminAdvice::account($detection, $l)]);
 	}
 
-
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {
 		$until = null;

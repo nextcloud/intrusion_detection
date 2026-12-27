@@ -118,7 +118,6 @@ final class StepUpFailed implements ICheck, IAdvisesAdmin, IExplainsDetection, I
 		return AdminAdvice::passwordKnown($detection, $l);
 	}
 
-
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {
 		$facts = StepUpFailedFacts::fromArray(DetectionFacts::of($detection)->facts);

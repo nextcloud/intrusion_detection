@@ -101,7 +101,6 @@ final class StepUpRefusedClient implements ICheck, IAdvisesAdmin, IExplainsDetec
 		return $l->t('Ask %s whether one of their apps still uses the account password. It needs an app password; if it is not their app, they need a new password.', [AdminAdvice::account($detection, $l)]);
 	}
 
-
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {
 		$facts = StepUpRefusedClientFacts::fromArray(DetectionFacts::of($detection)->facts);

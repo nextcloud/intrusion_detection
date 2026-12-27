@@ -126,7 +126,6 @@ final class SecondFactorFailed implements ICheck, IAdvisesAdmin, IExplainsDetect
 			: $l->t('Ask %s, for example by phone, whether they mistyped their code. If not, someone knows their password and they need a new one.', [AdminAdvice::account($detection, $l)]);
 	}
 
-
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {
 		$facts = SecondFactorFailedFacts::fromArray(DetectionFacts::of($detection)->facts);

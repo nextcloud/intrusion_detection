@@ -95,7 +95,6 @@ final class RiskyNetwork implements ICheck, IAdvisesAdmin, IExplainsDetection, I
 		return $l->t('Ask %s whether they use a VPN or a server there. If so, add its network to the trusted networks; if not, someone knows their password and they need a new one.', [AdminAdvice::account($detection, $l)]);
 	}
 
-
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {
 		$facts = RiskyNetworkFacts::fromArray(DetectionFacts::of($detection)->facts);
