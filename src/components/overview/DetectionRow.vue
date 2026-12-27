@@ -10,12 +10,14 @@ import { mdiChevronDown } from '@mdi/js'
 import { computed, ref, useId, watch } from 'vue'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import IconTile from '../common/IconTile.vue'
 import OutcomeBadge from '../common/OutcomeBadge.vue'
 import SeverityPill from '../common/SeverityPill.vue'
 import SkeletonBlock from '../common/SkeletonBlock.vue'
 import TimeStamp from '../common/TimeStamp.vue'
 import DetectionNarrative from './DetectionNarrative.vue'
 import { useDetection } from '../../stores/overview.ts'
+import { checkIcon, severityTone } from '../../utils/checkIcons.ts'
 import { detectionFacts } from '../../utils/facts.ts'
 import { APP_ID } from '../../utils/format.ts'
 import { t } from '../../utils/l10n.ts'
@@ -59,7 +61,7 @@ const facts = computed(() => shown.value === null ? [] : detectionFacts(shown.va
 			:aria-expanded="expanded ? 'true' : 'false'"
 			:aria-controls="`${id}-detail`"
 			@click="expanded = !expanded">
-			<SeverityPill :severity="shown.severity" />
+			<IconTile :path="checkIcon(shown.checkId)" :tone="severityTone(shown.severity)" />
 			<span :class="$style.row__main">
 				<span :class="$style.row__title" data-test="detection-summary">{{ shown.summary || shown.checkName }}</span>
 				<span v-if="facts.length > 0" :class="$style.row__facts" data-test="detection-facts">
@@ -68,6 +70,7 @@ const facts = computed(() => shown.value === null ? [] : detectionFacts(shown.va
 			</span>
 			<!-- What was done is in the sentence; that nothing was done is worth a mark -->
 			<OutcomeBadge v-if="shown.outcome === 'observed'" :class="$style.row__outcome" :outcome="shown.outcome" />
+			<SeverityPill v-if="severityTone(shown.severity) !== 'neutral'" :class="$style.row__severity" :severity="shown.severity" />
 			<TimeStamp :class="$style.row__time" :timestamp="shown.lastSeenAt" short />
 			<NcIconSvgWrapper
 				inline
@@ -100,12 +103,12 @@ const facts = computed(() => shown.value === null ? [] : detectionFacts(shown.va
 
 .row .row__summary {
 	display: grid;
-	grid-template-columns: 5.5em minmax(0, 1fr) auto 7em 20px;
-	grid-template-areas: "severity main outcome time chevron";
+	grid-template-columns: 36px minmax(0, 1fr) auto auto 7em 20px;
+	grid-template-areas: "icon main outcome severity time chevron";
 	align-items: center;
 	gap: var(--ids-space-3);
 	width: 100%;
-	min-height: 56px;
+	min-height: 60px;
 	margin: 0;
 	padding: var(--ids-space-2) var(--ids-space-3);
 	border: none;
@@ -127,8 +130,12 @@ const facts = computed(() => shown.value === null ? [] : detectionFacts(shown.va
 }
 
 .row__summary > :first-child {
+	grid-area: icon;
+}
+
+.row__severity {
 	grid-area: severity;
-	justify-self: start;
+	justify-self: end;
 }
 
 .row__main {
@@ -176,6 +183,8 @@ const facts = computed(() => shown.value === null ? [] : detectionFacts(shown.va
 
 .row__detail {
 	padding: var(--ids-space-2) var(--ids-space-4) var(--ids-space-5);
+	/* In line with the title, after the icon */
+	padding-inline-start: calc(36px + var(--ids-space-3) * 2);
 	animation: row-reveal 180ms ease;
 }
 
@@ -194,11 +203,13 @@ const facts = computed(() => shown.value === null ? [] : detectionFacts(shown.va
 
 @media (max-width: 600px) {
 	.row .row__summary {
-		grid-template-columns: auto minmax(0, 1fr) auto auto;
+		grid-template-columns: 36px minmax(0, 1fr) auto auto 20px;
 		grid-template-areas:
-			"severity time outcome chevron"
-			"main main main main";
-		gap: var(--ids-space-1) var(--ids-space-2);
+			"icon time outcome severity chevron"
+			"icon main main main main";
+		align-items: start;
+		gap: var(--ids-space-half) var(--ids-space-3);
+		padding-inline: 0;
 	}
 
 	.row .row__time {

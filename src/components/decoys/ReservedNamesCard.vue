@@ -66,7 +66,11 @@ const summary = computed(() => shownMode(props.check) === 'off' ? modeLabel('off
 </script>
 
 <template>
-	<SectionCard :heading="t(APP_ID, 'Reserved names')" :icon="mdiAccountCancelOutline" :summary="summary">
+	<SectionCard
+		:heading="t(APP_ID, 'Reserved names')"
+		:hint="t(APP_ID, 'Login names no account here uses')"
+		:icon="mdiAccountCancelOutline"
+		:summary="summary">
 		<template #description>
 			{{ t(APP_ID, 'Account names like "admin" or "root" that no account here uses. Attack tools try them first, so the first login with one blocks the address.') }}
 		</template>

@@ -19,3 +19,16 @@ export function statusIcon(state: Status['state']): string {
 		off: mdiShieldOffOutline,
 	}[state]
 }
+
+/**
+ * The colour of the protection state.
+ *
+ * @param state - The state
+ */
+export function statusTone(state: Status['state']): 'success' | 'info' | 'warning' {
+	return {
+		protecting: 'success' as const,
+		learning: 'info' as const,
+		off: 'warning' as const,
+	}[state]
+}

@@ -89,6 +89,7 @@ function sendTest() {
 	<SectionCard
 		level="h4"
 		:heading="t(APP_ID, 'Digest email')"
+		:hint="t(APP_ID, 'A regular summary for the administrators')"
 		:icon="mdiCalendarClockOutline"
 		:summary="settings[0] ? formatValue(settings[0].value, settings[0].type, settings[0].choices) : undefined"
 		data-test="digest-section">

@@ -24,7 +24,7 @@ import { detectionFilters, filterDetections, openDetectionId, severityLabel, sta
 import { allDetections, showNewDetections, useDetectionList, useNewDetections } from '../../stores/overview.ts'
 import { csvTime, downloadCsv } from '../../utils/csv.ts'
 import { APP_ID, outcomeLabel, reviewLabel } from '../../utils/format.ts'
-import { groupDetections } from '../../utils/groups.ts'
+import { detectionDays, groupDetections } from '../../utils/groups.ts'
 import { n, t } from '../../utils/l10n.ts'
 
 const emit = defineEmits<{
@@ -84,8 +84,8 @@ const checkOptions = computed(() => {
 	return [...options.entries()].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label))
 })
 
-/** Runs of detections that read the same are folded into one row */
-const entries = computed(() => groupDetections(detections.value))
+/** By day; runs of detections that read the same are folded into one row */
+const days = computed(() => detectionDays(groupDetections(detections.value)))
 
 const filterCount = computed(() => Object.values(detectionFilters).filter((value) => value !== '').length)
 const filtered = computed(() => filterCount.value > 0)
@@ -307,20 +307,27 @@ const pinned = computed(() => openDetectionId.value !== null && !detections.valu
 			:description="filtered ? t(APP_ID, 'Try fewer filters.') : t(APP_ID, 'When a check finds something, it is listed here with an explanation. Nextcloud is watching.')"
 			:icon="mdiShieldCheckOutline" />
 
-		<ul v-else :class="$style.detections__list">
-			<template v-for="entry in entries" :key="entry.key">
-				<DetectionRow
-					v-if="entry.type === 'single'"
-					:detection="entry.detection"
-					:open="openDetectionId === entry.detection.id"
-					@lift="emit('lift', $event)" />
-				<DetectionGroup
-					v-else
-					:detections="entry.detections"
-					:openId="openDetectionId"
-					@lift="emit('lift', $event)" />
-			</template>
-		</ul>
+		<div v-else :class="$style.detections__days">
+			<section v-for="(day, index) in days" :key="`${day.key}-${index}`" :aria-labelledby="`${id}-day-${index}`">
+				<h4 :id="`${id}-day-${index}`" :class="$style.detections__day">
+					{{ day.name }}
+				</h4>
+				<ul :class="$style.detections__list">
+					<template v-for="entry in day.entries" :key="entry.key">
+						<DetectionRow
+							v-if="entry.type === 'single'"
+							:detection="entry.detection"
+							:open="openDetectionId === entry.detection.id"
+							@lift="emit('lift', $event)" />
+						<DetectionGroup
+							v-else
+							:detections="entry.detections"
+							:openId="openDetectionId"
+							@lift="emit('lift', $event)" />
+					</template>
+				</ul>
+			</section>
+		</div>
 
 		<div v-if="!loading && hasMore" :class="$style.detections__more">
 			<NcButton variant="secondary" :disabled="loadingMore" @click="loadMore">
@@ -410,6 +417,21 @@ const pinned = computed(() => openDetectionId.value !== null && !detections.valu
 .filters .filters__clear {
 	align-self: end;
 	justify-self: start;
+}
+
+.detections__days {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ids-space-4);
+}
+
+.detections__day {
+	composes: muted from '../../styles/shared.module.css';
+	margin: 0 0 var(--ids-space-1);
+	padding-bottom: var(--ids-space-1);
+	border-bottom: 1px solid var(--color-border);
+	font-size: 0.92em;
+	font-weight: 600;
 }
 
 .detections__list {

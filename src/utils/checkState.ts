@@ -11,7 +11,7 @@ import type { CheckRef, Mode } from '../types.ts'
  *
  * @param check - A check
  */
-export function shownMode(check: CheckRef): Mode {
+export function shownMode(check: Pick<CheckRef, 'mode'>): Mode {
 	const { effective, configured, reason } = check.mode
 	return effective === 'protect' || (reason === 'learning' && configured === 'protect') ? 'protect' : effective
 }

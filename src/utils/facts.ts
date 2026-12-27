@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { Detection, ReviewState } from '../types.ts'
+import type { Detection, ReviewState, Severity } from '../types.ts'
 
+import { severityLabel } from '../store.ts'
+import { severityTone } from './checkIcons.ts'
 import { APP_ID, formatNumber, reviewLabel } from './format.ts'
 import { n, t } from './l10n.ts'
 
@@ -27,6 +29,16 @@ export function detectionSubject(detection: Detection, title: string): string[] 
 }
 
 /**
+ * Low and medium severity are a plain word in the second line; the higher
+ * ones have a mark of their own.
+ *
+ * @param severity - The severity
+ */
+export function severityFact(severity: Severity): string[] {
+	return severityTone(severity) === 'neutral' ? [severityLabel(severity)] : []
+}
+
+/**
  * The second line of a detection's row: only what its sentence does not say
  * already, e.g. "10 failures", "6 accounts".
  *
@@ -39,6 +51,7 @@ export function detectionFacts(detection: Detection): string[] {
 	if (summary !== '' && !summary.includes(checkName)) {
 		facts.unshift(checkName)
 	}
+	facts.unshift(...severityFact(detection.severity))
 	if (failures !== null && failures > 0) {
 		facts.push(n(APP_ID, '{count} failure', '{count} failures', failures, { count: formatNumber(failures) }))
 	}

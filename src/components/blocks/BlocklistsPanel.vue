@@ -56,7 +56,11 @@ const summary = computed(() => data.value === null ? '' : n(APP_ID, '%n list on'
 </script>
 
 <template>
-	<SectionCard :heading="t(APP_ID, 'Blocklists and network lists')" :icon="mdiPlaylistRemove" :summary="summary">
+	<SectionCard
+		:heading="t(APP_ID, 'Blocklists and network lists')"
+		:hint="t(APP_ID, 'Networks known for attacks or hosting, published by others')"
+		:icon="mdiPlaylistRemove"
+		:summary="summary">
 		<template #description>
 			{{ t(APP_ID, 'Lists that others publish. Nextcloud downloads the ones you switch on and checks against its own copy, so nothing about your users is sent anywhere.') }}
 		</template>

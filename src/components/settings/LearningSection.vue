@@ -81,6 +81,7 @@ function download() {
 				id="settings-learning-mode"
 				level="h4"
 				:heading="t(APP_ID, 'Learning mode')"
+				:hint="t(APP_ID, 'Watch for some days before anything is blocked')"
 				:icon="mdiSchoolOutline"
 				:summary="learning.active ? t(APP_ID, 'On') : t(APP_ID, 'Off')">
 				<p :class="$style.card__text">
@@ -142,6 +143,7 @@ function download() {
 				id="settings-other"
 				level="h4"
 				:heading="t(APP_ID, 'Other settings')"
+				:hint="t(APP_ID, 'Approvals and everything else')"
 				:icon="mdiTune">
 				<SettingsGroup :settings="otherSettings" />
 			</SectionCard>
@@ -149,6 +151,7 @@ function download() {
 				id="settings-support"
 				level="h4"
 				:heading="t(APP_ID, 'Support and reset')"
+				:hint="t(APP_ID, 'Export the settings, or go back to the defaults')"
 				:icon="mdiLifebuoy">
 				<p :class="$style.card__text">
 					{{ t(APP_ID, 'The export contains every setting of every check, without detections, blocks or any personal data. Attach it when you ask for support.') }}

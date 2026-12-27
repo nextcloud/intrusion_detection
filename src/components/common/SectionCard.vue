@@ -7,6 +7,7 @@
 import { mdiChevronDown } from '@mdi/js'
 import { inject, provide, ref, useId, watch } from 'vue'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import IconTile from './IconTile.vue'
 
 const props = withDefaults(defineProps<{
 	heading: string
@@ -15,12 +16,15 @@ const props = withDefaults(defineProps<{
 	level?: 'h3' | 'h4' | 'h5'
 	/** In a FoldList: how the section is set, in a few words, e.g. "Weekly" */
 	summary?: string
+	/** In a FoldList: what the section is for, in a few words under its name */
+	hint?: string
 	/** In a FoldList: open from the start, e.g. while something waits there */
 	unfolded?: boolean
 }>(), {
 	icon: undefined,
 	level: 'h3',
 	summary: undefined,
+	hint: undefined,
 })
 
 defineSlots<{
@@ -69,13 +73,11 @@ if (folds) {
 				:aria-controls="`${id}-content`"
 				data-test="fold-toggle"
 				@click="open = !open">
-				<NcIconSvgWrapper
-					v-if="icon"
-					inline
-					:class="$style.fold__icon"
-					:path="icon"
-					:size="20" />
-				<span :id="id" :class="$style.fold__name">{{ heading }}</span>
+				<IconTile v-if="icon" :class="$style.fold__icon" :path="icon" />
+				<span :class="$style.fold__title">
+					<span :id="id" :class="$style.fold__name">{{ heading }}</span>
+					<span v-if="hint" :class="$style.fold__hint">{{ hint }}</span>
+				</span>
 				<span v-if="summary" :class="$style.fold__summary" data-test="fold-summary">{{ summary }}</span>
 				<NcIconSvgWrapper
 					inline
@@ -212,11 +214,11 @@ if (folds) {
 .fold button.fold__toggle {
 	display: flex;
 	align-items: center;
-	gap: var(--ids-space-3);
+	gap: var(--ids-space-4);
 	width: 100%;
-	min-height: 56px;
+	min-height: 68px;
 	margin: 0;
-	padding: var(--ids-space-2) var(--ids-space-5);
+	padding: var(--ids-space-3) var(--ids-space-5);
 	border: none;
 	border-radius: 0;
 	background: transparent;
@@ -235,16 +237,26 @@ if (folds) {
 	outline-offset: -2px;
 }
 
-.fold__icon,
 .fold__chevron {
 	flex: 0 0 auto;
 	color: var(--color-text-maxcontrast);
 }
 
-.fold__name {
+.fold__title {
+	display: flex;
 	flex: 1 1 auto;
+	flex-direction: column;
 	min-width: 0;
+}
+
+.fold__name {
 	font-weight: 600;
+}
+
+.fold__hint {
+	composes: muted from '../../styles/shared.module.css';
+	font-size: 0.92em;
+	line-height: 1.4;
 }
 
 .fold__summary {
@@ -268,7 +280,8 @@ if (folds) {
 	flex-direction: column;
 	gap: var(--ids-space-4);
 	min-width: 0;
-	padding: var(--ids-space-1) var(--ids-space-5) var(--ids-space-5);
+	padding: var(--ids-space-2) var(--ids-space-5) var(--ids-space-6);
+	padding-inline-start: calc(var(--ids-space-5) + 36px + var(--ids-space-4));
 }
 
 .fold__content .fold__description {
@@ -296,7 +309,7 @@ if (folds) {
 		grid-area: icon;
 	}
 
-	.fold__name {
+	.fold__title {
 		grid-area: name;
 	}
 
@@ -311,7 +324,7 @@ if (folds) {
 		text-align: start;
 	}
 
-	.fold__content {
+	.fold .fold__content {
 		padding-inline: var(--ids-space-3);
 	}
 }

@@ -125,6 +125,7 @@ function setFormat(id: string, on: boolean) {
 	<SectionCard
 		level="h4"
 		:heading="t(APP_ID, 'Firewall export')"
+		:hint="t(APP_ID, 'Drop blocked addresses before they reach the web server')"
 		:icon="mdiServerSecurity"
 		:summary="status?.text">
 		<template #description>

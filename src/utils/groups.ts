@@ -5,6 +5,7 @@
 
 import type { Detection, Severity } from '../types.ts'
 
+import { getCanonicalLocale } from '@nextcloud/l10n'
 import { APP_ID } from './format.ts'
 import { n, t } from './l10n.ts'
 
@@ -89,4 +90,44 @@ export function groupSpan(detections: Detection[]): string {
 export function commonSummary(detections: Detection[]): string | null {
 	const first = detections[0]?.summary ?? null
 	return first !== null && detections.every((d) => d.summary === first) ? first : null
+}
+
+export interface DetectionDay {
+	key: string
+	/** "Today", "Yesterday" or the date */
+	name: string
+	entries: DetectionEntry[]
+}
+
+/**
+ * The entries of the list by the day they were last seen on, in the order
+ * of the list.
+ *
+ * @param entries - The entries, newest first
+ * @param now - The current time in milliseconds
+ */
+export function detectionDays(entries: DetectionEntry[], now: number = Date.now()): DetectionDay[] {
+	const today = new Date(now)
+	const yesterday = new Date(now)
+	yesterday.setDate(today.getDate() - 1)
+	const days: DetectionDay[] = []
+	for (const entry of entries) {
+		const seen = new Date((entry.type === 'single' ? entry.detection : entry.detections[0]!).lastSeenAt * 1000)
+		const key = seen.toDateString()
+		const last = days.at(-1)
+		if (last?.key === key) {
+			last.entries.push(entry)
+			continue
+		}
+		days.push({
+			key,
+			name: key === today.toDateString()
+				? t(APP_ID, 'Today')
+				: key === yesterday.toDateString()
+					? t(APP_ID, 'Yesterday')
+					: seen.toLocaleDateString(getCanonicalLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: seen.getFullYear() === today.getFullYear() ? undefined : 'numeric' }),
+			entries: [entry],
+		})
+	}
+	return days
 }

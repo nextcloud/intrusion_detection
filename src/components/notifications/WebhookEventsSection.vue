@@ -57,6 +57,7 @@ async function copy(className: string) {
 	<SectionCard
 		level="h4"
 		:heading="t(APP_ID, 'Webhook events')"
+		:hint="t(APP_ID, 'Send detections to a chat, a ticket system or a SIEM')"
 		:icon="mdiWebhook"
 		data-test="webhook-events-section">
 		<template #description>

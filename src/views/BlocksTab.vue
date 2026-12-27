@@ -158,9 +158,6 @@ function openDetection(ban: Ban) {
 					</p>
 				</div>
 				<div :class="$style.card__actions">
-					<NcCheckboxRadioSwitch v-model="showAll" type="switch">
-						{{ t(APP_ID, 'Show ended and lifted blocks') }}
-					</NcCheckboxRadioSwitch>
 					<NcButton variant="secondary" @click="adding = true">
 						<template #icon>
 							<NcIconSvgWrapper :path="mdiPlus" />
@@ -179,6 +176,9 @@ function openDetection(ban: Ban) {
 					autocomplete="off"
 					spellcheck="false"
 					data-test="ban-search" />
+				<NcCheckboxRadioSwitch v-model="showAll" type="switch">
+					{{ t(APP_ID, 'Show ended and lifted blocks') }}
+				</NcCheckboxRadioSwitch>
 				<NcButton
 					variant="tertiary"
 					size="small"
@@ -318,6 +318,7 @@ function openDetection(ban: Ban) {
 				id="blocks-escalation"
 				level="h4"
 				:heading="t(APP_ID, 'How blocks escalate')"
+				:hint="t(APP_ID, 'How long the first, second and further blocks last')"
 				:icon="mdiStairsUp"
 				:summary="durations">
 				<SettingsGroup :settings="escalationSettings">
@@ -333,6 +334,7 @@ function openDetection(ban: Ban) {
 				id="blocks-never"
 				level="h4"
 				:heading="t(APP_ID, 'Addresses that are never blocked')"
+				:hint="t(APP_ID, 'Shared networks, this server and your allowlist')"
 				:icon="mdiShieldCheckOutline">
 				<SettingsGroup :settings="valveSettings">
 					<template #default="{ fill, changed }">
@@ -353,6 +355,7 @@ function openDetection(ban: Ban) {
 				id="blocks-page"
 				level="h4"
 				:heading="t(APP_ID, 'What blocked visitors see')"
+				:hint="t(APP_ID, 'The page they get, and your contact on it')"
 				:icon="mdiEyeOutline">
 				<SettingsGroup :settings="blockedPageSettings">
 					<p :class="$style.card__text">
@@ -367,6 +370,7 @@ function openDetection(ban: Ban) {
 				id="blocks-locked-out"
 				level="h4"
 				:heading="t(APP_ID, 'Locked yourself out?')"
+				:hint="t(APP_ID, 'How to get back in from the server')"
 				:icon="mdiKeyAlertOutline">
 				<p :class="$style.card__text">
 					{{ t(APP_ID, 'Run occ intrusion:bans:lift with the address or the reference. To turn off every check of requests at once, set intrusion_detection.disable_guards to true in config.php.') }}

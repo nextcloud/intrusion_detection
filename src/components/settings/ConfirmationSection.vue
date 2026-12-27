@@ -111,6 +111,7 @@ async function showReasons() {
 				<SectionCard
 					level="h4"
 					:heading="t(APP_ID, 'When a risky login cannot be confirmed')"
+					:hint="t(APP_ID, 'Let it in, or refuse it')"
 					:icon="mdiShieldAccountOutline"
 					:summary="presetLabel">
 					<template #description>
@@ -170,6 +171,7 @@ async function showReasons() {
 					id="settings-confirmation-admins"
 					level="h4"
 					:heading="t(APP_ID, 'Logins of administrators')"
+					:hint="t(APP_ID, 'Limit them to the networks you trust')"
 					:icon="mdiShieldCrownOutline"
 					:summary="adminNetworksOn || appPasswordNetworksOn ? t(APP_ID, 'Trusted networks only') : t(APP_ID, 'From anywhere')">
 					<div :class="$style.list">
@@ -219,6 +221,7 @@ async function showReasons() {
 					id="settings-approvals"
 					level="h4"
 					:heading="t(APP_ID, 'Logins waiting for an administrator')"
+					:hint="t(APP_ID, 'Approve or reject them')"
 					:icon="mdiAccountClockOutline"
 					:summary="n(APP_ID, '%n waiting', '%n waiting', waitingLogins.length)"
 					:unfolded="waitingLogins.length > 0">
@@ -243,6 +246,7 @@ async function showReasons() {
 					id="settings-confirmation-reasons"
 					level="h4"
 					:heading="t(APP_ID, 'What each reason accepts')"
+					:hint="t(APP_ID, 'Decide for each kind of risky login on its own')"
 					:icon="mdiListStatus"
 					data-test="reasons-toggle">
 					<template #description>
@@ -255,6 +259,7 @@ async function showReasons() {
 					id="settings-confirmation-accounts"
 					level="h4"
 					:heading="t(APP_ID, 'Accounts that cannot confirm a login')"
+					:hint="t(APP_ID, 'They have neither a second factor nor an email address')"
 					:icon="mdiAccountAlertOutline"
 					:summary="n(APP_ID, '%n account', '%n accounts', data.users.withoutMethod)">
 					<template #description>
@@ -275,6 +280,7 @@ async function showReasons() {
 				<SectionCard
 					level="h4"
 					:heading="t(APP_ID, 'How logins are confirmed')"
+					:hint="t(APP_ID, 'The methods, remembered devices and time limits')"
 					:icon="mdiInformationOutline"
 					data-test="confirmation-more">
 					<div :class="$style.stack">

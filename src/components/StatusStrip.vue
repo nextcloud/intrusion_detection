@@ -12,7 +12,6 @@ import { computed } from 'vue'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import { APP_ID } from '../utils/format.ts'
 import { n, t } from '../utils/l10n.ts'
-import { statusIcon } from '../utils/status.ts'
 
 const props = defineProps<{
 	status: Status
@@ -45,12 +44,9 @@ const attention = computed(() => props.status.problems.filter((problem) => probl
 
 <template>
 	<div
-		:class="[$style.strip, $style[`strip_${status.state}`]]"
+		:class="$style.strip"
 		role="status"
 		data-test="status-strip">
-		<span :class="$style.strip__icon" aria-hidden="true">
-			<NcIconSvgWrapper :path="statusIcon(status.state)" :size="18" />
-		</span>
 		<span :class="$style.strip__sentence">{{ sentence }}</span>
 		<button
 			v-if="attention > 0 && !hideAttention"
@@ -65,40 +61,17 @@ const attention = computed(() => props.status.problems.filter((problem) => probl
 
 <style module>
 .strip {
-	--state-color: var(--color-success);
-	--state-text: var(--color-success-text);
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: var(--ids-space-1) var(--ids-space-2);
-}
-
-.strip_learning {
-	--state-color: var(--color-info);
-	--state-text: var(--color-info-text);
-}
-
-.strip_off {
-	--state-color: var(--color-warning);
-	--state-text: var(--color-warning-text);
-}
-
-.strip__icon {
-	display: inline-flex;
-	flex: 0 0 auto;
-	align-items: center;
-	justify-content: center;
-	width: 28px;
-	height: 28px;
-	border-radius: 50%;
-	background-color: color-mix(in srgb, var(--state-color) 18%, var(--color-main-background));
-	color: var(--state-text);
+	gap: 0 var(--ids-space-2);
+	/* As high as with the link, so the page does not move between tabs */
+	min-height: calc(var(--default-clickable-area) - var(--ids-space-2));
 }
 
 .strip__sentence {
-	flex: 1 1 12em;
 	min-width: 0;
-	font-weight: 600;
+	color: var(--color-text-maxcontrast);
 }
 
 .strip button.strip__link {

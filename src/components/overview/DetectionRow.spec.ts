@@ -24,10 +24,11 @@ describe('a detection in the list', () => {
 	test('the second line has only what the sentence does not say', () => {
 		const facts = (change: object) => mount(DetectionRow, { props: { detection: { ...makeDetail().detection, ...change } } })
 			.findAll('[data-test="detection-facts"] > span').map((fact) => fact.text())
-		expect(facts({})).toEqual(['14 failures', '9 accounts'])
-		expect(facts({ uid: 'alice', counts: { failures: 1, accounts: 1, addresses: 3 } })).toEqual(['account alice', '1 failure', '3 addresses'])
-		expect(facts({ checkName: 'Admin change alerts', summary: 'bob was made an administrator. It was recorded.', ip: null, uid: 'bob', counts: { failures: null, accounts: null, addresses: null } })).toEqual(['Admin change alerts'])
-		expect(facts({ counts: { failures: null, accounts: null, addresses: null } })).toEqual([])
+		expect(facts({})).toEqual(['medium', '14 failures', '9 accounts'])
+		expect(facts({ uid: 'alice', counts: { failures: 1, accounts: 1, addresses: 3 } })).toEqual(['medium', 'account alice', '1 failure', '3 addresses'])
+		expect(facts({ checkName: 'Admin change alerts', summary: 'bob was made an administrator. It was recorded.', ip: null, uid: 'bob', counts: { failures: null, accounts: null, addresses: null } })).toEqual(['medium', 'Admin change alerts'])
+		expect(facts({ counts: { failures: null, accounts: null, addresses: null } })).toEqual(['medium'])
+		expect(facts({ severity: 'high' }), 'a mark of its own').toEqual(['14 failures', '9 accounts'])
 	})
 
 	test('only a detection without any action has a mark; the sentence says the others', () => {

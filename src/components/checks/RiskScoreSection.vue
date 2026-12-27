@@ -21,6 +21,7 @@ const enabled = computed(() => state.settings.find((s) => s.name === 'risk_enabl
 	<SectionCard
 		v-if="settings.length > 0"
 		:heading="t(APP_ID, 'Address risk score')"
+		:hint="t(APP_ID, 'Adds up what is known about an address')"
 		:icon="mdiGauge"
 		:summary="enabled ? t(APP_ID, 'On') : t(APP_ID, 'Off')"
 		data-test="risk-score">

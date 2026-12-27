@@ -113,7 +113,11 @@ const summary = computed(() => modeLabel(shownMode(props.check)))
 </script>
 
 <template>
-	<SectionCard :heading="t(APP_ID, 'Trap paths')" :icon="mdiSignDirection" :summary="summary">
+	<SectionCard
+		:heading="t(APP_ID, 'Trap paths')"
+		:hint="t(APP_ID, 'Web addresses only a scanner asks for')"
+		:icon="mdiSignDirection"
+		:summary="summary">
 		<template #description>
 			{{ t(APP_ID, 'Scanners look for the weak spots of other software: WordPress logins, leaked configuration files, database tools. Nextcloud has none of them, so a visitor who is not logged in and asks for one is scanning your server. Logged-in users and clients never trip it.') }}
 		</template>

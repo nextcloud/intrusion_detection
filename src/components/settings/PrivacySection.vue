@@ -51,6 +51,7 @@ const activeOutgoing = computed(() => data.value?.outgoing.filter((item) => item
 				<SectionCard
 					level="h4"
 					:heading="t(APP_ID, 'What Nextcloud keeps')"
+					:hint="t(APP_ID, 'What is stored, why, and for how long')"
 					:icon="mdiDatabaseOutline"
 					:summary="n(APP_ID, '%n day', '%n days', days('retention_detections_days'))"
 					data-test="privacy-kept">
@@ -119,6 +120,7 @@ const activeOutgoing = computed(() => data.value?.outgoing.filter((item) => item
 				<SectionCard
 					level="h4"
 					:heading="t(APP_ID, 'What leaves the server')"
+					:hint="t(APP_ID, 'Which services are contacted, and what they get')"
 					:icon="mdiCloudUploadOutline"
 					:summary="activeOutgoing.length === 0 ? t(APP_ID, 'Nothing') : activeOutgoing.join(', ')">
 					<template #description>
@@ -156,6 +158,7 @@ const activeOutgoing = computed(() => data.value?.outgoing.filter((item) => item
 					v-if="data.gdpr.length > 0"
 					level="h4"
 					:heading="t(APP_ID, 'A note on the GDPR')"
+					:hint="t(APP_ID, 'What to consider as the operator')"
 					:icon="mdiScaleBalance"
 					data-test="privacy-gdpr">
 					<p v-for="(paragraph, index) in data.gdpr" :key="index" :class="$style.summary">

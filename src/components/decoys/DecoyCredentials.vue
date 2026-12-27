@@ -75,7 +75,11 @@ const summary = computed(() => shownMode(props.check) === 'off' ? modeLabel('off
 </script>
 
 <template>
-	<SectionCard :heading="t(APP_ID, 'Decoy credentials')" :icon="mdiKeyChainVariant" :summary="summary">
+	<SectionCard
+		:heading="t(APP_ID, 'Decoy credentials')"
+		:hint="t(APP_ID, 'Fake passwords that raise the alarm when someone uses them')"
+		:icon="mdiKeyChainVariant"
+		:summary="summary">
 		<template #description>
 			{{ t(APP_ID, 'Fake app passwords or tokens that you plant where an intruder would look. Whoever uses one is blocked for {duration} at once, and you get an alert with the place you planted it.', { duration: repeatBlock }) }}
 		</template>

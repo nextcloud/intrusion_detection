@@ -9,11 +9,13 @@ import type { Ban, Detection } from '../../types.ts'
 import { mdiChevronDown } from '@mdi/js'
 import { computed, ref, useId, watch } from 'vue'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import IconTile from '../common/IconTile.vue'
 import OutcomeBadge from '../common/OutcomeBadge.vue'
 import SeverityPill from '../common/SeverityPill.vue'
 import TimeStamp from '../common/TimeStamp.vue'
 import DetectionRow from './DetectionRow.vue'
-import { detectionSubject } from '../../utils/facts.ts'
+import { checkIcon, severityTone } from '../../utils/checkIcons.ts'
+import { detectionSubject, severityFact } from '../../utils/facts.ts'
 import { APP_ID, formatNumber } from '../../utils/format.ts'
 import { commonSummary, groupSpan, highestSeverity } from '../../utils/groups.ts'
 import { n, t } from '../../utils/l10n.ts'
@@ -43,8 +45,10 @@ const shared = computed(() => commonSummary(props.detections))
 /** The sentence every detection of the group shares, else "17 × Admin change alerts" */
 const title = computed(() => shared.value
 	?? t(APP_ID, '{count} × {check}', { count: formatNumber(props.detections.length), check: first.value.checkName }))
+const severity = computed(() => highestSeverity(props.detections))
 /** What the title does not say: the address and the account, how often, and in what time */
 const facts = computed(() => [
+	...severityFact(severity.value),
 	...detectionSubject(first.value, title.value),
 	...(shared.value ? [n(APP_ID, '%n time', '%n times', props.detections.length)] : []),
 	groupSpan(props.detections),
@@ -59,7 +63,7 @@ const facts = computed(() => [
 			:aria-expanded="expanded ? 'true' : 'false'"
 			:aria-controls="`${id}-items`"
 			@click="expanded = !expanded">
-			<SeverityPill :severity="highestSeverity(detections)" />
+			<IconTile :path="checkIcon(first.checkId)" :tone="severityTone(severity)" />
 			<span :class="$style.group__main">
 				<span :class="$style.group__title" data-test="detection-summary">{{ title }}</span>
 				<span :class="$style.group__facts">
@@ -68,6 +72,7 @@ const facts = computed(() => [
 			</span>
 			<!-- What was done is in the sentence; that nothing was done is worth a mark -->
 			<OutcomeBadge v-if="first.outcome === 'observed'" :class="$style.group__outcome" :outcome="first.outcome" />
+			<SeverityPill v-if="severityTone(severity) !== 'neutral'" :class="$style.group__severity" :severity="severity" />
 			<TimeStamp :class="$style.group__time" :timestamp="first.lastSeenAt" short />
 			<NcIconSvgWrapper
 				inline
@@ -97,12 +102,12 @@ const facts = computed(() => [
 
 .group button.group__summary {
 	display: grid;
-	grid-template-columns: 5.5em minmax(0, 1fr) auto 7em 20px;
-	grid-template-areas: "severity main outcome time chevron";
+	grid-template-columns: 36px minmax(0, 1fr) auto auto 7em 20px;
+	grid-template-areas: "icon main outcome severity time chevron";
 	align-items: center;
 	gap: var(--ids-space-3);
 	width: 100%;
-	min-height: 56px;
+	min-height: 60px;
 	margin: 0;
 	padding: var(--ids-space-2) var(--ids-space-3);
 	border: none;
@@ -124,8 +129,12 @@ const facts = computed(() => [
 }
 
 .group__summary > :first-child {
+	grid-area: icon;
+}
+
+.group__severity {
 	grid-area: severity;
-	justify-self: start;
+	justify-self: end;
 }
 
 .group__main {
@@ -181,11 +190,13 @@ const facts = computed(() => [
 
 @media (max-width: 600px) {
 	.group button.group__summary {
-		grid-template-columns: auto minmax(0, 1fr) auto auto;
+		grid-template-columns: 36px minmax(0, 1fr) auto auto 20px;
 		grid-template-areas:
-			"severity time outcome chevron"
-			"main main main main";
-		gap: var(--ids-space-1) var(--ids-space-2);
+			"icon time outcome severity chevron"
+			"icon main main main main";
+		align-items: start;
+		gap: var(--ids-space-half) var(--ids-space-3);
+		padding-inline: 0;
 	}
 
 	.group .group__time {

@@ -5,8 +5,9 @@
 
 <script setup lang="ts">
 import type { Ref } from 'vue'
+import type { Check, Mode } from '../types.ts'
 
-import { mdiShieldOutline } from '@mdi/js'
+import { mdiEyeOutline, mdiPowerOff, mdiShieldCheckOutline, mdiShieldOutline } from '@mdi/js'
 import { computed, inject, nextTick, ref, watch } from 'vue'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
@@ -14,14 +15,32 @@ import CheckRow from '../components/checks/CheckRow.vue'
 import ProtectionLevelPicker from '../components/checks/ProtectionLevelPicker.vue'
 import RiskScoreSection from '../components/checks/RiskScoreSection.vue'
 import FoldList from '../components/common/FoldList.vue'
-import { state } from '../store.ts'
+import IconTile from '../components/common/IconTile.vue'
+import { modeLabel, state } from '../store.ts'
+import { shownMode } from '../utils/checkState.ts'
 import { APP_ID } from '../utils/format.ts'
-import { t } from '../utils/l10n.ts'
+import { n, t } from '../utils/l10n.ts'
 import { protectionGroups } from '../utils/protection.ts'
 
 const openCheckId = inject<Ref<string | null>>('ids-open-check', ref(null))
 
 const groups = computed(() => protectionGroups(state.checks))
+
+/** From doing nothing to acting */
+const modes: { id: Mode, icon: string, text: string }[] = [
+	{ id: 'off', icon: mdiPowerOff, text: t(APP_ID, 'The check does not look at all.') },
+	{ id: 'observe', icon: mdiEyeOutline, text: t(APP_ID, 'It records what it finds and can tell you, but blocks nothing.') },
+	{ id: 'protect', icon: mdiShieldCheckOutline, text: t(APP_ID, 'It also acts, for example blocks the address.') },
+]
+
+/**
+ * How many checks of a group act.
+ *
+ * @param checks - The checks of the group
+ */
+function protecting(checks: Check[]): string {
+	return n(APP_ID, '{count} of %n protects', '{count} of %n protect', checks.length, { count: checks.filter((check) => shownMode(check) === 'protect').length })
+}
 
 watch(openCheckId, async (checkId) => {
 	if (checkId) {
@@ -33,8 +52,26 @@ watch(openCheckId, async (checkId) => {
 
 <template>
 	<div :class="$style.protection">
-		<div :class="$style.card">
-			<ProtectionLevelPicker />
+		<div :class="$style.protection__top">
+			<div :class="$style.card">
+				<ProtectionLevelPicker />
+			</div>
+			<section :class="$style.card" aria-labelledby="ids-modes-heading">
+				<h3 id="ids-modes-heading" :class="$style.modes__heading">
+					{{ t(APP_ID, 'What the modes mean') }}
+				</h3>
+				<dl :class="$style.modes">
+					<div v-for="mode in modes" :key="mode.id" :class="$style.modes__item">
+						<NcIconSvgWrapper
+							inline
+							:class="$style.modes__icon"
+							:path="mode.icon"
+							:size="20" />
+						<dt>{{ modeLabel(mode.id) }}</dt>
+						<dd>{{ mode.text }}</dd>
+					</div>
+				</dl>
+			</section>
 		</div>
 
 		<NcEmptyContent
@@ -46,19 +83,19 @@ watch(openCheckId, async (checkId) => {
 			</template>
 		</NcEmptyContent>
 
-		<p v-if="groups.length > 0" :class="$style.protection__intro">
-			{{ t(APP_ID, 'Each check looks for one kind of attack. Off: it does not look. Observe: it records and tells you, but blocks nothing. Protect: it also acts, for example blocks the address.') }}
-		</p>
-
 		<section
 			v-for="group in groups"
 			:key="group.id"
 			:class="$style.card"
 			:aria-labelledby="`ids-group-${group.id}`"
 			data-test="protection-group">
-			<h3 :id="`ids-group-${group.id}`" :class="$style.group__heading">
-				{{ group.name }}
-			</h3>
+			<header :class="$style.group__head">
+				<IconTile :path="group.icon" />
+				<h3 :id="`ids-group-${group.id}`" :class="$style.group__heading">
+					{{ group.name }}
+				</h3>
+				<span :class="$style.group__count" data-test="group-count">{{ protecting(group.checks) }}</span>
+			</header>
 			<ul :class="$style.group__list">
 				<CheckRow
 					v-for="check in group.checks"
@@ -81,11 +118,50 @@ watch(openCheckId, async (checkId) => {
 	gap: var(--ids-space-5);
 }
 
-.protection__intro {
-	composes: muted from '../styles/shared.module.css';
+.protection__top {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+	gap: var(--ids-space-4);
+}
+
+.modes__heading {
+	margin: 0 0 var(--ids-space-3);
+	font-size: 1.15em;
+	font-weight: 700;
+}
+
+.modes {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ids-space-2);
 	margin: 0;
-	max-width: 80ch;
-	line-height: 1.5;
+}
+
+.modes__item {
+	display: grid;
+	grid-template-columns: 20px 5.5em minmax(0, 1fr);
+	align-items: start;
+	gap: var(--ids-space-3);
+}
+
+.modes__item dt,
+.modes__item dd {
+	margin: 0;
+	padding: 0;
+	line-height: 1.45;
+	text-align: start;
+}
+
+.modes__item dt {
+	font-weight: 600;
+}
+
+.modes__item dd {
+	color: var(--color-text-maxcontrast);
+}
+
+.modes__icon {
+	color: var(--color-text-maxcontrast);
 }
 
 .card {
@@ -94,8 +170,22 @@ watch(openCheckId, async (checkId) => {
 	padding: var(--ids-space-5);
 }
 
+.group__head {
+	display: flex;
+	align-items: center;
+	gap: var(--ids-space-3);
+	padding-bottom: var(--ids-space-3);
+	border-bottom: 1px solid var(--color-border);
+}
+
+.group__count {
+	composes: muted from '../styles/shared.module.css';
+	font-size: 0.92em;
+}
+
 .group__heading {
-	margin: 0 0 var(--ids-space-1);
+	flex: 1 1 auto;
+	margin: 0;
 	font-size: 1.15em;
 	font-weight: 700;
 }

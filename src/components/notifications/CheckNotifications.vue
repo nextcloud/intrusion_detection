@@ -26,6 +26,7 @@ const notifying = computed(() => props.checks.filter((c) => c.admin).length)
 	<SectionCard
 		level="h4"
 		:heading="t(APP_ID, 'Notifications per check')"
+		:hint="t(APP_ID, 'Which checks tell you, and which tell the user')"
 		:icon="mdiFormatListChecks"
 		:summary="n(APP_ID, '%n check', '%n checks', notifying)"
 		data-test="per-check">
