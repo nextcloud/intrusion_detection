@@ -208,7 +208,7 @@ Apps that log in with an app password are never interrupted. After a correct ema
 
 Everything lives under **Administration settings → Intrusion detection**, in five tabs: Overview, Protection, Blocks, Settings and Incidents.
 
-**Overview.** What happened in the last 24 hours, what needs your attention, and every detection with its explanation. Filter by check, severity, outcome, address or account. When learning mode ends, by itself or by an administrator, a recap of the learning period comes first; the notice "Intrusion detection is now protecting this server" links to it. Each administrator sees it until they close it with "Got it", for at most 14 days. Starting learning mode again replaces it with the recap of the new period.
+**Overview.** What happened in the last 24 hours, what needs your attention, and every detection with its explanation. Filter by check, severity, outcome, address or account. The account filter and the lookup also find the attacks that name an account as one of several targets. When learning mode ends, by itself or by an administrator, a recap of the learning period comes first; the notice "Intrusion detection is now protecting this server" links to it. Each administrator sees it until they close it with "Got it", for at most 14 days. Starting learning mode again replaces it with the recap of the new period.
 
 **Block references.** A blocked visitor sees a reference such as `K7Q2-MPXA`. Paste it into the lookup box to see the block, why it happened, and lift it with a note.
 

@@ -15,6 +15,8 @@ use OCA\IntrusionDetection\Db\AttemptMapper;
 use OCA\IntrusionDetection\Db\Detection;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Detection\AttemptRecorder;
+use OCA\IntrusionDetection\Detection\CommonFacts;
+use OCA\IntrusionDetection\Explain\DetectionFacts;
 use OCA\IntrusionDetection\Explain\DetectionSummary;
 use OCA\IntrusionDetection\Explain\NarrativeBuilder;
 use OCA\IntrusionDetection\Net\SourceKey;
@@ -70,6 +72,7 @@ class DetectionPresenter {
 			'ip' => $detection->getIp(),
 			'netKey' => $detection->getNetKey(),
 			'uid' => $detection->getUid(),
+			'accounts' => count(CommonFacts::fromArray(DetectionFacts::of($detection)->facts)->targets ?? []),
 			'shareId' => $detection->getShareId(),
 			'hits' => $detection->getHits(),
 			'createdAt' => $detection->getCreatedTime(),

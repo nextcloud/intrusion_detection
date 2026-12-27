@@ -4,7 +4,7 @@
 -->
 
 <script setup lang="ts">
-import type { Ban } from '../../types.ts'
+import type { Ban, Detection } from '../../types.ts'
 
 import { mdiClose, mdiFileDocumentAlertOutline, mdiLockOpenVariantOutline, mdiMagnify } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
@@ -26,6 +26,9 @@ const emit = defineEmits<{
 	openDetection: [id: string]
 	lift: [ban: Ban]
 }>()
+
+/** A detection names at most this many accounts */
+const MAX_ACCOUNTS = 20
 
 const query = ref('')
 /** What was looked up; the result follows it, also after a block was lifted */
@@ -91,6 +94,21 @@ function search() {
 	} else {
 		submitted.value = q
 	}
+}
+
+/**
+ * "one of 6 accounts" when the looked up account was not the only target.
+ *
+ * @param detection - A detection of the result
+ */
+function oneOfSeveral(detection: Detection): string {
+	const { accounts, uid } = detection
+	if (result.value?.kind !== 'user' || accounts < 2 || uid === result.value.user?.uid) {
+		return ''
+	}
+	return accounts >= MAX_ACCOUNTS
+		? n(APP_ID, 'one of %n or more accounts', 'one of %n or more accounts', accounts)
+		: n(APP_ID, 'one of %n account', 'one of %n accounts', accounts)
 }
 
 /**
@@ -190,6 +208,7 @@ function clear() {
 							<button type="button" :class="$style.result__detection" @click="emit('openDetection', detection.id)">
 								<SeverityPill :severity="detection.severity" />
 								<span :class="$style.result__detectionName">{{ detection.checkName }}</span>
+								<span v-if="oneOfSeveral(detection)" :class="$style.result__muted" data-test="lookup-one-of">{{ oneOfSeveral(detection) }}</span>
 								<span :class="$style.result__muted">{{ outcomeLabel(detection.outcome) }}</span>
 								<TimeStamp :class="$style.result__muted" :timestamp="detection.lastSeenAt" short />
 							</button>
