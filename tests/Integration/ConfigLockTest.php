@@ -21,6 +21,7 @@ use OCA\IntrusionDetection\Controller\CheckApiController;
 use OCA\IntrusionDetection\Controller\SettingsApiController;
 use OCA\IntrusionDetection\Db\Approval;
 use OCA\IntrusionDetection\Definition\Mode;
+use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\SetupCheck\ConfigLockCheck;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\IAppContainer;
@@ -66,6 +67,24 @@ class ConfigLockTest extends AdminChangeTestCase {
 		$this->assertTrue($this->appSettings()->adminChangeRequireApproval());
 		$this->assertSame(Mode::Protect, $this->checkSettings()->configuredMode(AdminChange::ID));
 		$this->assertSame(Mode::Protect, $this->checkSettings()->effectiveMode(AdminChange::ID));
+	}
+
+	public function testTheAlertsCannotBeSilencedWhileLocked(): void {
+		$this->appConfig->setValueArray(Application::APP_ID, Keys::responses(AdminChange::ID), []);
+		$this->assertSame([ResponseType::NotifyAdmin], $this->checkSettings()->responses(AdminChange::ID), 'occ config:app:set cannot silence them');
+		$this->appConfig->deleteKey(Application::APP_ID, Keys::responses(AdminChange::ID));
+
+		$answer = $this->ocs($this->container->get(CheckApiController::class), 'updateCheck', [AdminChange::ID, null, []]);
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $answer['status']);
+		$this->assertSame(['locked', 'responses'], [$answer['data']['reason'], $answer['data']['param']]);
+
+		$tester = new CommandTester(Server::get(Set::class));
+		$this->assertNotSame(0, $tester->execute(['check' => AdminChange::ID, '--responses' => '']));
+		$this->assertStringContainsString('locked', $tester->getDisplay());
+		$this->assertFalse($this->appConfig->hasKey(Application::APP_ID, Keys::responses(AdminChange::ID)), 'Nothing was stored');
+
+		$answer = $this->ocs($this->container->get(CheckApiController::class), 'updateCheck', [AdminChange::ID, null, [ResponseType::NotifyAdmin->value]]);
+		$this->assertSame(Http::STATUS_OK, $answer['status'], 'Keeping them is no change');
 	}
 
 	public function testOccCannotChangeALockedSetting(): void {

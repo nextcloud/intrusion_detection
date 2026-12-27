@@ -3968,7 +3968,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The change switches off the approval of new administrators and waits for a second administrator; nothing was saved yet */
+            /** @description The change switches off the approval of new administrators or the admin change alerts, and waits for a second administrator; nothing was saved yet */
             403: {
                 headers: {
                     [name: string]: unknown;

@@ -7009,7 +7009,7 @@
                         }
                     },
                     "403": {
-                        "description": "The change switches off the approval of new administrators and waits for a second administrator; nothing was saved yet",
+                        "description": "The change switches off the approval of new administrators or the admin change alerts, and waits for a second administrator; nothing was saved yet",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -13154,7 +13154,7 @@
         },
         {
             "name": "check_api",
-            "description": "The checks on the admin page: the status on top, the check cards and the protection level. Administrators only; every change needs a recent password confirmation and is written to the audit log. A change that would switch the four-eyes approval of new administrators off waits for a second administrator ({@see ApprovalService::hold()})."
+            "description": "The checks on the admin page: the status on top, the check cards and the protection level. Administrators only; every change needs a recent password confirmation and is written to the audit log. A change that would switch the four-eyes approval of new administrators or the admin change alerts off waits for a second administrator ({@see ApprovalService::hold()})."
         },
         {
             "name": "confirmation_api",

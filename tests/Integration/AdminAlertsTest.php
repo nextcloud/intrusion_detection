@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\IntrusionDetection\Tests\Integration;
 
 use OC\Memcache\ArrayCache;
+use OCA\IntrusionDetection\AppInfo\Application;
 use OCA\IntrusionDetection\Check\CheckRegistry;
 use OCA\IntrusionDetection\Check\Checks\CredentialStuffing\CredentialStuffing;
 use OCA\IntrusionDetection\Config\GlobalSettings;
@@ -228,6 +229,27 @@ class AdminAlertsTest extends IntegrationTestCase {
 		for ($i = 0; $i < 5; $i++) {
 			$this->assertSame(AdminAlerts::EMAIL_NO_ADDRESS, $alerts->alert($this->detection('198.51.100.7', Severity::Critical))['email']);
 		}
+	}
+
+	public function testALargeNotificationGroupDoesNotCrowdOutTheAdministrators(): void {
+		$enabled = function (string $uid): IUser {
+			$user = $this->createMock(IUser::class);
+			$user->method('getUID')->willReturn($uid);
+			$user->method('isEnabled')->willReturn(true);
+			return $user;
+		};
+		$crowd = $this->createMock(IGroup::class);
+		$crowd->method('searchUsers')->willReturn(array_map(static fn (int $i): IUser => $enabled('member' . $i), range(1, AdminRecipients::MAX)));
+		$admins = $this->createMock(IGroup::class);
+		$admins->method('searchUsers')->willReturn([$enabled('carol')]);
+		$groups = $this->createMock(IGroupManager::class);
+		$groups->method('get')->willReturnCallback(static fn (string $gid): IGroup => $gid === AdminRecipients::ADMIN_GROUP ? $admins : $crowd);
+		$this->appConfig->setValueArray(Application::APP_ID, GlobalSettings::NOTIFY_ADMIN_GROUP, ['everyone']);
+		$recipients = new AdminRecipients($this->appSettings(), $groups, new FixedCaches(null, null));
+
+		$uids = array_map(static fn (IUser $u): string => $u->getUID(), $recipients->users(true));
+		$this->assertContains('carol', $uids);
+		$this->assertCount(AdminRecipients::MAX, $uids);
 	}
 
 	public function testAnEmailThatCouldNotBeSentIsNotBlamedOnMissingAddresses(): void {

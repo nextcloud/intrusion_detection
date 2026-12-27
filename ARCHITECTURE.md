@@ -133,7 +133,8 @@ enforces this on every test run.
 4. **The engine records and answers.** `ResponseEngine::handle()` takes
    the mode from the check, or from the draft for the few that run in
    another one, stores the detection and runs the responses the check
-   selects for it (`ISelectsResponses`). Nobody else passes responses.
+   selects for it (`ISelectsResponses`). Only a change of the settings
+   passes its own: it is answered with the responses from before it.
    A hit that joins a stored detection merges its facts by the rules of
    the check's facts class (`Detection\FactsMerger`).
 

@@ -51,6 +51,20 @@ describe('CheckCard', () => {
 		document.body.innerHTML = ''
 	})
 
+	test('the default responses of a check locked in config.php cannot be taken away', () => {
+		const check = makeCheck()
+		check.mode.locked = true
+		const card = mountCard(check)
+		const responses = card.findAll('input[type="checkbox"]')
+		expect(responses.map((r) => r.attributes('disabled') !== undefined)).toEqual(check.responses.map((r) => r.default))
+		expect(card.get('[data-test="responses-locked"]').text()).toBe('Locked in config.php')
+		card.unmount()
+
+		const open = mountCard()
+		expect(open.find('[data-test="responses-locked"]').exists()).toBe(false)
+		open.unmount()
+	})
+
 	test('shows the decision sentence with the current values', () => {
 		const card = mountCard()
 		const decides = card.get('[data-test="decides"]')

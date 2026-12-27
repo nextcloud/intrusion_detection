@@ -235,10 +235,13 @@ const learnMoreUrl = computed(() => state.docUrl ? `${state.docUrl}#check-${prop
 							:key="response.type"
 							v-model="selected"
 							:value="response.type"
-							:disabled="saving"
+							:disabled="saving || (check.mode.locked && response.default)"
 							type="checkbox">
 							{{ response.label }}
 						</NcCheckboxRadioSwitch>
+						<p v-if="check.mode.locked" :class="$style.fieldset__note" data-test="responses-locked">
+							{{ t(APP_ID, 'Locked in config.php') }}
+						</p>
 					</fieldset>
 
 					<fieldset v-if="formParams.length > 0" :class="$style.fieldset">
@@ -408,6 +411,10 @@ const learnMoreUrl = computed(() => state.docUrl ? `${state.docUrl}#check-${prop
 	padding: 0;
 	font-size: 1em;
 	font-weight: 700;
+}
+
+.fieldset__note {
+	color: var(--color-text-maxcontrast);
 }
 
 .card__save {

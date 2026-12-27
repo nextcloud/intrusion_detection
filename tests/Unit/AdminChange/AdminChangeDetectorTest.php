@@ -55,6 +55,14 @@ class AdminChangeDetectorTest extends TestCase {
 			'learning ended' => [$own(GlobalSettings::LEARNING_UNTIL), self::NOW + 3600, 0, Severity::Low],
 			'approval off' => [$own(GlobalSettings::ADMIN_CHANGE_REQUIRE_APPROVAL), true, false, Severity::High],
 			'approval on' => [$own(GlobalSettings::ADMIN_CHANGE_REQUIRE_APPROVAL), false, true, Severity::Low],
+			'these alerts silenced' => [$own(Keys::responses(AdminChange::ID)), ['notify_admin'], [], Severity::High],
+			'these alerts back on' => [$own(Keys::responses(AdminChange::ID)), [], ['notify_admin'], Severity::Low],
+			'responses of another check' => [$own(Keys::responses('credential_stuffing')), ['notify_admin'], [], Severity::Low],
+			'no alert emails' => [$own(GlobalSettings::NOTIFY_ADMIN_EMAIL_MIN_SEVERITY), 'high', 'never', Severity::High],
+			'alert emails for critical only' => [$own(GlobalSettings::NOTIFY_ADMIN_EMAIL_MIN_SEVERITY), 'low', 'critical', Severity::High],
+			'fewer alert emails' => [$own(GlobalSettings::NOTIFY_ADMIN_EMAIL_MIN_SEVERITY), 'low', 'high', Severity::Low],
+			'lock removed' => [WatchedSettings::systemKey('intrusion_detection.locked'), true, null, Severity::High],
+			'lock set' => [WatchedSettings::systemKey('intrusion_detection.locked'), null, true, Severity::Low],
 			'a threshold' => [$own(Keys::param('credential_stuffing', 'window')), 600, 900, Severity::Low],
 			'secret trusted proxies' => [WatchedSettings::systemKey('trusted_proxies'), null, null, Severity::High],
 			'secret other' => [WatchedSettings::systemKey('intrusion_detection.token'), null, null, Severity::Low],
@@ -69,6 +77,7 @@ class AdminChangeDetectorTest extends TestCase {
 	public function testSettingsOfThisAppAndThePasswordPolicyShareANotification(): void {
 		$this->assertSame('setting:app:intrusion_detection', AdminChangeDetector::settingAlertKey(WatchedSettings::ownKey('check_trap_url_mode')));
 		$this->assertSame('setting:app:intrusion_detection', AdminChangeDetector::settingAlertKey(WatchedSettings::ownKey('ban_net_after')));
+		$this->assertSame('setting:' . WatchedSettings::ownKey(Keys::responses(AdminChange::ID)), AdminChangeDetector::settingAlertKey(WatchedSettings::ownKey(Keys::responses(AdminChange::ID))), 'the settings the alerts depend on have their own');
 		$this->assertSame('setting:app:password_policy', AdminChangeDetector::settingAlertKey(WatchedSettings::appKey('password_policy', 'minLength')));
 		$this->assertSame('setting:system:trusted_domains', AdminChangeDetector::settingAlertKey(WatchedSettings::systemKey('trusted_domains')));
 		$this->assertSame('setting:' . WatchedSettings::BRUTEFORCE_ALLOWLIST, AdminChangeDetector::settingAlertKey(WatchedSettings::BRUTEFORCE_ALLOWLIST));

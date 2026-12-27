@@ -12,9 +12,12 @@ namespace OCA\IntrusionDetection\Check\Checks\AdminChange;
 use OCA\IntrusionDetection\AdminChange\ActorResolver;
 use OCA\IntrusionDetection\AdminChange\DisplayValue;
 use OCA\IntrusionDetection\AdminChange\WatchedSettings;
+use OCA\IntrusionDetection\Config\AppSettings;
 use OCA\IntrusionDetection\Config\GlobalSettings;
+use OCA\IntrusionDetection\Config\Keys;
 use OCA\IntrusionDetection\Config\ModeState;
 use OCA\IntrusionDetection\Definition\Mode;
+use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
 use OCA\IntrusionDetection\Net\RemoteAddressResolver;
@@ -29,7 +32,9 @@ use OCA\IntrusionDetection\Signal\ISignal;
  * - high: administration rights granted (directly or through a delegated
  *   group), the brute-force allowlist or `trusted_proxies` changed, 2FA
  *   enforcement switched off, the instance secret changed, this app switched off, learning mode started,
- *   a check weakened to Observe or Off, or four-eyes approval switched off;
+ *   a check weakened to Observe or Off, four-eyes approval switched off, the
+ *   config.php lock removed, or these alerts themselves silenced: their
+ *   response taken away, or no email any more for high detections;
  * - medium: an app switched on or off, a group administrator appointed, a
  *   running learning period made longer;
  * - low: everything else.
@@ -62,6 +67,7 @@ class AdminChangeDetector implements IDetector {
 			facts: AdminChangeFacts::fromArray($signal->facts)->of($signal->kind, $signal->actor, $signal->subject, $ip, $signal->alertKey),
 			severity: $signal->severity,
 			mode: $mode,
+			responses: $signal->responses,
 		)];
 	}
 
@@ -71,8 +77,9 @@ class AdminChangeDetector implements IDetector {
 	 * @param mixed $old the display value before (shortened), unused for secrets
 	 * @param mixed $new the display value after (shortened), unused for secrets
 	 * @param bool $foundByWatch found by the config watch, which cannot know who made it
+	 * @param ?list<ResponseType> $responses the check's responses before the change, when they changed
 	 */
-	public static function settingChange(string $key, mixed $old, mixed $new, bool $secret, string $actor, bool $foundByWatch, int $now): AdminChanged {
+	public static function settingChange(string $key, mixed $old, mixed $new, bool $secret, string $actor, bool $foundByWatch, int $now, ?array $responses = null): AdminChanged {
 		$facts = new AdminChangeFacts(
 			setting: $key,
 			secret: $secret,
@@ -80,6 +87,7 @@ class AdminChangeDetector implements IDetector {
 			hasValues: !$secret,
 			old: $secret ? null : DisplayValue::shorten($old),
 			new: $secret ? null : DisplayValue::shorten($new),
+			alwaysEmail: self::endsEmails($key, $old, $new) ? true : null,
 		);
 		return new AdminChanged(
 			AdminChange::KIND_SETTING_CHANGED,
@@ -89,21 +97,56 @@ class AdminChangeDetector implements IDetector {
 			facts: $facts->toArray(),
 			alertKey: self::settingAlertKey($key),
 			withAddress: !$foundByWatch,
+			responses: $responses,
 		);
 	}
 
 	/**
 	 * Changes of this app's settings and of the password policy share one
 	 * notification per hour, so that saving a whole page of settings is one
-	 * notification, not dozens. Every other watched setting has its own.
+	 * notification, not dozens. Every other watched setting has its own, and
+	 * so have the settings the alerts depend on: switching those off must not
+	 * hide in the counter of a harmless change made before.
 	 */
 	public static function settingAlertKey(string $key): string {
+		if (in_array(WatchedSettings::ownName($key), self::alertSettings(), true)) {
+			return 'setting:' . $key;
+		}
 		foreach ([WatchedSettings::ownKey(''), WatchedSettings::appKey(WatchedSettings::PASSWORD_POLICY_APP, '')] as $prefix) {
 			if (str_starts_with($key, $prefix)) {
 				return 'setting:' . rtrim($prefix, ':');
 			}
 		}
 		return 'setting:' . $key;
+	}
+
+	/**
+	 * This app's settings that these alerts depend on.
+	 *
+	 * @return list<string>
+	 */
+	private static function alertSettings(): array {
+		return [
+			GlobalSettings::ENABLED,
+			GlobalSettings::ADMIN_CHANGE_REQUIRE_APPROVAL,
+			GlobalSettings::NOTIFY_ADMIN_EMAIL_MIN_SEVERITY,
+			Keys::mode(AdminChange::ID),
+			Keys::responses(AdminChange::ID),
+		];
+	}
+
+	/**
+	 * Whether a change ends the emails about high detections, and with them
+	 * the emails about the administration changes that matter. Its own alert
+	 * is emailed all the same.
+	 */
+	private static function endsEmails(string $key, mixed $old, mixed $new): bool {
+		return $key === WatchedSettings::ownKey(GlobalSettings::NOTIFY_ADMIN_EMAIL_MIN_SEVERITY) && self::emailsHigh($old) && !self::emailsHigh($new);
+	}
+
+	private static function emailsHigh(mixed $minimum): bool {
+		$severity = is_string($minimum) ? Severity::tryFrom($minimum) : null;
+		return $severity !== null && Severity::High->atLeast($severity);
 	}
 
 	/**
@@ -117,9 +160,18 @@ class AdminChangeDetector implements IDetector {
 		if ($key === WatchedSettings::systemKey('twofactor_enforced') && self::isOn($old) && !self::isOn($new)) {
 			return Severity::High;
 		}
+		if ($key === WatchedSettings::systemKey(AppSettings::LOCK) && self::isOn($old) && !self::isOn($new)) {
+			return Severity::High;
+		}
+		if (self::endsEmails($key, $old, $new)) {
+			return Severity::High;
+		}
 		$name = WatchedSettings::ownName($key);
 		if ($name === null) {
 			return Severity::Low;
+		}
+		if ($name === Keys::responses(AdminChange::ID) && self::notifies($old) && !self::notifies($new)) {
+			return Severity::High;
 		}
 		if (($name === GlobalSettings::ENABLED || $name === GlobalSettings::ADMIN_CHANGE_REQUIRE_APPROVAL) && self::isOn($old) && !self::isOn($new)) {
 			return Severity::High;
@@ -137,6 +189,10 @@ class AdminChangeDetector implements IDetector {
 			return Severity::High;
 		}
 		return Severity::Low;
+	}
+
+	private static function notifies(mixed $responses): bool {
+		return is_array($responses) && in_array(ResponseType::NotifyAdmin->value, $responses, true);
 	}
 
 	private static function isOn(mixed $value): bool {

@@ -45,6 +45,7 @@ final readonly class AdminChangeFacts implements IFacts {
 	 * @param ?string $alertKey changes with the same key share one notification per hour
 	 * @param ?bool $allAdmins every administrator is told
 	 * @param ?bool $outlivesApp the change stops this app, so the administrators are told at once and by means that outlive it
+	 * @param ?bool $alwaysEmail the change ends the alert emails, so it is emailed whatever the setting says now
 	 */
 	public function __construct(
 		public ?string $kind = null,
@@ -70,6 +71,7 @@ final readonly class AdminChangeFacts implements IFacts {
 		public ?string $alertKey = null,
 		public ?bool $allAdmins = null,
 		public ?bool $outlivesApp = null,
+		public ?bool $alwaysEmail = null,
 		public CommonFacts $common = new CommonFacts(),
 	) {
 	}
@@ -102,6 +104,7 @@ final readonly class AdminChangeFacts implements IFacts {
 			FactValues::string($stored, AdminAlerts::FACT_ALERT_KEY),
 			FactValues::bool($stored, AdminAlerts::FACT_ALL_ADMINS),
 			FactValues::bool($stored, AdminAlerts::FACT_OUTLIVES_APP),
+			FactValues::bool($stored, AdminAlerts::FACT_ALWAYS_EMAIL),
 			CommonFacts::fromArray($stored),
 		);
 	}
@@ -135,6 +138,7 @@ final readonly class AdminChangeFacts implements IFacts {
 			$alertKey,
 			true,
 			$this->outlivesApp,
+			$this->alwaysEmail,
 			new CommonFacts(targets: $subject === null ? null : [$subject]),
 		);
 	}
@@ -162,6 +166,7 @@ final readonly class AdminChangeFacts implements IFacts {
 			AdminAlerts::FACT_ALERT_KEY => $this->alertKey,
 			AdminAlerts::FACT_ALL_ADMINS => $this->allAdmins,
 			AdminAlerts::FACT_OUTLIVES_APP => $this->outlivesApp,
+			AdminAlerts::FACT_ALWAYS_EMAIL => $this->alwaysEmail,
 		]);
 		if ($this->hasValues) {
 			// Recorded even when not set: "not set" is a value of a setting.

@@ -57,6 +57,8 @@ class AdminAlerts {
 	public const FACT_ALL_ADMINS = 'alert_all_admins';
 	/** Detection fact: the detection stops this app; tell at once, by means that outlive it */
 	public const FACT_OUTLIVES_APP = 'alert_outlives_app';
+	/** Detection fact: email it whatever notify_admin_email_min_severity says, as the detection is about that setting going quiet */
+	public const FACT_ALWAYS_EMAIL = 'alert_always_email';
 	/** The notifications app's notifier that shows a text given when sending */
 	public const OUTLIVING_APP = 'admin_notifications';
 	public const OUTLIVING_SUBJECT = 'cli';
@@ -190,7 +192,8 @@ class AdminAlerts {
 	private function email(Detection $detection, \Closure $recipients, bool $allAdmins, bool $sendNow, int $bucket, int $now): string {
 		$minimum = Severity::tryFrom($this->settings->notifyAdminEmailMinSeverity());
 		$severity = Severity::tryFrom($detection->getSeverity());
-		if ($minimum === null || $severity === null || !$severity->atLeast($minimum)) {
+		$always = ($detection->getExplanationData()['facts'][self::FACT_ALWAYS_EMAIL] ?? false) === true;
+		if (!$always && ($minimum === null || $severity === null || !$severity->atLeast($minimum))) {
 			return self::EMAIL_BELOW_SEVERITY;
 		}
 		$mailKey = self::alertKey($detection);
