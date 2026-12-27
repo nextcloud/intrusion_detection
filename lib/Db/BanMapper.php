@@ -105,7 +105,7 @@ class BanMapper extends QBMapper {
 	 * @return list<Ban> active bans first by expiry, or every ban when $includeInactive
 	 */
 	public function findList(int $now, bool $includeInactive = false, int $limit = 200, int $offset = 0, ?BanFilter $filter = null): array {
-		if ($filter?->isEmpty()) {
+		if ($filter !== null && $filter->isEmpty()) {
 			return [];
 		}
 		$qb = $this->db->getQueryBuilder();
