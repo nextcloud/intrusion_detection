@@ -41,3 +41,26 @@ export function t<T extends string>(app: string, text: T, vars?: Values<T>, coun
 export function n<S extends string, P extends string>(app: string, singular: S, plural: P, count: number, vars?: Values<S> & Values<P>): string {
 	return translatePlural(app, singular, plural, count, vars, AS_TEXT)
 }
+
+/** A piece of a translated text: plain text, or a placeholder */
+export interface TextPart {
+	text: string
+	/** The placeholder's name, for one that is filled with an element */
+	name?: string
+}
+
+/**
+ * Split a translated text at the placeholders an element takes the place of.
+ * Any other `{placeholder}` stays in the text.
+ *
+ * @param text - The translated text, with its placeholders
+ * @param names - The placeholders to split at
+ */
+export function splitPlaceholders(text: string, names: string[]): TextPart[] {
+	return text.split(/(\{[^{}]+\})/)
+		.filter((part) => part !== '')
+		.map((part) => {
+			const name = part.startsWith('{') ? part.slice(1, -1) : ''
+			return names.includes(name) ? { text: part, name } : { text: part }
+		})
+}

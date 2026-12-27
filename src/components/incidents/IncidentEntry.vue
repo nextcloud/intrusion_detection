@@ -13,7 +13,7 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import OutcomeBadge from '../common/OutcomeBadge.vue'
 import SeverityPill from '../common/SeverityPill.vue'
 import TimeStamp from '../common/TimeStamp.vue'
-import { APP_ID } from '../../utils/format.ts'
+import { APP_ID, formatMoment } from '../../utils/format.ts'
 import { t } from '../../utils/l10n.ts'
 import { kindIcon } from './kinds.ts'
 
@@ -87,7 +87,7 @@ const tone = computed(() => props.entry.severity ?? 'neutral')
 					</div>
 					<div v-if="entry.endsAt">
 						<dt>{{ t(APP_ID, 'Until') }}</dt>
-						<dd><TimeStamp :timestamp="entry.endsAt" /></dd>
+						<dd>{{ formatMoment(entry.endsAt) }}</dd>
 					</div>
 					<div v-if="entry.address">
 						<dt>{{ t(APP_ID, 'Address') }}</dt>

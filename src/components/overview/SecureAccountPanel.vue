@@ -15,6 +15,7 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcProgressBar from '@nextcloud/vue/components/NcProgressBar'
 import TimeStamp from '../common/TimeStamp.vue'
+import TranslatedText from '../common/TranslatedText.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { confirmAccountPasswordReset, logOutAccountEverywhere, reenableLockedAccount, useAccountGuide } from '../../stores/overview.ts'
 import { APP_ID } from '../../utils/format.ts'
@@ -101,12 +102,16 @@ const logOutButtons = computed(() => [
 				{{ n(APP_ID, 'Secure my account: {done} of %n step done', 'Secure my account: {done} of %n steps done', progress.total, { done: progress.done }) }}
 			</span>
 			<NcProgressBar :value="percent" size="small" :aria-label="t(APP_ID, 'Progress of Secure my account')" />
-			<span v-if="progress.startedAt" :class="$style.panel__muted">
-				<template v-if="progress.active">{{ t(APP_ID, 'Started') }}</template>
-				<template v-else-if="progress.closedBy === 'done'">{{ t(APP_ID, 'Finished') }}</template>
-				<template v-else>{{ t(APP_ID, 'Closed by the user without finishing') }}</template>
-				<TimeStamp :timestamp="progress.active ? progress.startedAt : (progress.closedAt ?? progress.startedAt)" />
-			</span>
+			<TranslatedText
+				v-if="progress.startedAt"
+				:class="$style.panel__muted"
+				:text="progress.active
+					? t(APP_ID, 'Started {time}')
+					: (progress.closedBy === 'done' ? t(APP_ID, 'Finished {time}') : t(APP_ID, 'Closed by the user {time} without finishing'))">
+				<template #time>
+					<TimeStamp :timestamp="progress.active ? progress.startedAt : (progress.closedAt ?? progress.startedAt)" />
+				</template>
+			</TranslatedText>
 			<ul :class="$style.panel__steps">
 				<li
 					v-for="step in progress.steps.filter((s) => !s.skipped)"

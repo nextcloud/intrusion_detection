@@ -15,6 +15,7 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import EmptyNote from '../common/EmptyNote.vue'
 import TimeStamp from '../common/TimeStamp.vue'
+import TranslatedText from '../common/TranslatedText.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { decideLogin } from '../../store.ts'
 import { APP_ID } from '../../utils/format.ts'
@@ -87,8 +88,16 @@ function address(approval: LoginApproval): string {
 					<span :class="$style.item__name">{{ approval.displayName }} <span :class="$style.item__uid">{{ approval.uid }}</span></span>
 					<span :class="$style.item__meta">
 						{{ t(APP_ID, 'From {address}', { address: address(approval) }) }} ·
-						{{ t(APP_ID, 'asked') }} <TimeStamp :timestamp="approval.createdAt" /> ·
-						{{ t(APP_ID, 'expires') }} <TimeStamp :timestamp="approval.expiresAt" />
+						<TranslatedText :text="t(APP_ID, 'asked {time}')">
+							<template #time>
+								<TimeStamp :timestamp="approval.createdAt" />
+							</template>
+						</TranslatedText> ·
+						<TranslatedText :text="t(APP_ID, 'expires {time}')">
+							<template #time>
+								<TimeStamp :timestamp="approval.expiresAt" />
+							</template>
+						</TranslatedText>
 					</span>
 				</div>
 				<div :class="$style.item__actions">

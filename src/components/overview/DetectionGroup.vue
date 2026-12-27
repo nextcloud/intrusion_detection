@@ -58,7 +58,8 @@ const title = computed(() => shared.value
 				<span :class="$style.group__facts">
 					<span v-if="first.ip" :class="$style.group__address">{{ first.ip }}</span>
 					<span v-if="first.uid">{{ t(APP_ID, 'account {account}', { account: first.uid }) }}</span>
-					<span>{{ shared ? n(APP_ID, '%n time', '%n times', detections.length) + ' ' : '' }}{{ groupSpan(detections) }}</span>
+					<span v-if="shared">{{ n(APP_ID, '%n time', '%n times', detections.length) }}</span>
+					<span>{{ groupSpan(detections) }}</span>
 				</span>
 			</span>
 			<OutcomeBadge :class="$style.group__outcome" :outcome="first.outcome" />

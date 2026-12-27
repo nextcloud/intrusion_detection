@@ -84,6 +84,11 @@ enforces this on every test run.
   that owns it (for example `DigestSender::STATE`). Only the few small values
   that requests read often stay in the app config, in `State\HotState`. The
   app config holds the settings an administrator chooses.
+- **A text is a whole sentence.** Translators get complete sentences with
+  placeholders, never pieces that code joins. In Vue, an element inside a
+  sentence is a slot of `components/common/TranslatedText.vue`, not
+  `v-html`. `.tx/config` and `.l10nignore` are for Nextcloud's translation
+  sync, which writes the files in `l10n/`.
 - **The plain request path stays cheap.** Registries are lazy class-string
   lists (`CheckRegistry::CHECKS`, `CheckRegistry::DETECTORS`,
   `ResponseEngine::HANDLERS`, `Application::SETUP_CHECKS`). Registering the app reads no constant of

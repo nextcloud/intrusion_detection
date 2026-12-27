@@ -13,6 +13,7 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
+import BlockEnd from '../common/BlockEnd.vue'
 import ReferencePill from '../common/ReferencePill.vue'
 import SeverityPill from '../common/SeverityPill.vue'
 import TimeStamp from '../common/TimeStamp.vue'
@@ -164,9 +165,7 @@ function clear() {
 						<span :class="$style.result__banMain">
 							<code>{{ formatAddress(ban.cidr) }}</code>
 							<ReferencePill :reference="ban.reference" />
-							<span v-if="ban.active" :class="$style.result__muted">
-								{{ t(APP_ID, 'blocked until') }} <TimeStamp :timestamp="ban.expiresAt" />
-							</span>
+							<BlockEnd v-if="ban.active" :class="$style.result__muted" :timestamp="ban.expiresAt" />
 							<span v-else :class="$style.result__muted">
 								{{ ban.liftedAt ? t(APP_ID, 'lifted by {admin}', { admin: ban.liftedBy ?? '' }) : t(APP_ID, 'ended') }}
 							</span>

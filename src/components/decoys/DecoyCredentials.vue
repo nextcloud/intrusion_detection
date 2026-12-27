@@ -16,6 +16,7 @@ import EmptyNote from '../common/EmptyNote.vue'
 import SectionCard from '../common/SectionCard.vue'
 import StateBadge from '../common/StateBadge.vue'
 import TimeStamp from '../common/TimeStamp.vue'
+import TranslatedText from '../common/TranslatedText.vue'
 import CreateDecoyDialog from './CreateDecoyDialog.vue'
 import DecoySecretDialog from './DecoySecretDialog.vue'
 import { useAction } from '../../composables/useAction.ts'
@@ -101,14 +102,21 @@ async function remove() {
 						<span>{{ decoy.format === 'token' ? t(APP_ID, 'Looks like a token') : t(APP_ID, 'Looks like an app password') }}</span>
 						<template v-if="decoy.loginName">
 							<span aria-hidden="true">·</span>
-							<span>{{ t(APP_ID, 'login name') }} <code>{{ decoy.loginName }}</code></span>
+							<TranslatedText :text="t(APP_ID, 'login name {name}')">
+								<template #name>
+									<code>{{ decoy.loginName }}</code>
+								</template>
+							</TranslatedText>
 						</template>
 						<span aria-hidden="true">·</span>
-						<span :class="$style.decoy__created">
-							<span>{{ t(APP_ID, 'created') }}</span>
-							<TimeStamp :timestamp="decoy.createdAt" short />
-							<span v-if="decoy.createdBy">{{ t(APP_ID, 'by {admin}', { admin: decoy.createdBy }) }}</span>
-						</span>
+						<TranslatedText :text="decoy.createdBy ? t(APP_ID, 'created {time} by {admin}') : t(APP_ID, 'created {time}')">
+							<template #time>
+								<TimeStamp :timestamp="decoy.createdAt" short />
+							</template>
+							<template #admin>
+								{{ decoy.createdBy }}
+							</template>
+						</TranslatedText>
 					</span>
 					<span v-if="decoy.loginName && collisions.includes(decoy.loginName)" :class="$style.decoy__problem">
 						<NcIconSvgWrapper inline :path="mdiAlertCircleOutline" :size="16" />
@@ -122,10 +130,11 @@ async function remove() {
 					<StateBadge v-else>
 						{{ t(APP_ID, 'Never used') }}
 					</StateBadge>
-					<span v-if="decoy.lastTriggeredAt" :class="[$style.decoy__last, $style.decoy__created]">
-						<span>{{ t(APP_ID, 'last') }}</span>
-						<TimeStamp :timestamp="decoy.lastTriggeredAt" />
-					</span>
+					<TranslatedText v-if="decoy.lastTriggeredAt" :class="$style.decoy__last" :text="t(APP_ID, 'last used {time}')">
+						<template #time>
+							<TimeStamp :timestamp="decoy.lastTriggeredAt" />
+						</template>
+					</TranslatedText>
 				</div>
 				<NcButton
 					variant="tertiary"
@@ -210,12 +219,6 @@ async function remove() {
 	flex-wrap: wrap;
 	gap: var(--ids-space-1-5);
 	font-size: 0.9em;
-}
-
-.decoy__created {
-	display: inline-flex;
-	flex-wrap: wrap;
-	gap: 0.3em;
 }
 
 .decoy__meta code {

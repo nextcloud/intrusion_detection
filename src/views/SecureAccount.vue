@@ -30,6 +30,7 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcPasswordField from '@nextcloud/vue/components/NcPasswordField'
 import SkeletonBlock from '../components/common/SkeletonBlock.vue'
 import TimeStamp from '../components/common/TimeStamp.vue'
+import TranslatedText from '../components/common/TranslatedText.vue'
 import ChecklistHero from '../components/secure/ChecklistHero.vue'
 import StepCard from '../components/secure/StepCard.vue'
 import { useAction } from '../composables/useAction.ts'
@@ -220,8 +221,11 @@ const dismissButtons = computed(() => [
 							@update:open="openStep = $event ? item.id : null">
 							<template v-if="item.id === 'password'">
 								<p v-if="item.done" :class="$style.text">
-									{{ t(APP_ID, 'You chose a new password.') }}
-									<TimeStamp v-if="item.doneAt" :timestamp="item.doneAt" />
+									<TranslatedText :text="item.doneAt ? t(APP_ID, 'You chose a new password {time}.') : t(APP_ID, 'You chose a new password.')">
+										<template #time>
+											<TimeStamp :timestamp="item.doneAt ?? 0" />
+										</template>
+									</TranslatedText>
 								</p>
 								<NcNoteCard v-else-if="item.managed" type="info" :text="t(APP_ID, 'Your password is managed by your organisation. Ask your administrator to reset it. This step is marked done when they have.')" />
 								<form v-else :class="$style.form" @submit.prevent="submitPassword">
@@ -262,9 +266,11 @@ const dismissButtons = computed(() => [
 											<span :class="$style.row__meta">
 												<span>{{ session.kind === 'app_password' ? t(APP_ID, 'App password') : t(APP_ID, 'Browser session') }}</span>
 												<span v-if="session.address">{{ t(APP_ID, 'created from {address}', { address: session.address }) }}</span>
-												<span v-if="session.lastActivity">
-													{{ t(APP_ID, 'last used') }} <TimeStamp :timestamp="session.lastActivity" />
-												</span>
+												<TranslatedText v-if="session.lastActivity" :text="t(APP_ID, 'last used {time}')">
+													<template #time>
+														<TimeStamp :timestamp="session.lastActivity" />
+													</template>
+												</TranslatedText>
 											</span>
 										</div>
 										<span v-if="session.current" :class="[$style.badge, $style.badge_neutral]">{{ t(APP_ID, 'This device') }}</span>

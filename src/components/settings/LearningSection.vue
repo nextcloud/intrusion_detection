@@ -13,6 +13,7 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import SettingsGroup from '../common/SettingsGroup.vue'
 import TimeStamp from '../common/TimeStamp.vue'
+import TranslatedText from '../common/TranslatedText.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { exportSettings } from '../../services/api.ts'
 import { changeLearning, resetAllSettings, state } from '../../store.ts'
@@ -82,9 +83,11 @@ function download() {
 				{{ t(APP_ID, 'Alerts are still sent.') }}
 			</p>
 			<p :class="[$style.card__state, { [$style.card__state_on]: learning.active }]">
-				<template v-if="learning.active">
-					{{ t(APP_ID, 'Learning ends') }} <TimeStamp :timestamp="learning.until" />.
-				</template>
+				<TranslatedText v-if="learning.active" :text="t(APP_ID, 'Learning ends {time}.')">
+					<template #time>
+						<TimeStamp :timestamp="learning.until" />
+					</template>
+				</TranslatedText>
 				<template v-else>
 					{{ t(APP_ID, 'Learning mode is off; checks set to Protect act.') }}
 				</template>

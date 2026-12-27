@@ -14,6 +14,7 @@ import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import TimeStamp from '../common/TimeStamp.vue'
+import TranslatedText from '../common/TranslatedText.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { decideAdminGrant } from '../../store.ts'
 import { APP_ID } from '../../utils/format.ts'
@@ -89,8 +90,16 @@ function decide(request: AdminGrantRequest, approve: boolean) {
 						<template v-if="request.kind !== 'settings'">
 							{{ t(APP_ID, 'Group {group}', { group: request.group }) }} ·
 						</template>
-						{{ t(APP_ID, 'asked') }} <TimeStamp :timestamp="request.createdAt" /> ·
-						{{ t(APP_ID, 'expires') }} <TimeStamp :timestamp="request.expiresAt" />
+						<TranslatedText :text="t(APP_ID, 'asked {time}')">
+							<template #time>
+								<TimeStamp :timestamp="request.createdAt" />
+							</template>
+						</TranslatedText> ·
+						<TranslatedText :text="t(APP_ID, 'expires {time}')">
+							<template #time>
+								<TimeStamp :timestamp="request.expiresAt" />
+							</template>
+						</TranslatedText>
 					</span>
 				</div>
 				<div :class="$style.item__actions">

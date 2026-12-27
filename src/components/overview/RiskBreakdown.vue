@@ -7,6 +7,7 @@
 import type { Risk } from '../../types.ts'
 
 import { computed } from 'vue'
+import TranslatedText from '../common/TranslatedText.vue'
 import { APP_ID } from '../../utils/format.ts'
 import { t } from '../../utils/l10n.ts'
 
@@ -30,6 +31,9 @@ function position(value: number): string {
 function signed(points: number): string {
 	return points > 0 ? `+${points}` : String(points)
 }
+
+// TRANSLATORS A limit of a check, for example "Failed logins: 3 instead of 10"
+const lowered = t(APP_ID, '{limit}: {value} instead of {usual}')
 </script>
 
 <template>
@@ -73,11 +77,17 @@ function signed(points: number): string {
 			</p>
 			<ul :class="$style.risk__limits">
 				<li v-for="limit in risk.lowered" :key="limit.param">
-					{{ limit.label }}:
-					<strong>{{ limit.effective }}</strong>
-					<span :class="[$style.risk__muted, $style.risk__instead]">
-						{{ t(APP_ID, 'instead of {limit}', { limit: limit.plain }) }}
-					</span>
+					<TranslatedText :text="lowered">
+						<template #limit>
+							{{ limit.label }}
+						</template>
+						<template #value>
+							<strong>{{ limit.effective }}</strong>
+						</template>
+						<template #usual>
+							{{ limit.plain }}
+						</template>
+					</TranslatedText>
 				</li>
 			</ul>
 		</div>
@@ -255,9 +265,5 @@ function signed(points: number): string {
 .risk__muted {
 	composes: muted from '../../styles/shared.module.css';
 	margin: 0;
-}
-
-.risk__instead {
-	margin-inline-start: 0.3em;
 }
 </style>

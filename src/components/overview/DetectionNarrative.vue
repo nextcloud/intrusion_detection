@@ -10,6 +10,7 @@ import { mdiChevronDown, mdiContentCopy, mdiFileDocumentAlertOutline, mdiFormatL
 import { computed, ref, useId } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import BlockEnd from '../common/BlockEnd.vue'
 import ReferencePill from '../common/ReferencePill.vue'
 import TimeStamp from '../common/TimeStamp.vue'
 import RiskBreakdown from './RiskBreakdown.vue'
@@ -141,9 +142,7 @@ async function copyText() {
 					<li v-for="ban in activeBans" :key="ban.id" :class="$style.narrative__ban">
 						<code>{{ formatAddress(ban.cidr) }}</code>
 						<ReferencePill :reference="ban.reference" />
-						<span :class="$style.narrative__muted">
-							{{ t(APP_ID, 'until') }} <TimeStamp :timestamp="ban.expiresAt" />
-						</span>
+						<BlockEnd :class="$style.narrative__muted" :timestamp="ban.expiresAt" />
 					</li>
 				</ul>
 			</section>
