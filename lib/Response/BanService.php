@@ -37,8 +37,9 @@ use OCP\Security\ISecureRandom;
  *   are blocked within 24 hours, the /24 is blocked too.
  * - IPv6 is blocked as a /64. Once BAN_NET_AFTER /64s of one /56 are blocked
  *   within 24 hours, the /56 is blocked; once BAN_NET_AFTER² /64s of one /48
- *   are, the /48 (an attacker who controls a whole /48 rarely hits one /56
- *   three times).
+ *   in at least BAN_NET_AFTER of its /56s are, the /48 (an attacker who
+ *   controls a whole /48 rarely hits one /56 three times). Many /64s of one
+ *   /56 are one customer: they never block the customers next to it.
  * - Loopback, the server's own address and the brute-force allowlist are
  *   never blocked, not even inside a network. Automatic blocks also spare
  *   shared addresses, an unconfigured reverse proxy and the addresses of
@@ -432,25 +433,25 @@ class BanService implements IPurges {
 			$prefix = substr($source->netKey, 0, (int)strrpos($source->netKey, '.') + 1);
 			// The addresses of the /24: one to three digits after the prefix, never the /24 key itself.
 			$addresses = new KeyMatch([], [$prefix . '_', $prefix . '__', $prefix . '___']);
-			$candidates = [[$source->netKey, $addresses, new KeyMatch([$source->netKey]), $netAfter, [$source->netKey]]];
+			$candidates = [[$source->netKey, $addresses, new KeyMatch([$source->netKey]), $netAfter, 1, [$source->netKey]]];
 		} else {
 			$key48 = Ipv6Networks::key($source, 48);
 			$key56 = Ipv6Networks::key($source, 56);
 			$in48 = KeyMatch::slash64sIn($key48);
 			$in56 = KeyMatch::slash64sIn($key56);
 			$candidates = [
-				[$key48, $in48, $in48, $netAfter * $netAfter, [$key48]],
-				[$key56, $in56, $in56, $netAfter, [$key56, $key48]],
+				[$key48, $in48, $in48, $netAfter * $netAfter, $netAfter, [$key48]],
+				[$key56, $in56, $in56, $netAfter, 1, [$key56, $key48]],
 			];
 		}
-		foreach ($candidates as [$netKey, $members, $loginKeys, $threshold, $covering]) {
+		foreach ($candidates as [$netKey, $members, $loginKeys, $threshold, $slash56s, $covering]) {
 			// Most blocks are far from a network block: decided without the lock, checked again under it.
-			if (count($this->mapper->activeKeysIn($members, $now - 86400, $now)) < $threshold || $this->activeFor($covering, $now) !== null) {
+			if (!self::reaches($this->mapper->activeKeysIn($members, $now - 86400, $now), $threshold, $slash56s) || $this->activeFor($covering, $now) !== null) {
 				continue;
 			}
-			$ban = $this->locks->run('ban', $netKey, function () use ($netKey, $members, $loginKeys, $threshold, $covering, $checkId, $detectionId, $uid, $now): ?Ban {
+			$ban = $this->locks->run('ban', $netKey, function () use ($netKey, $members, $loginKeys, $threshold, $slash56s, $covering, $checkId, $detectionId, $uid, $now): ?Ban {
 				$blocked = $this->mapper->activeKeysIn($members, $now - 86400, $now);
-				if (count($blocked) < $threshold || $this->activeFor($covering, $now) !== null
+				if (!self::reaches($blocked, $threshold, $slash56s) || $this->activeFor($covering, $now) !== null
 					|| $this->exemptions->forNetwork($netKey, $loginKeys, $now, $checkId, $uid) !== null) {
 					return null;
 				}
@@ -462,6 +463,29 @@ class BanService implements IPurges {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Whether enough addresses of a network are blocked to block all of it.
+	 *
+	 * @param array<string, int> $blocked by ban key
+	 * @param int $slash56s in how many different /56s they must be, for IPv6; 1 is no condition
+	 */
+	private static function reaches(array $blocked, int $threshold, int $slash56s): bool {
+		if (count($blocked) < $threshold) {
+			return false;
+		}
+		if ($slash56s <= 1) {
+			return true;
+		}
+		$found = [];
+		foreach (array_keys($blocked) as $banKey) {
+			$source = SourceKey::tryFromIpKey($banKey);
+			if ($source !== null) {
+				$found[Ipv6Networks::key($source, 56)] = true;
+			}
+		}
+		return count($found) >= $slash56s;
 	}
 
 	private function insert(
