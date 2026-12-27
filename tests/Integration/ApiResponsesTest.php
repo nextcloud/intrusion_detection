@@ -39,7 +39,7 @@ class ApiResponsesTest extends IntegrationTestCase {
 		'GET /api/v1/detections' => [200, ['detections', 'hasMore', 'latest']],
 		'GET /api/v1/stats/daily' => [200, ['days', 'timezone']],
 		'GET /api/v1/bans' => [200, ['bans', 'hasMore', 'activeCount', 'limits']],
-		'GET /api/v1/lookup' => [200, ['kind', 'query', 'bans', 'detections', 'user']],
+		'GET /api/v1/lookup' => [200, ['kind', 'query', 'bans', 'detections', 'user', 'restrictions']],
 		'GET /api/v1/learning' => [200, ['active', 'until', 'daysLeft', 'minDays', 'maxDays']],
 		'GET /api/v1/learning/recap' => [200, ['recap']],
 		'GET /api/v1/settings' => [200, ['settings', 'templates']],

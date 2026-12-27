@@ -230,7 +230,7 @@ class DetectionApiController extends AdminOCSController {
 	 */
 	#[ApiRoute(verb: 'GET', url: '/api/v1/lookup')]
 	public function lookup(string $q = ''): DataResponse {
-		return new DataResponse($this->lookupService->lookup($q, $this->l));
+		return new DataResponse($this->lookupService->lookup($q, $this->l, $this->actor()));
 	}
 
 	/**

@@ -334,12 +334,26 @@ namespace OCA\IntrusionDetection;
  *     risk: ?IntrusionDetectionRisk,
  * }
  *
+ * @psalm-type IntrusionDetectionAccountRestriction = array{
+ *     kind: 'password_change'|'protection'|'breached_password'|'remembered_devices',
+ *     text: string,
+ *     action: string,
+ *     question: string,
+ *     ending: string,
+ *     since: ?int,
+ *     until: ?int,
+ *     detectionId: ?string,
+ *     canEnd: bool,
+ *     refusal: ?string,
+ * }
+ *
  * @psalm-type IntrusionDetectionLookup = array{
  *     kind: 'reference'|'address'|'user'|'none',
  *     query: string,
  *     bans: list<IntrusionDetectionBan>,
  *     detections: list<IntrusionDetectionDetection>,
  *     user: ?array{uid: string, displayName: string},
+ *     restrictions: list<IntrusionDetectionAccountRestriction>,
  * }
  *
  * @psalm-type IntrusionDetectionGlobalSetting = array{

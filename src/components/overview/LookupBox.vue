@@ -16,6 +16,7 @@ import NcTextField from '@nextcloud/vue/components/NcTextField'
 import ReferencePill from '../common/ReferencePill.vue'
 import SeverityPill from '../common/SeverityPill.vue'
 import TimeStamp from '../common/TimeStamp.vue'
+import AccountRestrictions from './AccountRestrictions.vue'
 import { useAnnouncer } from '../../composables/useAnnouncer.ts'
 import { useIncidentReport } from '../../composables/useIncidentReport.ts'
 import { useLookup } from '../../stores/overview.ts'
@@ -198,6 +199,12 @@ function clear() {
 						</NcButton>
 					</li>
 				</ul>
+
+				<AccountRestrictions
+					v-if="result.user && result.restrictions.length > 0"
+					:uid="result.user.uid"
+					:restrictions="result.restrictions"
+					@changed="reload" />
 
 				<template v-if="result.detections.length > 0">
 					<h5 :class="$style.result__subheading">

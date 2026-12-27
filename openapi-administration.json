@@ -60,6 +60,65 @@
                     }
                 }
             },
+            "AccountRestriction": {
+                "type": "object",
+                "required": [
+                    "kind",
+                    "text",
+                    "action",
+                    "question",
+                    "ending",
+                    "since",
+                    "until",
+                    "detectionId",
+                    "canEnd",
+                    "refusal"
+                ],
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "password_change",
+                            "protection",
+                            "breached_password",
+                            "remembered_devices"
+                        ]
+                    },
+                    "text": {
+                        "type": "string"
+                    },
+                    "action": {
+                        "type": "string"
+                    },
+                    "question": {
+                        "type": "string"
+                    },
+                    "ending": {
+                        "type": "string"
+                    },
+                    "since": {
+                        "type": "integer",
+                        "format": "int64",
+                        "nullable": true
+                    },
+                    "until": {
+                        "type": "integer",
+                        "format": "int64",
+                        "nullable": true
+                    },
+                    "detectionId": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "canEnd": {
+                        "type": "boolean"
+                    },
+                    "refusal": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                }
+            },
             "Action": {
                 "type": "object",
                 "required": [
@@ -2478,7 +2537,8 @@
                     "query",
                     "bans",
                     "detections",
-                    "user"
+                    "user",
+                    "restrictions"
                 ],
                 "properties": {
                     "kind": {
@@ -2519,6 +2579,12 @@
                             "displayName": {
                                 "type": "string"
                             }
+                        }
+                    },
+                    "restrictions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AccountRestriction"
                         }
                     }
                 }
@@ -4351,6 +4417,222 @@
         }
     },
     "paths": {
+        "/ocs/v2.php/apps/intrusion_detection/api/v1/account-restrictions/{kind}": {
+            "delete": {
+                "operationId": "account_restrictions-end",
+                "summary": "End something that applies to an account",
+                "description": "With four-eyes approval, administrators cannot end what holds their own account. Without it, their login must have proved more than the password.\nThis endpoint requires admin access\nThis endpoint requires password confirmation",
+                "tags": [
+                    "account_restrictions"
+                ],
+                "security": [
+                    {
+                        "bearer_auth": []
+                    },
+                    {
+                        "basic_auth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "kind",
+                        "in": "path",
+                        "description": "What to end",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "password_change",
+                                "protection",
+                                "breached_password",
+                                "remembered_devices"
+                            ],
+                            "pattern": "^(password_change|protection|breached_password|remembered_devices)$"
+                        }
+                    },
+                    {
+                        "name": "uid",
+                        "in": "query",
+                        "description": "The account",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "OCS-APIRequest",
+                        "in": "header",
+                        "description": "Required to be true for the API request to pass",
+                        "required": true,
+                        "schema": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Whether it applied until now, and what still applies to the account",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "ended",
+                                                        "restrictions"
+                                                    ],
+                                                    "properties": {
+                                                        "ended": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "restrictions": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "$ref": "#/components/schemas/AccountRestriction"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "It cannot be ended by this administrator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/Error"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The account does not exist",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current user is not logged in",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Logged in account must be an admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/ocs/v2.php/apps/intrusion_detection/api/v1/detections/{id}/sessions/end": {
             "post": {
                 "operationId": "account_sessions-end",
@@ -13730,6 +14012,10 @@
         }
     },
     "tags": [
+        {
+            "name": "account_restrictions",
+            "description": "Ends what the app applies to an account, for the lookup on the admin page: a required new password, the extra protection, the result of the breached password check, the remembered devices."
+        },
         {
             "name": "account_sessions",
             "description": "Ends every session and app password of the account a detection is about, for an administrator who handles the detection."

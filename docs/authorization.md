@@ -21,6 +21,25 @@ Changes of settings, blocks, decoys and accounts need a recent password
 confirmation, and every change is written to the audit log. Rejecting a
 request for approval needs no password, so that stopping one is quick.
 
+### Ending what applies to an account
+
+The lookup on the Overview shows what applies to an account: a required new
+password, the extra protection while its password is being guessed, a leaked
+password and the remembered devices. Administrators can end each of them,
+like with `occ intrusion:user`, and both write the same audit log entries.
+
+These protect an account against someone who knows its password, and that
+person also passes the password confirmation. So an administrator does not
+end them alone for their **own** account:
+
+- with four-eyes approval on, another administrator has to do it;
+- without it, the login must have proved more than the password (a second
+  factor, an email code, an approval or a remembered device), like "Yes, it
+  was me".
+
+Forgetting remembered devices makes an account safer, so it is always
+allowed. `occ` is not held back, as elsewhere.
+
 ## Users
 
 The personal security page and its API show only the logged-in user's

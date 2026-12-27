@@ -300,7 +300,7 @@ class StepUpTest extends StepUpTestCase {
 		$this->assertSame(1, $this->unconfirmedRows());
 
 		$l = Server::get(IFactory::class)->get(Application::APP_ID, 'en');
-		$found = Server::get(LookupService::class)->lookup(strtolower((string)$stepUp->reference), $l);
+		$found = Server::get(LookupService::class)->lookup(strtolower((string)$stepUp->reference), $l, 'ids_admin');
 		$this->assertSame('reference', $found['kind']);
 		$this->assertSame($detections[0]->getId(), $found['detections'][0]['id'] ?? null, 'The reference leads the administrator to the refusal');
 	}
