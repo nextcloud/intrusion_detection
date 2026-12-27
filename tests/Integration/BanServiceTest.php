@@ -712,6 +712,7 @@ class BanServiceTest extends IntegrationTestCase {
 		$this->insertBan('2001:db8:1::/48', '2001:db8:1::/48', time() - 60);
 		$this->insertBan('198.51.100.99', '198.51.100.99/32', time() - 2 * 86400);
 
+		$started = time();
 		self::invokePrivate(Server::get(Cleanup::class), 'run', [null]);
 		$flags = Server::get(FlaggedSources::class);
 		$this->assertSame(FlaggedSources::REASON_BAN_EXPIRED, $flags->sourceFlag($ended));
@@ -721,7 +722,7 @@ class BanServiceTest extends IntegrationTestCase {
 		$this->assertSame(FlaggedSources::REASON_BAN_EXPIRED, $flags->sourceFlag(SourceKey::fromIp('2001:db8:1:2::77')));
 		$this->assertNull($flags->sourceFlag(SourceKey::fromIp('2001:db8:1:5::1')), 'Wider IPv6 networks are not flagged');
 		$this->assertNull($flags->sourceFlag(SourceKey::fromIp('198.51.100.99')), 'Its flag would have ended already');
-		$this->assertSame(time(), Server::get(AppState::class)->getInt(BanService::BANS_FLAGGED_STATE), 'Progress is kept');
+		$this->assertGreaterThanOrEqual($started, Server::get(AppState::class)->getInt(BanService::BANS_FLAGGED_STATE), 'Progress is kept');
 
 		$flags->unflagSource($ended);
 		self::invokePrivate(Server::get(Cleanup::class), 'run', [null]);

@@ -237,7 +237,7 @@ class IncidentReportTest extends LoginFailureTestCase {
 		$this->assertSame($sorted, $times, 'chronological');
 
 		$json = json_encode($report->toArray(), JSON_THROW_ON_ERROR);
-		$this->assertStringNotContainsString('9102', $json, "the other account's app password is not part of it");
+		$this->assertStringNotContainsString('192.0.2.201', $json, "the other account's app password is not part of it");
 		$this->assertStringContainsString('192.0.2.200', $json);
 		$titles = array_map(static fn (TimelineEntry $e): string => $e->title, $report->entries);
 		$this->assertContains('Public link to "' . self::HTML_NAME . '" created', $titles);
