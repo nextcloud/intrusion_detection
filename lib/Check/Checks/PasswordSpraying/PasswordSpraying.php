@@ -96,6 +96,7 @@ final class PasswordSpraying implements ICheck, IExplainsDetection, ISimulatable
 				],
 			),
 			simulatable: true,
+			accountAlerts: CheckDefinition::VICTIM_ALERTS,
 		);
 	}
 

@@ -13,6 +13,7 @@ use OCA\IntrusionDetection\AppInfo\Application;
 use OCA\IntrusionDetection\Check\CheckRegistry;
 use OCA\IntrusionDetection\Config\AppSettings;
 use OCA\IntrusionDetection\Db\Detection;
+use OCA\IntrusionDetection\Definition\CheckDefinition;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Explain\DetectionHeadline;
 use OCA\IntrusionDetection\Explain\NarrativeBuilder;
@@ -28,6 +29,14 @@ use OCP\Notification\IManager as INotificationManager;
  *
  * - Bell: at most one notification per check, source and hour. Further hits
  *   in that hour only raise the counter it shows (the notifier reads it live).
+ *   An attack from many sources is bounded as well: after
+ *   {@see CheckDefinition::$adminAlerts} sources of a check in an hour, all
+ *   others share one notification that counts them and opens the filtered
+ *   list ({@see self::SUBJECT_MANY}). Checks whose every detection names an
+ *   account or a decoy that needs help have a much higher limit.
+ *   Administration changes and locked accounts ({@see self::FACT_ALERT_KEY},
+ *   {@see self::FACT_ALL_ADMINS}, {@see self::FACT_OUTLIVES_APP}) have none:
+ *   no attack from outside can raise many of them.
  * - Email: only for detections of at least `notify_admin_email_min_severity`,
  *   and at most one per check and hour. Admins without an email address get
  *   the bell only. The email is queued ({@see MailQueue}) and sent by
@@ -43,12 +52,23 @@ use OCP\Notification\IManager as INotificationManager;
  * stop with it. Its email is sent at once, and its bell notification goes
  * through the admin notifications of Nextcloud's notifications app, with
  * the text written in each recipient's language when it is sent.
+ *
+ * The bell notifications are sent in the request that raised the detection,
+ * not by a background job: where cron runs through page views, a job can wait
+ * for hours, and the first minutes matter most. The limit above and
+ * {@see AdminRecipients::MAX} bound what an attack can cause, and the push
+ * messages go out together after the last recipient.
  */
 class AdminAlerts {
 	private ?DetectionHeadline $headlines = null;
 
 	public const SUBJECT = 'detection';
+	/** The one notification that the sources beyond the limit share */
+	public const SUBJECT_MANY = 'many_detections';
 	public const OBJECT_TYPE = 'alert';
+	/** Counter source key prefix of the sources an hour's alerts were about: addresses or accounts */
+	public const MANY_KEY = '@bell:';
+	public const MANY_ACCOUNTS = self::MANY_KEY . 'u';
 	/** Counter source key for the email limit, which is per check only */
 	public const MAIL_KEY = '@mail';
 	/** Detection fact: aggregate by this key instead of the source, for checks that report changes rather than attacks */
@@ -63,6 +83,8 @@ class AdminAlerts {
 
 	public const BELL_SENT = 'sent';
 	public const BELL_AGGREGATED = 'aggregated';
+	/** Told by the one notification that the sources beyond the limit share */
+	public const BELL_SHARED = 'shared';
 	public const EMAIL_SENT = 'sent';
 	public const EMAIL_QUEUED = 'queued';
 	public const EMAIL_LIMITED = 'limited';
@@ -103,24 +125,32 @@ class AdminAlerts {
 			return $recipients ??= $this->recipients->users($allAdmins);
 		};
 
+		$bell = self::BELL_AGGREGATED;
 		if ($first) {
-			$this->alerts->setRecipients($alertId, count($load()));
-			foreach ($load() as $user) {
-				if ($outlives) {
-					$this->notifyOutliving($detection, $user, $now);
-					continue;
+			$many = $this->countSource($detection, $bucket, $now);
+			if ($many === null) {
+				$bell = self::BELL_SENT;
+				$this->alerts->setRecipients($alertId, count($load()));
+				$this->ring($load(), function (IUser $user) use ($outlives, $detection, $alertId, $checkId, $now): void {
+					if ($outlives) {
+						$this->notifyOutliving($detection, $user, $now);
+						return;
+					}
+					$this->notify($user, self::SUBJECT, ['alert' => $alertId, 'detection' => (string)$detection->getId(), 'check' => $checkId], $now);
+				});
+			} else {
+				$bell = self::BELL_SHARED;
+				// Told already, by the request that went over the limit first. Of parallel ones, one claims it.
+				$told = $many['recipients'];
+				if ($told === null) {
+					$told = count($load());
+					if ($this->alerts->claim($many['id'], $told)) {
+						$this->ring($load(), function (IUser $user) use ($many, $checkId, $now): void {
+							$this->notify($user, self::SUBJECT_MANY, ['alert' => $many['id'], 'check' => $checkId], $now);
+						});
+					}
 				}
-				$notification = $this->notifications->createNotification();
-				$notification->setApp(Application::APP_ID)
-					->setUser($user->getUID())
-					->setDateTime(new \DateTime('@' . $now))
-					->setObject(self::OBJECT_TYPE, $alertId)
-					->setSubject(self::SUBJECT, [
-						'alert' => $alertId,
-						'detection' => (string)$detection->getId(),
-						'check' => $checkId,
-					]);
-				$this->notifications->notify($notification);
+				$this->alerts->setRecipients($alertId, $told);
 			}
 		}
 
@@ -129,10 +159,70 @@ class AdminAlerts {
 		return [
 			'alert' => $alertId,
 			'hits' => $counter['hits'] ?? 1,
-			'bell' => $first ? self::BELL_SENT : self::BELL_AGGREGATED,
+			'bell' => $bell,
 			'email' => $email,
 			'recipients' => $recipients === null ? ($counter['recipients'] ?? 0) : count($recipients),
 		];
+	}
+
+	/**
+	 * Count the source of a new alert towards the limit of its check.
+	 *
+	 * Each request counts itself before it reads the number, so parallel
+	 * requests never send more single notifications than the limit.
+	 *
+	 * @return ?array{id: string, recipients: ?int} the counter all sources beyond the limit share, or null when this source gets its own notification
+	 */
+	private function countSource(Detection $detection, int $bucket, int $now): ?array {
+		$facts = $detection->getExplanationData()['facts'] ?? [];
+		[$kind] = explode(':', self::sourceKey($detection));
+		if (!in_array($kind, ['ip', 'u'], true) || ($facts[self::FACT_ALL_ADMINS] ?? false) === true || ($facts[self::FACT_OUTLIVES_APP] ?? false) === true) {
+			return null;
+		}
+		$definition = $this->registry->find($detection->getCheckId());
+		$limit = $definition?->adminAlerts ?? CheckDefinition::ADMIN_ALERTS;
+		$key = self::MANY_KEY . $kind;
+		if ($definition?->accountAlerts !== null && $detection->getUid() !== null) {
+			// Counted apart, so that the addresses of an attack do not use up the limit of the accounts it got into.
+			$limit = $definition->accountAlerts;
+			$key .= ':account';
+		}
+		[$id] = $this->alerts->hit($detection->getCheckId(), $key, $bucket, (string)$detection->getId(), $now);
+		$counter = $this->alerts->find($id);
+		return $counter !== null && $counter['hits'] > $limit ? ['id' => $id, 'recipients' => $counter['recipients']] : null;
+	}
+
+	/**
+	 * Notify every recipient. Push messages are held back until the last one,
+	 * so they are one request to the push service.
+	 *
+	 * @param list<IUser> $users
+	 * @param \Closure(IUser): void $notify
+	 */
+	private function ring(array $users, \Closure $notify): void {
+		$deferred = $this->notifications->defer();
+		try {
+			foreach ($users as $user) {
+				$notify($user);
+			}
+		} finally {
+			if ($deferred) {
+				$this->notifications->flush();
+			}
+		}
+	}
+
+	/**
+	 * @param array<string, string> $parameters
+	 */
+	private function notify(IUser $user, string $subject, array $parameters, int $now): void {
+		$notification = $this->notifications->createNotification();
+		$notification->setApp(Application::APP_ID)
+			->setUser($user->getUID())
+			->setDateTime(new \DateTime('@' . $now))
+			->setObject(self::OBJECT_TYPE, $parameters['alert'])
+			->setSubject($subject, $parameters);
+		$this->notifications->notify($notification);
 	}
 
 	/**

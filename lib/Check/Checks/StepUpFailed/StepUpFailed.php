@@ -74,6 +74,7 @@ final class StepUpFailed implements ICheck, IExplainsDetection, IExplainsToUser,
 				data: $l->t('Detections: the account, the address, why the login needed confirmation and how it failed. The code itself is never stored: only a hash of it is kept in the session until it is used or expires.'),
 			),
 			internal: true,
+			adminAlerts: CheckDefinition::VICTIM_ALERTS,
 		);
 	}
 

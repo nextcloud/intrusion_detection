@@ -115,7 +115,7 @@ function test() {
 <template>
 	<SectionCard level="h4" :heading="t(APP_ID, 'Who is notified')" :icon="mdiAccountGroupOutline">
 		<template #description>
-			{{ t(APP_ID, 'Members of these groups get the administrator alerts, at most one per check, address and hour.') }}
+			{{ t(APP_ID, 'Members of these groups get the administrator alerts, at most one per check, address and hour. When many addresses attack at once, one notification counts them all.') }}
 		</template>
 		<form :class="$style.form" @submit.prevent="save">
 			<div :class="$style.field">

@@ -20,6 +20,13 @@ describe('links of the admin page', () => {
 		expect(resolveLink('#detection-42')).toEqual({ tab: 'overview', check: null, section: null, detection: '42' })
 	})
 
+	test('the detections of a check are listed on the overview', () => {
+		expect(resolveLink('#detections/credential_stuffing')).toEqual({ tab: 'overview', check: 'credential_stuffing', section: 'overview-detections', detection: null })
+		expect(resolveLink('#detections')).toBeNull()
+		expect(resolveLink('#detections/a/b')).toBeNull()
+		expect(resolveLink('#detections/<script>')).toBeNull()
+	})
+
 	test('a snowflake id beyond the precision of a number stays exact', () => {
 		expect(resolveLink('#detection-9007199254740993123')).toMatchObject({ detection: '9007199254740993123' })
 		expect(resolveLink('#approval-9007199254740993123')).toMatchObject({ section: 'approval-9007199254740993123' })

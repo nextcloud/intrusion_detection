@@ -79,6 +79,7 @@ final class SecondFactorFailed implements ICheck, IExplainsDetection, IExplainsT
 				wrong: $l->t('Someone who mistypes their code several times in a row, for example because the clock of their phone is wrong. They are logged out, must choose a new password, and their address is blocked for a while. Raise the limits, or switch blocking off for this check, if this happens to your users.'),
 				data: $l->t('Failed second-factor attempts: the address, the account and the time, deleted after 1 hour. The failures of one login are counted in its session. App passwords: which session and address created them, deleted after 30 days, so that ending a session also ends the app passwords made from it.'),
 			),
+			adminAlerts: CheckDefinition::VICTIM_ALERTS,
 		);
 	}
 

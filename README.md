@@ -240,7 +240,7 @@ Everything lives under **Administration settings → Intrusion detection**, in f
 
 **Four-eyes approval.** With "A second administrator approves new administrators" on, someone added to the admin group, or to a group with delegated administration settings, from the web or the API waits until another administrator approves. Switching that approval or intrusion detection off from the admin page, lowering the admin change alerts below Protect and "Reset all settings" wait for another administrator the same way. `occ` is not held back, and is reported. To make these settings unchangeable even with `occ`, set `'intrusion_detection.locked' => true` in `config.php`; see [Who may do what](docs/authorization.md).
 
-**Notifications and digest.** Admins in the chosen groups get a notification at most once per check, address and hour, and an email for severity High and above. A weekly digest (Monday 08:00, or daily, or off) sums up how each check did and what is still open.
+**Notifications and digest.** Admins in the chosen groups get a notification at most once per check, address and hour (after 5 addresses in an hour the rest share one that counts them; after 50 where an account may be compromised), and an email for severity High and above. A weekly digest (Monday 08:00, or daily, or off) sums up how each check did and what is still open.
 
 <details>
 <summary><strong>Notification and digest settings</strong> (screenshot)</summary>

@@ -67,6 +67,7 @@ final class UserDenied implements ICheck, IExplainsDetection, IExplainsToUser, I
 				data: $l->t('Detections: the account, the event the answer was about and what was done.'),
 			),
 			internal: true,
+			adminAlerts: CheckDefinition::VICTIM_ALERTS,
 		);
 	}
 

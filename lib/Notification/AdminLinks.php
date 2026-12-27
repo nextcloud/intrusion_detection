@@ -37,6 +37,13 @@ class AdminLinks {
 	}
 
 	/**
+	 * The list on the overview, filtered to the detections of a check.
+	 */
+	public function detectionsOf(string $checkId): string {
+		return $this->adminPage() . '#detections/' . $checkId;
+	}
+
+	/**
 	 * The recap of the learning period that ended last, on the overview.
 	 */
 	public function learningRecap(): string {

@@ -68,6 +68,7 @@ final class LoginFlowMismatch implements ICheck, IExplainsDetection, IExplainsTo
 				wrong: $l->t('Someone who starts the request on their laptop at home and approves it on their phone over mobile data, or who leaves the login page open for a while. They are asked "Was this you?", and nothing is disconnected for a medium rating unless you switch it on.'),
 				data: $l->t('Detections: both addresses, the age of the request, the name of the new device and the account.'),
 			),
+			adminAlerts: CheckDefinition::VICTIM_ALERTS,
 		);
 	}
 
