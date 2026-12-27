@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Paths the translation tool (create-pot-files) skips, by prefix.
+
+# Built files
+js/
+# Third-party code and tools
+composer/
+vendor-bin/
+# Tests
+tests/
+src/tests/
+src/utils/l10n.spec.ts
+# Generated API types
+src/types/openapi/
