@@ -18,6 +18,7 @@ import ShowMore from '../common/ShowMore.vue'
 import SkeletonBlock from '../common/SkeletonBlock.vue'
 import StateBadge from '../common/StateBadge.vue'
 import TimeStamp from '../common/TimeStamp.vue'
+import TranslatedText from '../common/TranslatedText.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { saveSettings, state } from '../../store.ts'
 import { useFirewallExport } from '../../stores/blocks.ts'
@@ -190,9 +191,11 @@ function setFormat(id: string, on: boolean) {
 					<li v-for="node in nodes" :key="node.name" :class="$style.node">
 						<code :class="$style.node__name">{{ node.name }}</code>
 						<span :class="$style.muted">
-							<template v-if="node.lastWriteAt">
-								{{ t(APP_ID, 'Last written') }} <TimeStamp :timestamp="node.lastWriteAt" />
-							</template>
+							<TranslatedText v-if="node.lastWriteAt" :text="t(APP_ID, 'Last written {time}')">
+								<template #time>
+									<TimeStamp :timestamp="node.lastWriteAt" />
+								</template>
+							</TranslatedText>
 							<template v-else>{{ t(APP_ID, 'No files written yet') }}</template>
 						</span>
 						<span v-if="node.errorText" :class="$style.node__problem">{{ node.errorText }}</span>

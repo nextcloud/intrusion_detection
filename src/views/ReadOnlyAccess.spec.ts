@@ -85,7 +85,7 @@ describe('the page with read-only access', () => {
 		const wrapper = await mountPage()
 		await wrapper.get('[data-test="detection-summary"]').trigger('click')
 		await flushPromises()
-		const narrative = wrapper.get('[data-test="detection-group"]').text()
+		const narrative = wrapper.getComponent({ name: 'DetectionNarrative' }).text()
 		expect(narrative).toContain('Why did this happen?')
 		expect(narrative).toContain('Incident report for this address')
 		expect(narrative).not.toContain('Lift block')
