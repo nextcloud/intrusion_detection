@@ -38,8 +38,8 @@ use OCP\Migration\IRepairStep;
 class RemoveData implements IRepairStep {
 	/** Callers that remove the app: class and method */
 	private const REMOVALS = [
-		['OC\\Core\\Command\\App\\Remove', 'execute'],
-		['OCA\\Appstore\\Controller\\ApiController', 'uninstallApp'],
+		'OC\\Core\\Command\\App\\Remove::execute',
+		'OCA\\Appstore\\Controller\\ApiController::uninstallApp',
 	];
 
 	public function __construct(
@@ -67,7 +67,7 @@ class RemoveData implements IRepairStep {
 
 	private static function isRemoval(): bool {
 		foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
-			if (in_array([$frame['class'] ?? '', $frame['function']], self::REMOVALS, true)) {
+			if (in_array(($frame['class'] ?? '') . '::' . $frame['function'], self::REMOVALS, true)) {
 				return true;
 			}
 		}
