@@ -143,7 +143,7 @@ class PrivacyOverview {
 			],
 			DataKind::Detections => [
 				'name' => $l->t('Detections'),
-				'what' => $l->t('The check, the address, the account concerned, the measured values, what was done, and the time. Next to each detection, the accounts it names.'),
+				'what' => $l->t('The check, the address, the account concerned, the measured values, what was done, and the time. Next to each detection, the accounts it names. When an administrator reviewed it: the decision, the note, who made it and when.'),
 				'why' => $l->t('To explain every decision on this page and in notifications, and to find repeated attacks. The accounts are listed so that deleting an account removes it from every detection.'),
 				'retention' => $l->t('{retention_detections_days} days'),
 				'where' => 'ids_detections, ids_detection_accounts',

@@ -40,7 +40,6 @@ class TableOwnersTest extends IntegrationTestCase {
 		'ids_decoys' => 'made-up credentials',
 		'ids_detection_accounts' => 'deleted once the detections of the account are rewritten',
 		'ids_detection_hourly' => 'counts per check and hour',
-		'ids_detections' => 'rewritten without the account by a queued job',
 		'ids_flags' => 'flags of addresses, networks, tools and password fingerprints',
 		'ids_state' => 'the app\'s internal state',
 	];

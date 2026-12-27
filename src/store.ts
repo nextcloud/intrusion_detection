@@ -114,7 +114,17 @@ export const state = reactive({
 })
 
 /** The detection filters of the overview; other tabs set them with "Show recent detections" */
-export const detectionFilters = reactive<DetectionFilters>({ check: '', severity: '', user: '', address: '', mode: '' })
+const NO_FILTERS: DetectionFilters = { check: '', severity: '', user: '', address: '', mode: '', review: '', days: '' }
+export const detectionFilters = reactive<DetectionFilters>({ ...NO_FILTERS })
+
+/**
+ * Filter the detections of the overview by these, and nothing else.
+ *
+ * @param filters - The filters to set; none shows everything
+ */
+export function filterDetections(filters: Partial<DetectionFilters> = {}): void {
+	Object.assign(detectionFilters, NO_FILTERS, filters)
+}
 
 /** A detection to open in the overview, from a link or another tab */
 export const openDetectionId = ref<string | null>(null)

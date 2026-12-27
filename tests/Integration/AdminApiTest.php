@@ -24,13 +24,17 @@ use OCA\IntrusionDetection\Db\BanMapper;
 use OCA\IntrusionDetection\Db\Detection;
 use OCA\IntrusionDetection\Db\DetectionMapper;
 use OCA\IntrusionDetection\Detection\DetectionTotals;
+use OCA\IntrusionDetection\Privacy\UserDataCleanup;
 use OCA\IntrusionDetection\Response\BanService;
 use OCA\IntrusionDetection\State\AppState;
 use OCA\IntrusionDetection\Tests\Unit\Controller\AnswersLikeTheApi;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\IAppContainer;
+use OCP\AppFramework\OCS\OCSNotFoundException;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use OCP\Log\Audit\CriticalActionPerformedEvent;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -165,6 +169,66 @@ class AdminApiTest extends IntegrationTestCase {
 		$this->assertSame([$new->getId()], array_column($controller->detections(after: $list['latest'])->getData()['detections'], 'id'));
 		$this->assertSame([], $controller->detections(mode: 'enforced', after: $list['latest'])->getData()['detections'], 'the filters apply');
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->detections(after: 'x')->getStatus());
+	}
+
+	public function testAnAdministratorReviewsDetections(): void {
+		$controller = $this->container->get(DetectionApiController::class);
+		$alarm = (string)$this->insertDetection(ManualBlock::ID, 'medium', true, '203.0.113.7', null)->getId();
+		$seen = (string)$this->insertDetection(ManualBlock::ID, 'medium', true, '203.0.113.8', null)->getId();
+		$open = (string)$this->insertDetection(ManualBlock::ID, 'medium', true, '203.0.113.9', null)->getId();
+		$ban = $this->banService->banManually('203.0.113.7', 1, 'test', null);
+		$audited = [];
+		$listener = static function (CriticalActionPerformedEvent $event) use (&$audited): void {
+			$audited[] = vsprintf($event->getLogMessage(), array_values($event->getParameters()));
+		};
+		$dispatcher = Server::get(IEventDispatcher::class);
+		$dispatcher->addListener(CriticalActionPerformedEvent::class, $listener);
+		try {
+			$row = $controller->review($alarm, 'false_alarm', ' our scanner ')->getData();
+			$controller->review($seen, 'reviewed');
+			$ids = static fn (string $review): array => array_column($controller->detections(review: $review)->getData()['detections'], 'id');
+			$this->assertSame(['false_alarm', 'our scanner', 'ids_admin'], [$row['review']['state'], $row['review']['note'], $row['review']['by']]);
+			$this->assertEqualsWithDelta(time(), $row['review']['at'], 5);
+			$this->assertSame([$alarm], $ids('false_alarm'));
+			$this->assertSame([$seen], $ids('reviewed'));
+			$this->assertSame([$open], $ids('open'));
+			$this->assertCount(3, $ids(''));
+			$this->assertTrue($this->bans->findById((string)$ban->getId())->isActive(time()), 'a false alarm lifts no block');
+
+			$this->assertNull($controller->review($seen, 'open')->getData()['review']);
+			$this->assertEqualsCanonicalizing([$seen, $open], $ids('open'));
+		} finally {
+			$dispatcher->removeListener(CriticalActionPerformedEvent::class, $listener);
+		}
+		$this->assertSame([
+			"Intrusion detection: detection $alarm (manual) marked as a false alarm by ids_admin: our scanner",
+			"Intrusion detection: detection $seen (manual) marked as reviewed by ids_admin: ",
+			"Intrusion detection: detection $seen (manual) opened again by ids_admin",
+		], $audited);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->review($open, 'maybe')->getStatus());
+		$this->assertSame('note', $controller->review($open, 'reviewed', str_repeat('x', 256))->getData()['param']);
+		$this->expectException(OCSNotFoundException::class);
+		$controller->review('1', 'reviewed');
+	}
+
+	public function testAReviewOutlivesTheAccountThatMadeItWithoutNamingIt(): void {
+		$controller = $this->container->get(DetectionApiController::class);
+		$id = (string)$this->insertDetection(ManualBlock::ID, 'medium', true, '203.0.113.7', null)->getId();
+		$controller->review($id, 'reviewed', 'checked');
+		Server::get(UserDataCleanup::class)->deleteUser('ids_admin');
+		$review = $controller->detection($id)->getData()['detection']['review'];
+		$this->assertSame(['reviewed', 'checked', null], [$review['state'], $review['note'], $review['by']]);
+	}
+
+	public function testHitsAddedAfterAReviewKeepIt(): void {
+		$controller = $this->container->get(DetectionApiController::class);
+		$detection = $this->insertDetection(ManualBlock::ID, 'medium', true, '203.0.113.7', null);
+		$controller->review((string)$detection->getId(), 'reviewed');
+		$this->detections->updateMerged($detection, 2, time() + 60);
+		$row = $controller->detection((string)$detection->getId())->getData()['detection'];
+		$this->assertSame(3, $row['hits']);
+		$this->assertSame('reviewed', $row['review']['state']);
 	}
 
 	public function testDetectionDetailExplainsAndShowsRecentAttemptsWithoutFingerprints(): void {

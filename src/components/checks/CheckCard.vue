@@ -20,7 +20,7 @@ import SimulationDialog from './SimulationDialog.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { sameList, useParamDraft } from '../../composables/useParamDraft.ts'
 import { checkSections } from '../../extensions.ts'
-import { detectionFilters, resetCheckToDefaults, saveCheck, state } from '../../store.ts'
+import { filterDetections, resetCheckToDefaults, saveCheck, state } from '../../store.ts'
 import { APP_ID, fillTemplate } from '../../utils/format.ts'
 import { t } from '../../utils/l10n.ts'
 
@@ -114,7 +114,7 @@ async function reset() {
  * "Show recent detections": the overview, filtered to this check.
  */
 function showDetections() {
-	Object.assign(detectionFilters, { check: props.check.id, severity: '', user: '', address: '', mode: '' })
+	filterDetections({ check: props.check.id })
 	showTab('overview')
 }
 

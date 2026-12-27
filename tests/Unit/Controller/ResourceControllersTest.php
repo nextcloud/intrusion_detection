@@ -13,6 +13,7 @@ use OCA\IntrusionDetection\Admin\BanPresenter;
 use OCA\IntrusionDetection\Admin\CheckList;
 use OCA\IntrusionDetection\Admin\DailyStats;
 use OCA\IntrusionDetection\Admin\DetectionPresenter;
+use OCA\IntrusionDetection\Admin\DetectionReviews;
 use OCA\IntrusionDetection\Admin\GlobalSettingsPresenter;
 use OCA\IntrusionDetection\Admin\LearningRecap;
 use OCA\IntrusionDetection\Admin\LookupService;
@@ -125,7 +126,7 @@ class ResourceControllersTest extends TestCase {
 		$actors = new ActorResolver($session);
 		$request = $this->createMock(IRequest::class);
 		$this->checkApi = new CheckApiController($request, $l, $actors, $this->registry, $this->settings, $this->status, $this->checks, $this->levels, $this->createMock(ApprovalService::class));
-		$this->detectionApi = new DetectionApiController($request, $l, $actors, $this->detectionMapper, $this->detections, $this->createMock(DailyStats::class), $this->createMock(LookupService::class));
+		$this->detectionApi = new DetectionApiController($request, $l, $actors, $this->detectionMapper, $this->detections, $this->createMock(DailyStats::class), $this->createMock(LookupService::class), $this->createMock(DetectionReviews::class));
 		$this->banApi = new BanApiController($request, $l, $actors, $time, $this->banMapper, $this->banService, $this->bans);
 		$this->settingsApi = new SettingsApiController($request, $l, $actors, $this->status, $this->learning, $this->createMock(LearningRecap::class), $this->globalSettings, $this->transfer);
 	}
@@ -216,6 +217,8 @@ class ResourceControllersTest extends TestCase {
 		$this->assertSame('check', $this->answer(fn () => $this->detectionApi->detections(check: 'Bad Id'))->getData()['param']);
 		$this->assertSame('offset', $this->answer(fn () => $this->detectionApi->detections(offset: -1))->getData()['param']);
 
+		$this->assertSame('review', $this->answer(fn () => $this->detectionApi->detections(review: 'maybe'))->getData()['param']);
+
 		$captured = null;
 		$this->detectionMapper->method('findList')->willReturnCallback(function (DetectionFilter $filter) use (&$captured): array {
 			$captured = $filter;
@@ -225,7 +228,7 @@ class ResourceControllersTest extends TestCase {
 		$this->detections->method('rows')->willReturn([]);
 
 		$this->detectionMapper->method('lastId')->willReturn('99');
-		$response = $this->detectionApi->detections('a_check, other_check', 'high,critical', ' bob ', '2001:DB8::1', 'observed', 1_789_000_000, 10, 20, '42');
+		$response = $this->detectionApi->detections('a_check, other_check', 'high,critical', ' bob ', '2001:DB8::1', 'observed', 1_789_000_000, 10, 20, '42', 'open');
 
 		$this->assertSame(['detections' => [], 'hasMore' => false, 'latest' => '99'], $response->getData());
 		$this->assertInstanceOf(DetectionFilter::class, $captured);
@@ -238,6 +241,7 @@ class ResourceControllersTest extends TestCase {
 		$this->assertSame(11, $captured->limit, 'one more, to tell whether there are more');
 		$this->assertSame(20, $captured->offset);
 		$this->assertSame('42', $captured->afterId);
+		$this->assertSame('open', $captured->review);
 	}
 
 	public function testAMissingDetectionIsNotFound(): void {
