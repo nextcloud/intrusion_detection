@@ -58,7 +58,7 @@ jobs:
       - name: Get version matrix
         if: steps.changes.outputs.src != 'false'
         id: versions
-        uses: nextcloud-libraries/nextcloud-version-matrix@cd0211ffcef1065e2020cd579e4843b8746e7a58 # v1.3.3
+        uses: nextcloud-libraries/nextcloud-version-matrix@d96fc6d3fd6cb9fc67f92d72aed808e802a5e65b # v1.3.6
 
   phpunit-sqlite:
     runs-on: ubuntu-latest
@@ -69,7 +69,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-versions: ${{ fromJson(needs.changes-and-matrix.outputs.php-version) }}
+        # The server branch SERVER_REF names refuses PHP 8.6 until it is rebased
+        # on a master that allows it. Without the variable, the matrix decides.
+        php-versions: ${{ fromJson(vars.SERVER_REF && '["8.5"]' || needs.changes-and-matrix.outputs.php-version) }}
         server-versions: ${{ fromJson(needs.changes-and-matrix.outputs.server-max) }}
 
     name: SQLite PHP ${{ matrix.php-versions }} Nextcloud ${{ matrix.server-versions }}
