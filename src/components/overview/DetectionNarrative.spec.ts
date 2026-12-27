@@ -33,6 +33,15 @@ describe('DetectionNarrative', () => {
 		expect(wrapper.find('[data-test="risk-breakdown"]').exists()).toBe(true)
 	})
 
+	test('says what the administrator can do before "Details" is opened, and nothing without an advice', () => {
+		const wrapper = mount(DetectionNarrative, { props: { detail: makeDetail() } })
+		expect(wrapper.get('[data-test="advice"]').text()).toBe('What you can do: Nothing to do: the address was blocked.')
+
+		const detail = makeDetail()
+		detail.narrative.advice = null
+		expect(mount(DetectionNarrative, { props: { detail } }).find('[data-test="advice"]').exists()).toBe(false)
+	})
+
 	test('tells what happened and what Nextcloud did', async () => {
 		const wrapper = mount(DetectionNarrative, { props: { detail: makeDetail() } })
 		expect(wrapper.text()).toContain('Why did this happen?')
@@ -50,6 +59,7 @@ describe('DetectionNarrative', () => {
 				happened: ['The address 203.0.113.7 failed to log in 14 times.'],
 				done: ['Block the address for hours, longer if it comes back.'],
 				observedBecause: 'Nothing was done, because learning mode was on.',
+				advice: null,
 			},
 		})
 		detail.detection.enforced = false

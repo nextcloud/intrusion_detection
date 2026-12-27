@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\IntrusionDetection\Check\Checks\ManualBlock;
 
 use OCA\IntrusionDetection\Check\ICheck;
+use OCA\IntrusionDetection\Db\Detection;
 use OCA\IntrusionDetection\Definition\Category;
 use OCA\IntrusionDetection\Definition\CheckDefinition;
 use OCA\IntrusionDetection\Definition\CheckTexts;
@@ -18,12 +19,14 @@ use OCA\IntrusionDetection\Definition\DataKind;
 use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCP\IL10N;
 
 /**
  * Blocks an administrator added by hand (admin page or occ).
  */
-final class ManualBlock implements ICheck {
+final class ManualBlock implements ICheck, IAdvisesAdmin {
 	public const ID = 'manual';
 
 	#[\Override]
@@ -49,5 +52,10 @@ final class ManualBlock implements ICheck {
 			),
 			internal: true,
 		);
+	}
+
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return AdminAdvice::address($detection, $l);
 	}
 }

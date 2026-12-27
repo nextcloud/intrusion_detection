@@ -24,8 +24,10 @@ use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IAsksWasThisYou;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
@@ -44,7 +46,7 @@ use OCP\IL10N;
  * for an email is far more often the account holder than an attacker, who
  * gains nothing by waiting.
  */
-final class StepUpFailed implements ICheck, IExplainsDetection, IExplainsToUser, IAsksWasThisYou, ISelectsResponses {
+final class StepUpFailed implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser, IAsksWasThisYou, ISelectsResponses {
 	public const ID = 'step_up_failed';
 
 	public function __construct(
@@ -112,6 +114,11 @@ final class StepUpFailed implements ICheck, IExplainsDetection, IExplainsToUser,
 		};
 		return $sentences;
 	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return AdminAdvice::passwordKnown($detection, $l);
+	}
+
 
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {

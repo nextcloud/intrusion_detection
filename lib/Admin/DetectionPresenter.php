@@ -177,7 +177,7 @@ class DetectionPresenter {
 			'explanation' => self::scrub($detection->getExplanationData()),
 			'actions' => $actions,
 			'narrative' => $narrative->toArray(),
-			'text' => $narrative->toText($detection->isEnforced() ? $l->t('What Nextcloud did:') : $l->t('What Nextcloud would have done:')),
+			'text' => $narrative->toText($detection->isEnforced() ? $l->t('What Nextcloud did:') : $l->t('What Nextcloud would have done:'), $l->t('What you can do:')),
 			'attemptsAvailable' => $attemptsAvailable,
 			'attempts' => $attemptsAvailable ? $this->attempts($source, $keptSince, $l) : [],
 			'bans' => $source === null ? [] : $this->bans->presentAll($this->addresses->activeBans($source), $l),

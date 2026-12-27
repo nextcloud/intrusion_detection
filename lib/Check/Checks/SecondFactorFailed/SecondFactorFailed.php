@@ -22,8 +22,10 @@ use OCA\IntrusionDetection\Definition\ParamPreset;
 use OCA\IntrusionDetection\Definition\ParamType;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
 use OCA\IntrusionDetection\Explain\UserNotice;
@@ -34,7 +36,7 @@ use OCP\IL10N;
  * someone who knows the password is guessing the code. The detector is
  * {@see SecondFactorFailedDetector}.
  */
-final class SecondFactorFailed implements ICheck, IExplainsDetection, IExplainsToUser {
+final class SecondFactorFailed implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser {
 	public const ID = 'second_factor_failed';
 
 	public function __construct(
@@ -118,6 +120,13 @@ final class SecondFactorFailed implements ICheck, IExplainsDetection, IExplainsT
 		}
 		return $sentences;
 	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return AdminAdvice::did($detection, ResponseType::ForcePasswordChange)
+			? $l->t('Ask %s, for example by phone, whether they mistyped their code. If not, someone knows their password; they must choose a new one at the next login.', [AdminAdvice::account($detection, $l)])
+			: $l->t('Ask %s, for example by phone, whether they mistyped their code. If not, someone knows their password and they need a new one.', [AdminAdvice::account($detection, $l)]);
+	}
+
 
 	#[\Override]
 	public function userNotice(Detection $detection, IL10N $l): UserNotice {

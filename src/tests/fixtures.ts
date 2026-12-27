@@ -95,6 +95,7 @@ export function makeDetail(overrides: Partial<DetectionDetail> = {}): DetectionD
 			happened: ['Between 10:02 and 10:09 the address 203.0.113.7 failed to log in 14 times, trying 9 different accounts.'],
 			done: ['Blocked 203.0.113.7/32 until 14:09 (reference K7Q2-MPXA, first block).'],
 			observedBecause: null,
+			advice: 'Nothing to do: the address was blocked.',
 		},
 		text: 'Credential stuffing\n\nBetween 10:02 and 10:09 …',
 		attemptsAvailable: true,

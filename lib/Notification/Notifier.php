@@ -164,6 +164,9 @@ class Notifier implements INotifier {
 			$message[] = $l->n('This happened %n time within the hour.', 'This happened %n times within the hour.', $hits);
 		}
 		$message[] = implode(' ', $narrative->done);
+		if ($narrative->advice !== null) {
+			$message[] = $narrative->advice;
+		}
 
 		$notification->setParsedSubject($headline);
 		if ($richSubject !== '') {

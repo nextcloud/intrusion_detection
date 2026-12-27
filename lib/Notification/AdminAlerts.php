@@ -313,12 +313,13 @@ class AdminAlerts {
 
 	/**
 	 * A bell notification that Nextcloud's notifications app shows without
-	 * this app, with the headline and what happened as its text.
+	 * this app, with the headline, what happened and what to do as its text.
 	 */
 	private function notifyOutliving(Detection $detection, IUser $user, int $now): void {
 		$l = $this->messages->l10nFor($user);
 		[$subject, $message] = $this->messages->asReader($user, $l, function () use ($detection, $l): array {
-			return [$this->headline($detection, $l), implode(' ', $this->narratives->build($detection, $l)->happened)];
+			$narrative = $this->narratives->build($detection, $l);
+			return [$this->headline($detection, $l), implode(' ', [...$narrative->happened, ...($narrative->advice === null ? [] : [$narrative->advice])])];
 		});
 		$notification = $this->notifications->createNotification();
 		$notification->setApp(self::OUTLIVING_APP)
@@ -383,7 +384,8 @@ class AdminAlerts {
 			if ($narrative->observedBecause !== null) {
 				$paragraphs[] = $narrative->observedBecause;
 			}
-			$paragraphs[] = $l->t('Further detections of this kind within the hour are not emailed. You find all of them on the admin page.');
+			$closing = $narrative->advice === null ? [] : [$l->t('What you can do: %s', [$narrative->advice])];
+			$closing[] = $l->t('Further detections of this kind within the hour are not emailed. You find all of them on the admin page.');
 			return new MailContent(
 				templateId: 'intrusion_detection.adminAlert',
 				subject: $l->t('Intrusion detection: %s', [$headline]),
@@ -394,6 +396,7 @@ class AdminAlerts {
 				buttonText: $l->t('Open intrusion detection'),
 				buttonUrl: $this->links->detection((string)$detection->getId()),
 				language: $l->getLanguageCode(),
+				closing: $closing,
 			);
 		});
 	}

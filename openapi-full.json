@@ -2817,7 +2817,8 @@
                     "title",
                     "happened",
                     "done",
-                    "observedBecause"
+                    "observedBecause",
+                    "advice"
                 ],
                 "properties": {
                     "title": {
@@ -2836,6 +2837,10 @@
                         }
                     },
                     "observedBecause": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "advice": {
                         "type": "string",
                         "nullable": true
                     }

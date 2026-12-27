@@ -28,8 +28,10 @@ use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Detection\CommonFacts;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\TextRenderer;
 use OCA\IntrusionDetection\Net\SourceKey;
@@ -41,7 +43,7 @@ use OCP\IL10N;
  * client that is not logged in. The guard is
  * {@see \OCA\IntrusionDetection\Guard\TrapUrlGuard}.
  */
-final class TrapUrl implements ICheck, IExplainsDetection, ISimulatable, IValidatesParams {
+final class TrapUrl implements ICheck, IAdvisesAdmin, IExplainsDetection, ISimulatable, IValidatesParams {
 	public const ID = 'trap_url';
 
 	public function __construct(
@@ -117,6 +119,11 @@ final class TrapUrl implements ICheck, IExplainsDetection, ISimulatable, IValida
 		}
 		return $sentences;
 	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return AdminAdvice::address($detection, $l);
+	}
+
 
 	#[\Override]
 	public function simulate(SourceKey $source, int $now, array $params): DetectionDraft {

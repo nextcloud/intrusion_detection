@@ -12,6 +12,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import ReferencePill from '../common/ReferencePill.vue'
 import TimeStamp from '../common/TimeStamp.vue'
+import AdviceLine from './AdviceLine.vue'
 import DetectionReview from './DetectionReview.vue'
 import RiskBreakdown from './RiskBreakdown.vue'
 import { useCopy } from '../../composables/useCopy.ts'
@@ -42,6 +43,8 @@ const { createReport } = useIncidentReport()
 
 <template>
 	<div :class="$style.narrative">
+		<AdviceLine v-if="detail.narrative.advice" :advice="detail.narrative.advice" />
+
 		<section :class="$style.narrative__section">
 			<h5 :class="$style.narrative__heading">
 				{{ t(APP_ID, 'Why did this happen?') }}
