@@ -184,7 +184,7 @@ class AdminAlerts {
 		$definition = $this->registry->find($detection->getCheckId());
 		$limit = $definition?->adminAlerts ?? CheckDefinition::ADMIN_ALERTS;
 		$key = self::MANY_KEY . $kind;
-		if ($definition?->accountAlerts !== null && $detection->getUid() !== null) {
+		if ($definition !== null && $definition->accountAlerts !== null && $detection->getUid() !== null) {
 			// Counted apart, so that the addresses of an attack do not use up the limit of the accounts it got into.
 			$limit = $definition->accountAlerts;
 			$key .= ':account';
