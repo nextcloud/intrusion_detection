@@ -9,11 +9,15 @@ declare(strict_types=1);
 
 namespace OCA\IntrusionDetection\Tests\Integration;
 
+use Doctrine\DBAL\Schema\Index;
 use OCA\IntrusionDetection\Db\AttemptKind;
 use OCA\IntrusionDetection\Db\AttemptMapper;
 use OCA\IntrusionDetection\Db\BatchedDelete;
+use OCA\IntrusionDetection\Db\DetectionAccountMapper;
 use OCA\IntrusionDetection\Db\LoginMapper;
 use OCA\IntrusionDetection\Db\UserDailyMapper;
+use OCA\IntrusionDetection\Notification\Db\AlertMapper;
+use OCA\IntrusionDetection\Privacy\UserDataCleanup;
 use OCA\IntrusionDetection\Response\Db\FlagMapper;
 use OCA\IntrusionDetection\Takeover\Db\SecurityChangeMapper;
 use OCP\DB\QueryBuilder\IQueryBuilder;
@@ -145,11 +149,19 @@ class RetentionTest extends IntegrationTestCase {
 		$this->assertSame(1, $this->queries() - $queries, 'one select of ids finds nothing to update');
 	}
 
-	public function testIndexesForDeletingAnAccountExist(): void {
+	public function testDeletingAnAccountFindsItsRowsThroughAnIndex(): void {
 		$schema = $this->db->createSchema();
 		$prefix = Server::get(\OCP\IConfig::class)->getSystemValueString('dbtableprefix', 'oc_');
-		$this->assertTrue($schema->getTable($prefix . 'ids_logins')->hasIndex('ids_login_uid'));
-		$this->assertTrue($schema->getTable($prefix . 'ids_alerts')->hasIndex('ids_alert_src'));
+		$lookups = [[AlertMapper::TABLE, 'source_key'], [DetectionAccountMapper::TABLE, 'uid']];
+		foreach ([UserDataCleanup::DELETE, UserDataCleanup::ANONYMISE] as $columns) {
+			foreach ($columns as $table => $column) {
+				$lookups[] = [$table, $column];
+			}
+		}
+		foreach ($lookups as [$table, $column]) {
+			$first = array_map(static fn (Index $index): string => $index->getColumns()[0], $schema->getTable($prefix . $table)->getIndexes());
+			$this->assertContains($column, $first, 'An index of ' . $table . ' starts with ' . $column);
+		}
 	}
 
 	private function rows(string $table): int {

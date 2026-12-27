@@ -519,6 +519,7 @@ class ComposerStaticInitIntrusionDetection
         'OCA\\IntrusionDetection\\Middleware\\SessionBlockedException' => __DIR__ . '/..' . '/../lib/Middleware/SessionBlockedException.php',
         'OCA\\IntrusionDetection\\Middleware\\SessionStateMiddleware' => __DIR__ . '/..' . '/../lib/Middleware/SessionStateMiddleware.php',
         'OCA\\IntrusionDetection\\Migration\\Version1000Date20261023000000' => __DIR__ . '/..' . '/../lib/Migration/Version1000Date20261023000000.php',
+        'OCA\\IntrusionDetection\\Migration\\Version1001Date20261227030000' => __DIR__ . '/..' . '/../lib/Migration/Version1001Date20261227030000.php',
         'OCA\\IntrusionDetection\\Net\\AttackTools' => __DIR__ . '/..' . '/../lib/Net/AttackTools.php',
         'OCA\\IntrusionDetection\\Net\\FetchMetadata' => __DIR__ . '/..' . '/../lib/Net/FetchMetadata.php',
         'OCA\\IntrusionDetection\\Net\\Ipv6Networks' => __DIR__ . '/..' . '/../lib/Net/Ipv6Networks.php',
