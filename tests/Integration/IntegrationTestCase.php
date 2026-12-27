@@ -134,6 +134,15 @@ abstract class IntegrationTestCase extends TestCase {
 	}
 
 	/**
+	 * Whether a new process of this server has a memory cache. PHPUnit's own
+	 * process cannot tell: core always gives it one of its own, in memory.
+	 */
+	protected function newProcessHasCache(): bool {
+		$config = Server::get(IConfig::class);
+		return $config->getSystemValueString('memcache.local', '') !== '' || $config->getSystemValueString('memcache.distributed', '') !== '';
+	}
+
+	/**
 	 * The version of the cached verdicts, wherever the server's caches keep it.
 	 */
 	protected function verdictVersion(): string {

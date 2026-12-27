@@ -9,9 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\IntrusionDetection\Tests\Integration;
 
-use OCA\IntrusionDetection\Cache\Caches;
 use OCA\IntrusionDetection\Perf\FreshRequestProbe;
-use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -43,7 +41,7 @@ class FreshRequestBenchmarkTest extends IntegrationTestCase {
 		$this->assertNotContains('OCA\\IntrusionDetection\\Definition\\CheckDefinition', $result['classes']);
 		$this->assertContains('OCA\\IntrusionDetection\\Config\\LexiconData', $result['classes']);
 		$max = (PHP_VERSION_ID >= 80400 ? self::MAX_APP_CLASSES : self::MAX_APP_CLASSES_NOT_LAZY)
-			+ (Server::get(Caches::class)->isAvailable() ? self::MAX_EXTRA_CLASSES_WITH_CACHE : 0);
+			+ ($this->newProcessHasCache() ? self::MAX_EXTRA_CLASSES_WITH_CACHE : 0);
 		$this->assertLessThanOrEqual($max, $result['app_classes'], implode(', ', $result['classes']));
 		$this->assertLessThan(self::SETTINGS_BUDGET_US, $result['settings_us']);
 		$this->assertLessThanOrEqual(2, $result['queries'], 'a cold address verdict is one query per enabled source');
