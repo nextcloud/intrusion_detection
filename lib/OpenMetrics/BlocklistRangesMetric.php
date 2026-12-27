@@ -54,7 +54,7 @@ class BlocklistRangesMetric implements IMetricFamily {
 		$found = false;
 		foreach ($this->sources->enabled() as $source) {
 			$state = $states[$source->id] ?? null;
-			if ($state?->version !== null) {
+			if ($state !== null && $state->version !== null) {
 				$found = true;
 				yield new Metric($state->ranges, ['list' => $source->id]);
 			}

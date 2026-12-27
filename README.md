@@ -493,6 +493,16 @@ With a memory cache, a few microseconds; see [Light on resources](#-light-on-res
 - **Bugs and ideas:** please open an issue at [github.com/nextcloud/intrusion_detection/issues](https://github.com/nextcloud/intrusion_detection/issues). Pull requests are welcome; see the [Nextcloud contribution guidelines](https://github.com/nextcloud/.github/blob/master/CONTRIBUTING.md).
 - **Security issues:** please do **not** open an issue. Report them through [HackerOne](https://hackerone.com/nextcloud), as described in [SECURITY.md](SECURITY.md).
 
+Every pull request is checked by PHPUnit, vitest, ESLint, Psalm, the Nextcloud coding standard and a few browser tests. To run the PHP tools and the browser tests from a server checkout, in `apps/intrusion_detection`:
+
+```sh
+composer install --working-dir=vendor-bin/psalm && vendor-bin/psalm/vendor/bin/psalm
+composer install --working-dir=vendor-bin/cs-fixer && vendor-bin/cs-fixer/vendor/bin/php-cs-fixer fix
+npx playwright install chromium && npm run test:e2e
+```
+
+The browser tests need a test server you can throw away; [`tests/e2e/prepare.sh`](tests/e2e/prepare.sh) says how to set it up.
+
 ## License
 
 Intrusion detection is free software under the [GNU Affero General Public License v3.0 or later](https://www.gnu.org/licenses/agpl-3.0.html). The people, addresses and domains in the screenshots are fictional; the addresses come from the ranges reserved for documentation.
