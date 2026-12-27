@@ -42,6 +42,13 @@ enforces this on every test run.
   with the helpers `KeyMatch`, `BatchedDelete` and `MultiRowInsert`. The
   daily failed-login counts stay too: their owner is the personal page,
   above the privacy cleanup that deletes them.
+- **Released migrations never change.** A server runs each migration once,
+  so an edit of one only reaches new installations.
+  `Version1000Date20261023000000` is frozen: every change of the schema is a
+  new migration, and a release adds its migrations to
+  `tests/Unit/Migration/FrozenMigrationTest.php`.
+  `tests/compare-schemas.sh` (in CI: *Schema upgrade*) checks that an upgrade
+  from the latest release and a new installation end with the same tables.
 - **Ids are snowflakes.** A table whose rows are addressed one by one has
   an `id` column with a snowflake id the app generates: entities extend
   `SnowflakeAwareEntity`, and raw inserts take one from

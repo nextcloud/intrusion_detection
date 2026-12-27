@@ -378,6 +378,20 @@ Don't run the app from a git checkout in the apps folder of a production
 server: that puts `.git`, the sources, the tests and the build tools where
 the web server can reach them.
 
+<details>
+<summary><strong>Updating an early test installation</strong></summary>
+<br>
+
+Until 23 October 2026 the app's first migration was rewritten in place, so older test installations can have outdated tables. Since then it stays as it is, and every change comes with a migration of its own.
+
+Update the app and run `occ db:schema:check`. If it lists tables named `oc_ids_…`, start over; this deletes what the app recorded but keeps its settings, and learning mode starts again:
+
+1. `occ app:disable intrusion_detection`
+2. In the database, drop every table named `oc_ids_…` and run `DELETE FROM oc_migrations WHERE app = 'intrusion_detection';` (use your own table prefix if it is not `oc_`).
+3. `occ config:app:delete intrusion_detection installed_version`
+4. `occ app:enable intrusion_detection`
+</details>
+
 Then:
 
 1. **Let it learn.** The app starts in learning mode for 7 days and records what it would have done. Look at the Overview now and then. To act at once, run `occ intrusion:learning --stop`. When learning ends, the Overview sums up the period, including whether it would have blocked any of your own people.
