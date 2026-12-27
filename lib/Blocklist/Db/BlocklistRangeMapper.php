@@ -35,54 +35,43 @@ class BlocklistRangeMapper {
 	}
 
 	/**
-	 * The range of one list version that contains the address, if any.
-	 *
-	 * The ranges of a version never overlap (they are merged when written),
-	 * so the last range starting at or below the address is the only candidate.
-	 *
-	 * @return array{start: string, end: string}|null
-	 */
-	public function findContaining(string $listId, int $version, int $family, string $addressHex): ?array {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('range_start', 'range_end')
-			->from(self::TABLE)
-			->where($qb->expr()->eq('list_id', $qb->createNamedParameter($listId)))
-			->andWhere($qb->expr()->eq('version', $qb->createNamedParameter($version, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->eq('family', $qb->createNamedParameter($family, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->lte('range_start', $qb->createNamedParameter($addressHex)))
-			->orderBy('range_start', 'DESC')
-			->setMaxResults(1);
-		$result = $qb->executeQuery();
-		$row = $result->fetch();
-		$result->closeCursor();
-		if (!is_array($row) || strcmp((string)$row['range_end'], $addressHex) < 0) {
-			return null;
-		}
-		return ['start' => (string)$row['range_start'], 'end' => (string)$row['range_end']];
-	}
-
-	/**
-	 * The range of a list version that starts last at or before an address,
+	 * Per list version, the range that starts last at or before an address,
 	 * whether or not it contains the address. Ranges of one version never
-	 * overlap ({@see \OCA\IntrusionDetection\Net\RangeCodec::merge()}), so
-	 * it is the only one that can reach the address or anything after it.
+	 * overlap ({@see RangeCodec::merge()}), so it is the only one that can
+	 * reach the address or anything after it.
 	 *
-	 * @return ?array{start: string, end: string}
+	 * One statement for all lists, with two lookups in the primary key for
+	 * each. A UNION of `ORDER BY … LIMIT 1` would need one, but MySQL and
+	 * MariaDB build a temporary table for each of these, and Oracle has no
+	 * LIMIT; for MAX() every database reads one end of the key range.
+	 *
+	 * @param array<string, int> $versions the version to look at, by list id
+	 * @return array<string, array{start: string, end: string}> by list id, only lists with such a range
 	 */
-	public function findLastStartingAtOrBefore(string $listId, int $version, int $family, string $addressHex): ?array {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('range_start', 'range_end')
-			->from(self::TABLE)
-			->where($qb->expr()->eq('list_id', $qb->createNamedParameter($listId)))
-			->andWhere($qb->expr()->eq('version', $qb->createNamedParameter($version, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->eq('family', $qb->createNamedParameter($family, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->lte('range_start', $qb->createNamedParameter($addressHex)))
-			->orderBy('range_start', 'DESC')
-			->setMaxResults(1);
-		$result = $qb->executeQuery();
-		$row = $result->fetch();
+	public function lastStartingAtOrBefore(array $versions, int $family, string $addressHex): array {
+		if ($versions === []) {
+			return [];
+		}
+		$table = '`*PREFIX*' . self::TABLE . '`';
+		$one = 'SELECT `list_id`, `range_start`, `range_end` FROM ' . $table . ' WHERE `list_id` = ? AND `version` = ? AND `family` = ? AND `range_start` = ('
+			. 'SELECT MAX(`range_start`) FROM ' . $table . ' WHERE `list_id` = ? AND `version` = ? AND `family` = ? AND `range_start` <= ?)';
+		$params = [];
+		$types = [];
+		foreach ($versions as $listId => $version) {
+			array_push($params, $listId, $version, $family, $listId, $version, $family, $addressHex);
+			array_push(
+				$types,
+				IQueryBuilder::PARAM_STR, IQueryBuilder::PARAM_INT, IQueryBuilder::PARAM_INT,
+				IQueryBuilder::PARAM_STR, IQueryBuilder::PARAM_INT, IQueryBuilder::PARAM_INT, IQueryBuilder::PARAM_STR,
+			);
+		}
+		$result = $this->db->executeQuery(implode(' UNION ALL ', array_fill(0, count($versions), $one)), $params, $types);
+		$ranges = [];
+		while (($row = $result->fetch()) !== false) {
+			$ranges[(string)$row['list_id']] = ['start' => (string)$row['range_start'], 'end' => (string)$row['range_end']];
+		}
 		$result->closeCursor();
-		return is_array($row) ? ['start' => (string)$row['range_start'], 'end' => (string)$row['range_end']] : null;
+		return $ranges;
 	}
 
 	/**

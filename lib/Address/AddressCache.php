@@ -38,6 +38,9 @@ use OCP\IMemcache;
  * (a blocklist entry smaller than the /64) is kept per address: the /64
  * entry then only names a token under which the addresses of the /64 are
  * cached, and dropping the /64 entry drops them all.
+ *
+ * What every verdict is resolved with, such as which version of each
+ * blocklist is in use, can be kept under the same version ({@see remember()}).
  */
 class AddressCache {
 	/** The namespace of its memory cache in {@see Caches} */
@@ -119,6 +122,33 @@ class AddressCache {
 		}
 		$this->state->set(self::VERSION_STATE, $this->version);
 		$this->cache?->set(self::VERSION_KEY, $this->version, self::VERSION_TTL);
+	}
+
+	/**
+	 * A value that resolving a verdict needs and that only changes together
+	 * with a new version: kept until then, for at most OK_TTL. Made each
+	 * time without a memory cache.
+	 *
+	 * @template T of array
+	 * @param string $name not an address
+	 * @param \Closure(): T $make
+	 * @return T
+	 */
+	public function remember(string $name, \Closure $make): array {
+		$this->init();
+		if ($this->cache === null) {
+			return $make();
+		}
+		// The version is read before the value: a value made while the version changes is stored under the old one.
+		$key = 'addr:' . $this->version() . ':=' . $name;
+		$value = $this->cache->get($key);
+		if (is_array($value)) {
+			/** @var T $value */
+			return $value;
+		}
+		$value = $make();
+		$this->cache->set($key, $value, self::OK_TTL);
+		return $value;
 	}
 
 	private function store(SourceKey $source, Verdict $verdict, int $now, bool $replace): void {
