@@ -13,6 +13,8 @@ use OCA\IntrusionDetection\AdminChange\ApprovalService;
 use OCA\IntrusionDetection\Command\Approvals\Decide;
 use OCA\IntrusionDetection\Command\Approvals\ListApprovals;
 use OCA\IntrusionDetection\Db\Approval;
+use OCA\IntrusionDetection\Takeover\Db\SecurityChangeMapper;
+use OCA\IntrusionDetection\Takeover\SecurityChangeLog;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Console\Command\Command;
@@ -57,6 +59,24 @@ class ApprovalCommandsTest extends AdminChangeTestCase {
 		$this->assertSame(Command::SUCCESS, $code, $output);
 		$this->assertTrue($this->inGroup('admin', $this->bob));
 		$this->assertSame($this->carol, Server::get(ApprovalService::class)->find($this->id)->getDecidedBy());
+	}
+
+	public function testAnAccountSomeoneElseMayHaveTakenOverApprovesOnlyWithForce(): void {
+		Server::get(SecurityChangeMapper::class)->insert([
+			'uid' => $this->carol, 'type' => 'password_changed', 'via' => SecurityChangeLog::VIA_ADMIN, 'actor_uid' => $this->alice,
+			'old_value_hint' => null, 'new_value_hint' => null, 'notify_to' => null, 'ref_id' => null, 'detail' => null,
+			'session_token_id' => null, 'ip' => null, 'created_at' => time() - 60,
+		]);
+		$input = ['id' => $this->id, '--approve' => true, '--as' => $this->carol];
+		[$code, $output] = $this->runCommand(Decide::class, $input);
+		$this->assertSame(Command::FAILURE, $code);
+		$this->assertStringContainsString('Someone else changed the password', $output);
+		$this->assertStringContainsString('occ intrusion:approvals:decide ' . $this->id . ' --approve --as=<uid> --force', $output, 'The placeholder is no formatting tag');
+		$this->assertFalse($this->inGroup('admin', $this->bob));
+
+		$this->assertSame(Command::FAILURE, $this->runCommand(Decide::class, ['--as' => $this->alice, '--force' => true] + $input)[0], 'The one who asked never approves');
+		$this->assertSame(Command::SUCCESS, $this->runCommand(Decide::class, $input + ['--force' => true])[0]);
+		$this->assertTrue($this->inGroup('admin', $this->bob));
 	}
 
 	public function testRejectingWorksWithoutAs(): void {

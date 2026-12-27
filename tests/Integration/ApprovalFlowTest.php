@@ -13,6 +13,7 @@ use OCA\IntrusionDetection\AdminChange\ActorResolver;
 use OCA\IntrusionDetection\AdminChange\AdminGrantGate;
 use OCA\IntrusionDetection\AdminChange\ApprovalException;
 use OCA\IntrusionDetection\AdminChange\ApprovalService;
+use OCA\IntrusionDetection\AdminChange\ApproverIndependence;
 use OCA\IntrusionDetection\AdminChange\Approvers;
 use OCA\IntrusionDetection\AdminChange\GrantPermit;
 use OCA\IntrusionDetection\AdminChange\HeldChanges;
@@ -219,6 +220,7 @@ class ApprovalFlowTest extends AdminChangeTestCase {
 		$service = new ApprovalService(
 			Server::get(ApprovalMapper::class),
 			Server::get(Approvers::class),
+			Server::get(ApproverIndependence::class),
 			Server::get(GrantPermit::class),
 			Server::get(HeldChanges::class),
 			Server::get(RemoteAddressResolver::class),

@@ -55,7 +55,7 @@ export type paths = {
         };
         /**
          * List the accounts waiting to become administrators, and the changes waiting to switch that approval off
-         * @description The pending requests that have not expired, for the admin page. A settings change is about the administrator who asked; `change` says what it does.
+         * @description The pending requests that have not expired, for the admin page, and why the current administrator cannot approve one, if so. A settings change is about the administrator who asked; `change` says what it does.
          *     This endpoint requires admin access
          */
         get: operations["approval-admin-grants"];
@@ -78,7 +78,7 @@ export type paths = {
         put?: never;
         /**
          * Approve a request: the account joins the group, the change is made, or the waiting login continues
-         * @description Needs a recent password confirmation, and a login of the deciding administrator that was not let in unconfirmed. Making an administrator or a held settings change needs a login that proved more than the password: a client that sends the password confirms it with every request.
+         * @description Needs a recent password confirmation, and a login of the deciding administrator that was not let in unconfirmed. Making an administrator or a held settings change needs a login that proved more than the password: a client that sends the password confirms it with every request. An administrator whose password, email address or second factor someone else changed in the last 7 days, or whose login the one who asks approved, cannot approve.
          *     This endpoint requires admin access
          *     This endpoint requires password confirmation
          */
@@ -1425,6 +1425,8 @@ export type components = {
             /** Format: int64 */
             expiresAt: number;
             canApprove: boolean;
+            own: boolean;
+            hint: string | null;
         };
         Approval: {
             id: string;

@@ -223,7 +223,7 @@ class LoginConfirmations {
 	 */
 	public function complete(StepUpState $stepUp, string $method): void {
 		$this->store->removeStepUp();
-		$this->store->put(LoginConfirmation::confirmed($stepUp->uid, $method, $stepUp->policies, $this->timeFactory->getTime()));
+		$this->store->put(LoginConfirmation::confirmed($stepUp->uid, $method, $stepUp->policies, $this->timeFactory->getTime(), $stepUp->approvalId));
 		$this->store->forget();
 		$this->recordOutcome($stepUp->uid, $method, LoginHistory::STEP_UP_CONFIRMED);
 		$this->audit->log('login of %s confirmed with %s', ['uid' => $stepUp->uid, 'method' => $method]);

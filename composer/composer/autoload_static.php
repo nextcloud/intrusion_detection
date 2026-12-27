@@ -31,6 +31,7 @@ class ComposerStaticInitIntrusionDetection
         'OCA\\IntrusionDetection\\AdminChange\\AdminGrantGate' => __DIR__ . '/..' . '/../lib/AdminChange/AdminGrantGate.php',
         'OCA\\IntrusionDetection\\AdminChange\\ApprovalException' => __DIR__ . '/..' . '/../lib/AdminChange/ApprovalException.php',
         'OCA\\IntrusionDetection\\AdminChange\\ApprovalService' => __DIR__ . '/..' . '/../lib/AdminChange/ApprovalService.php',
+        'OCA\\IntrusionDetection\\AdminChange\\ApproverIndependence' => __DIR__ . '/..' . '/../lib/AdminChange/ApproverIndependence.php',
         'OCA\\IntrusionDetection\\AdminChange\\Approvers' => __DIR__ . '/..' . '/../lib/AdminChange/Approvers.php',
         'OCA\\IntrusionDetection\\AdminChange\\ConfigWatch' => __DIR__ . '/..' . '/../lib/AdminChange/ConfigWatch.php',
         'OCA\\IntrusionDetection\\AdminChange\\Db\\ConfigSnapshotMapper' => __DIR__ . '/..' . '/../lib/AdminChange/Db/ConfigSnapshotMapper.php',

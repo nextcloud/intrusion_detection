@@ -136,7 +136,7 @@ describe('the overview', () => {
 	test('an account waiting to become an administrator needs attention; approving asks first', async () => {
 		state.status = makeStatus({ state: 'protecting', problems: [] })
 		adminGrants.value = [
-			{ id: '7', uid: 'bob', displayName: 'Bob Builder', group: 'admin', requestedBy: 'alice', requesterName: 'Alice Liddell', createdAt: 1_760_000_000, expiresAt: 1_760_604_800, canApprove: true },
+			{ id: '7', uid: 'bob', displayName: 'Bob Builder', group: 'admin', requestedBy: 'alice', requesterName: 'Alice Liddell', createdAt: 1_760_000_000, expiresAt: 1_760_604_800, canApprove: true, own: false, hint: null },
 		]
 		vi.mocked(approveRequest).mockResolvedValue({})
 		vi.mocked(fetchAdminGrants).mockResolvedValue([])
@@ -161,8 +161,8 @@ describe('the overview', () => {
 	test('a request for a new administrator is rejected in one click, and the one who asked can only withdraw it', async () => {
 		state.status = makeStatus({ state: 'protecting', problems: [] })
 		adminGrants.value = [
-			{ id: '7', uid: 'bob', displayName: 'Bob Builder', group: 'admin', requestedBy: 'alice', requesterName: 'Alice Liddell', createdAt: 1_760_000_000, expiresAt: 1_760_604_800, canApprove: true },
-			{ id: '8', uid: 'dave', displayName: 'Dave', group: 'admin', requestedBy: 'admin', requesterName: 'Admin', createdAt: 1_760_000_100, expiresAt: 1_760_604_900, canApprove: false },
+			{ id: '7', uid: 'bob', displayName: 'Bob Builder', group: 'admin', requestedBy: 'alice', requesterName: 'Alice Liddell', createdAt: 1_760_000_000, expiresAt: 1_760_604_800, canApprove: true, own: false, hint: null },
+			{ id: '8', uid: 'dave', displayName: 'Dave', group: 'admin', requestedBy: 'admin', requesterName: 'Admin', createdAt: 1_760_000_100, expiresAt: 1_760_604_900, canApprove: false, own: true, hint: null },
 		]
 		vi.mocked(rejectRequest).mockResolvedValue({})
 		vi.mocked(fetchAdminGrants).mockResolvedValue([])

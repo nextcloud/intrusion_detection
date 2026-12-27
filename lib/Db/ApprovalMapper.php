@@ -55,6 +55,25 @@ class ApprovalMapper extends QBMapper {
 	}
 
 	/**
+	 * Whether an administrator approved a login of the account, as far back
+	 * as decided requests are kept.
+	 */
+	public function hasApprovedLogin(string $subjectUid, string $decider): bool {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('id')
+			->from(self::TABLE)
+			->where($qb->expr()->eq('subject_uid', $qb->createNamedParameter($subjectUid)))
+			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter(Approval::STATUS_APPROVED)))
+			->andWhere($qb->expr()->eq('kind', $qb->createNamedParameter(Approval::KIND_LOGIN)))
+			->andWhere($qb->expr()->eq('decided_by', $qb->createNamedParameter($decider)))
+			->setMaxResults(1);
+		$result = $qb->executeQuery();
+		$found = $result->fetchOne() !== false;
+		$result->closeCursor();
+		return $found;
+	}
+
+	/**
 	 * @param ?string $kind only requests of this kind
 	 * @return list<Approval> newest first; all statuses, or only pending ones
 	 */
