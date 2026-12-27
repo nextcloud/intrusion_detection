@@ -219,6 +219,7 @@ class Notifier implements INotifier {
 				: $l->n('In the last %n day it would have acted on %1$s detections and blocked %2$s addresses.', 'In the last %n days it would have acted on %1$s detections and blocked %2$s addresses.', $days, [(string)$detections, (string)$blocks]),
 			...$this->ownPeople($params, $l),
 			$l->t('If you do nothing, it starts protecting automatically when the learning period ends.'),
+			$l->t('If it ever locks you out, this page says how to get back in: %s', [AdminLinks::LOCKED_OUT]),
 		];
 		$notification->setParsedSubject($l->t('The learning period of intrusion detection ends tomorrow'))
 			->setParsedMessage(implode(' ', $message))

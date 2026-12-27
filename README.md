@@ -23,6 +23,8 @@
 
 > **Status:** early preview. Built for Nextcloud 36; the core changes it needs are in review.
 
+**Locked out of your Nextcloud?** [This is how you get back in](#locked-out).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshots/overview-dark.png">
   <img src="screenshots/overview-light.png" alt="The Intrusion detection overview: 36 addresses blocked and 10 detections in the last 24 hours, one item that needs attention, and a list of recent detections such as credential stuffing, password spraying, a failed login confirmation and a new administrator, each with what Nextcloud did.">
@@ -50,6 +52,7 @@ Think of it as *Entra ID Protection for your own server*: identity-aware threat 
 - [Light on resources](#-light-on-resources)
 - [Getting started](#-getting-started)
 - [Requirements](#requirements)
+- [Locked out?](#locked-out)
 - [FAQ](#-faq)
 - [Documentation](#documentation)
 - [Contributing and security](#contributing-and-security)
@@ -411,6 +414,17 @@ Then:
 - **Background jobs**, ideally with system cron: they clean up old data, end learning mode, sync blocklists, write the firewall export, watch `config.php` and send the digest.
 - **Correct reverse proxy settings** (`trusted_proxies`) if Nextcloud runs behind one, so that the app sees your visitors' real addresses.
 
+## Locked out?
+
+Everything here works on the server, without the web interface. `occ` is never blocked.
+
+- **"Access from your network is temporarily blocked":** lift the block with your address or with the reference on that page: `occ intrusion:bans:lift 203.0.113.150` or `occ intrusion:bans:lift K7Q2-MPXA`.
+- **Without `occ`, or when the block comes back:** add `'intrusion_detection.disable_guards' => true,` to `config.php`. Every request then passes, also those of attackers. Lift the block and remove the line as soon as you are in.
+- **"This login needs extra confirmation":** that switch does not help here, as the login checks stay on. Log in from another network, end the extra protection of the account with `occ intrusion:user <account> --end-protection`, or let another administrator approve the login.
+- **Administrators may log in from trusted networks only:** turn the rule off with `occ config:app:set intrusion_detection admin_trusted_networks_only --value=false`.
+
+[Locked out?](docs/locked-out.md) has every step, what the switch leaves on, and how to undo it.
+
 ## ❓ FAQ
 
 <details>
@@ -424,7 +438,7 @@ It is built not to. An address from which at least 5 different people with accou
 <summary><strong>I made administrators log in from trusted networks only and locked myself out. Now what?</strong></summary>
 <br>
 
-Log in from a trusted network, or turn the switch off on the server with `occ config:app:set intrusion_detection admin_trusted_networks_only --value=false`. `occ` is never asked for a confirmation.
+Log in from a trusted network, or turn the switch off on the server with `occ config:app:set intrusion_detection admin_trusted_networks_only --value=false`. `occ` is never asked for a confirmation. More under [Locked out?](#locked-out)
 </details>
 
 <details>
@@ -457,6 +471,7 @@ With a memory cache, a few microseconds; see [Light on resources](#-light-on-res
 
 ## Documentation
 
+- [Locked out?](docs/locked-out.md): how an administrator gets back in with `occ` or `config.php`
 - [Security policy](SECURITY.md): reporting, supported versions, dependency updates
 - [Browser security](docs/browser-security.md)
 - [Resource limits](docs/limits.md)

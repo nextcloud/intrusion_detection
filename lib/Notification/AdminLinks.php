@@ -18,6 +18,9 @@ use OCP\IURLGenerator;
  * never carry a token: the page itself checks that the reader is an admin.
  */
 class AdminLinks {
+	/** How a locked-out administrator gets back in: readable without logging in, so not on the server itself */
+	public const LOCKED_OUT = 'https://github.com/nextcloud/intrusion_detection/blob/main/docs/locked-out.md';
+
 	public function __construct(
 		private readonly IURLGenerator $urlGenerator,
 	) {

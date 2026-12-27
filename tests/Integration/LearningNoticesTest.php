@@ -121,6 +121,7 @@ class LearningNoticesTest extends IntegrationTestCase {
 
 		$prepared = Server::get(Notifier::class)->prepare($notification, 'en');
 		$this->assertSame('The learning period of intrusion detection ends tomorrow', $prepared->getParsedSubject());
+		$this->assertStringContainsString(AdminLinks::LOCKED_OUT, $prepared->getParsedMessage());
 		$this->assertSame(['Start protecting now', 'Observe 7 more days'], array_map(static fn ($a): string => $a->getParsedLabel(), $prepared->getParsedActions()));
 		$this->assertSame(['WEB', 'WEB'], array_map(static fn ($a): string => $a->getRequestType(), $prepared->getParsedActions()), 'Also for notices sent with the old POST links');
 	}

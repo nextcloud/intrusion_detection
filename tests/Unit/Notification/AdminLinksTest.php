@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace OCA\IntrusionDetection\Tests\Unit\Notification;
 
+use OCA\IntrusionDetection\Config\GlobalSettings;
+use OCA\IntrusionDetection\Guard\AddressGuard;
 use OCA\IntrusionDetection\Notification\AdminLinks;
 use OCP\IURLGenerator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -33,5 +35,13 @@ class AdminLinksTest extends TestCase {
 		$urls->method('linkTo')->with('', 'index.php')->willReturn($index);
 		$urls->method('getAbsoluteURL')->willReturnCallback(static fn (string $path): string => 'https://cloud.example.com' . $path);
 		$this->assertSame($expected, (new AdminLinks($urls))->detection('42'));
+	}
+
+	public function testTheLockedOutPageExistsAndNamesTheSwitch(): void {
+		$path = substr(AdminLinks::LOCKED_OUT, strlen('https://github.com/nextcloud/intrusion_detection/blob/main/'));
+		$page = file_get_contents(dirname(__DIR__, 3) . '/' . $path);
+		$this->assertIsString($page);
+		$this->assertStringContainsString(AddressGuard::DISABLE_SWITCH, $page);
+		$this->assertStringContainsString(GlobalSettings::ADMIN_TRUSTED_NETWORKS_ONLY, $page);
 	}
 }
