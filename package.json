@@ -27,6 +27,11 @@
   "browserslist": [
     "extends @nextcloud/browserslist-config"
   ],
+  "overrides": {
+    "webdav": {
+      "minimatch": "^11.0.8"
+    }
+  },
   "dependencies": {
     "@mdi/js": "^7.4.47",
     "@nextcloud/axios": "^2.6.0",
