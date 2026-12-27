@@ -20,6 +20,7 @@ import NcSelectUsers from '@nextcloud/vue/components/NcSelectUsers'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { searchAccounts } from '../../services/api.ts'
 import { logger } from '../../services/logger.ts'
+import { state } from '../../store.ts'
 import { APP_ID } from '../../utils/format.ts'
 import { t } from '../../utils/l10n.ts'
 import { vRadioGroupName } from '../../utils/radioGroupName.ts'
@@ -45,6 +46,8 @@ const id = useId()
 const type = ref<IncidentSubjectType>('user')
 const account = ref<NcSelectUsersModel | null>(null)
 const address = ref('')
+/** The account as typed: with read-only access core does not answer the search for accounts */
+const accountName = ref('')
 const period = ref<Period>('7')
 const from = ref<Date | null>(null)
 const to = ref<Date | null>(null)
@@ -68,7 +71,17 @@ const addressError = computed(() => {
 	return isCidr(value) && !value.includes('/') ? null : t(APP_ID, 'Enter a single IPv4 or IPv6 address, for example 203.0.113.7.')
 })
 
-const accountError = computed(() => (touched.value && account.value === null ? t(APP_ID, 'Choose an account.') : null))
+const accountError = computed(() => {
+	if (!touched.value) {
+		return null
+	}
+	if (state.readOnly) {
+		return accountName.value.trim() === '' ? t(APP_ID, 'Enter an account name.') : null
+	}
+	return account.value === null ? t(APP_ID, 'Choose an account.') : null
+})
+/** The account the report is about, or empty */
+const accountId = computed(() => (state.readOnly ? accountName.value.trim() : account.value?.id ?? ''))
 
 const periodError = computed(() => {
 	if (period.value !== 'custom') {
@@ -86,7 +99,7 @@ const periodError = computed(() => {
 	return null
 })
 
-const subjectValid = computed(() => (type.value === 'user' ? account.value !== null : address.value.trim() !== '' && addressError.value === null))
+const subjectValid = computed(() => (type.value === 'user' ? accountId.value !== '' : address.value.trim() !== '' && addressError.value === null))
 const valid = computed(() => subjectValid.value && periodError.value === null && (period.value !== 'custom' || (from.value !== null && to.value !== null)))
 
 /** Cancels the search under way, whose answer would be for older text */
@@ -129,7 +142,7 @@ function onSearch(term: string) {
  * The request for the chosen subject and period.
  */
 function request(): IncidentRequest {
-	const value = type.value === 'user' ? account.value!.id : address.value.trim()
+	const value = type.value === 'user' ? accountId.value : address.value.trim()
 	if (period.value === 'custom') {
 		return { type: type.value, value, since: Math.floor(from.value!.getTime() / 1000), until: Math.floor(to.value!.getTime() / 1000) }
 	}
@@ -158,6 +171,7 @@ function fill(prefill: IncidentRequest) {
 	type.value = prefill.type
 	if (prefill.type === 'user') {
 		account.value = { id: prefill.value, user: prefill.value, displayName: prefill.value }
+		accountName.value = prefill.value
 	} else {
 		address.value = prefill.value
 	}
@@ -193,7 +207,16 @@ if (props.initial) {
 				<NcRadioGroupButton value="address" :label="t(APP_ID, 'Address')" />
 			</NcRadioGroup>
 			<div :class="$style.form__subject">
-				<template v-if="type === 'user'">
+				<NcTextField
+					v-if="type === 'user' && state.readOnly"
+					v-model="accountName"
+					:label="t(APP_ID, 'Account name')"
+					:placeholder="t(APP_ID, 'e.g. {example}', { example: 'alice' })"
+					autocomplete="off"
+					spellcheck="false"
+					:error="accountError !== null"
+					:helperText="accountError ?? t(APP_ID, 'The name the account logs in with, not the display name.')" />
+				<template v-else-if="type === 'user'">
 					<NcSelectUsers
 						v-model="account"
 						:inputId="`${id}-account`"

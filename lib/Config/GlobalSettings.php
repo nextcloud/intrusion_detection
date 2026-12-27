@@ -32,6 +32,8 @@ final class GlobalSettings {
 	public const BAN_HISTORY_DAYS = 'ban_history_days';
 	public const BAN_NET_AFTER = 'ban_net_after';
 	public const BAN_SHARED_IP_USERS = 'ban_shared_ip_users';
+	/** Whom a blocked visitor can ask, shown on the page they see; empty shows nothing */
+	public const BLOCKED_PAGE_CONTACT = 'blocked_page_contact';
 	/** Days detections, the login history and the security change log are kept */
 	public const RETENTION_DETECTIONS_DAYS = 'retention_detections_days';
 
@@ -62,6 +64,8 @@ final class GlobalSettings {
 	public const RISKY_NETWORK_OFFICE_NETWORKS = 'risky_network_office_networks';
 	/** Whether a password login of an administrator from outside the trusted networks needs extra confirmation */
 	public const ADMIN_TRUSTED_NETWORKS_ONLY = 'admin_trusted_networks_only';
+	/** Whether an app password of an administrator is refused outside the trusted networks and the account's own */
+	public const ADMIN_APP_PASSWORD_NETWORKS_ONLY = 'admin_app_password_networks_only';
 	/** Groups whose members may log in from hosting and Tor networks without extra confirmation */
 	public const RISKY_NETWORK_EXEMPT_GROUPS = 'risky_network_exempt_groups';
 	/** Whether users see the intrusion detection part of their security settings */
@@ -124,6 +128,7 @@ final class GlobalSettings {
 				new ParamDefinition(self::BAN_HISTORY_DAYS, ParamType::Int, 30, min: 1, max: 365),
 				new ParamDefinition(self::BAN_NET_AFTER, ParamType::Int, 3, min: 2, max: 256),
 				new ParamDefinition(self::BAN_SHARED_IP_USERS, ParamType::Int, 5, min: 0, max: 10000),
+				new ParamDefinition(self::BLOCKED_PAGE_CONTACT, ParamType::Text, '', max: 200),
 				new ParamDefinition(self::RETENTION_DETECTIONS_DAYS, ParamType::Int, 90, min: 7, max: 730),
 				new ParamDefinition(self::EXPORT_FORMATS, ParamType::StringList, [], itemPattern: '/^(txt|nft|ipset|log)$/', maxItems: 4),
 				new ParamDefinition(self::BLOCKLIST_SOURCES, ParamType::Json, '[]'),
@@ -143,6 +148,7 @@ final class GlobalSettings {
 				new ParamDefinition(self::RISK_ENABLED, ParamType::Bool, true),
 				new ParamDefinition(self::RISKY_NETWORK_OFFICE_NETWORKS, ParamType::CidrList, [], maxItems: 100),
 				new ParamDefinition(self::ADMIN_TRUSTED_NETWORKS_ONLY, ParamType::Bool, false),
+				new ParamDefinition(self::ADMIN_APP_PASSWORD_NETWORKS_ONLY, ParamType::Bool, false),
 				new ParamDefinition(self::RISKY_NETWORK_EXEMPT_GROUPS, ParamType::StringList, [], itemPattern: '/^[^\x00-\x1f\x7f]{1,255}$/u', maxItems: 20),
 				new ParamDefinition(self::PERSONAL_PAGE_ENABLED, ParamType::Bool, true),
 				new ParamDefinition(self::STALE_CREDENTIALS_REMOVE_DAYS, ParamType::Int, 0, min: 0, max: 3650),

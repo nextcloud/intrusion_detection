@@ -34,8 +34,8 @@ use OCP\IRequest;
  * The checks on the admin page: the status on top, the check cards and
  * the protection level. Administrators only; every change needs a recent
  * password confirmation and is written to the audit log. A change that
- * would switch the four-eyes approval of new administrators off waits for
- * a second administrator ({@see ApprovalService::hold()}).
+ * would switch the four-eyes approval of new administrators or the admin
+ * change alerts off waits for a second administrator ({@see ApprovalService::hold()}).
  *
  * @psalm-import-type IntrusionDetectionStatus from ResponseDefinitions
  * @psalm-import-type IntrusionDetectionCheck from ResponseDefinitions
@@ -107,7 +107,7 @@ class CheckApiController extends AdminOCSController {
 	 *
 	 * 200: Check changed
 	 * 400: A value is not valid; nothing was saved
-	 * 403: The change switches off the approval of new administrators and waits for a second administrator; nothing was saved yet
+	 * 403: The change switches off the approval of new administrators or the admin change alerts, and waits for a second administrator; nothing was saved yet
 	 * 429: Too many requests wait for approval; nothing was saved
 	 */
 	#[ApiRoute(verb: 'PUT', url: '/api/v1/checks/{id}', requirements: ['id' => '[a-z][a-z0-9_]{2,31}'])]

@@ -22,6 +22,7 @@ use OCA\IntrusionDetection\Response\BanService;
 use OCA\IntrusionDetection\ResponseDefinitions;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IUserManager;
 
@@ -32,7 +33,8 @@ use OCP\IUserManager;
  * (K7Q2-MPXA, in any case, with or without the dash), a refused login the
  * reference of its refusal ({@see StepUpReference}). An address shows the
  * blocks that cover it and its recent detections; an account shows the
- * detections about it.
+ * detections about it, those naming it, such as an attack on several
+ * accounts, and what the app applies to it now ({@see AccountRestrictions}).
  *
  * @psalm-import-type IntrusionDetectionLookup from ResponseDefinitions
  * @psalm-import-type IntrusionDetectionDetection from ResponseDefinitions
@@ -51,6 +53,8 @@ class LookupService {
 		private readonly IUserManager $userManager,
 		private readonly BanPresenter $bans,
 		private readonly DetectionPresenter $detections,
+		private readonly AccountRestrictions $restrictions,
+		private readonly IGroupManager $groupManager,
 		private readonly ITimeFactory $timeFactory,
 	) {
 	}
@@ -64,11 +68,12 @@ class LookupService {
 	}
 
 	/**
+	 * @param string $actor who looks: an administrator, or someone with read-only access
 	 * @return IntrusionDetectionLookup
 	 */
-	public function lookup(string $query, IL10N $l): array {
+	public function lookup(string $query, IL10N $l, string $actor): array {
 		$query = trim($query);
-		$result = ['kind' => 'none', 'query' => $query, 'bans' => [], 'detections' => [], 'user' => null];
+		$result = ['kind' => 'none', 'query' => $query, 'bans' => [], 'detections' => [], 'user' => null, 'restrictions' => []];
 		if ($query === '' || mb_strlen($query) > self::MAX_QUERY_LENGTH) {
 			return $result;
 		}
@@ -112,7 +117,11 @@ class LookupService {
 		if ($user !== null) {
 			$result['kind'] = 'user';
 			$result['user'] = ['uid' => $user->getUID(), 'displayName' => $user->getDisplayName()];
-			$result['detections'] = $this->recentDetections(uid: $user->getUID(), l: $l);
+			$result['detections'] = $this->recentDetections(account: $user->getUID(), l: $l);
+			if ($this->groupManager->isAdmin($actor)) {
+				// Not for read-only access: it names leaked passwords, and only administrators can end any of it.
+				$result['restrictions'] = $this->restrictions->present($user->getUID(), $actor, $l);
+			}
 		}
 		return $result;
 	}
@@ -133,12 +142,12 @@ class LookupService {
 	/**
 	 * @return list<IntrusionDetectionDetection>
 	 */
-	private function recentDetections(IL10N $l, ?string $ip = null, ?string $uid = null): array {
+	private function recentDetections(IL10N $l, ?string $ip = null, ?string $account = null): array {
 		return $this->detections->rows($this->detectionMapper->findList(new DetectionFilter(
-			uid: $uid,
 			ip: $ip,
 			since: $this->timeFactory->getTime() - self::DETECTION_DAYS * 86400,
 			limit: self::DETECTION_LIMIT,
+			account: $account,
 		)), $l);
 	}
 }

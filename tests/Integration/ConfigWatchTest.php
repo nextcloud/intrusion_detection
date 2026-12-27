@@ -279,6 +279,39 @@ class ConfigWatchTest extends AdminChangeTestCase {
 		$this->assertCount(1, $this->adminChanges(), 'Reported once');
 	}
 
+	public function testSilencingTheAlertsAroundTheAppIsStillAlerted(): void {
+		$this->watch->run();
+		$this->appConfig->setValueArray(Application::APP_ID, Keys::responses(AdminChange::ID), []);
+		$this->system['loglevel'] = 0;
+		$this->watch->run();
+
+		$found = [];
+		foreach ($this->adminChanges() as $detection) {
+			$found[$this->facts($detection)['setting']] = [$detection->getSeverity(), array_column($detection->getActionList(), 'type')];
+		}
+		$this->assertEquals([
+			WatchedSettings::ownKey(Keys::responses(AdminChange::ID)) => [Severity::High->value, ['notify_admin']],
+			WatchedSettings::systemKey('loglevel') => [Severity::Low->value, ['notify_admin']],
+		], $found, 'Answered with the responses before the change');
+		$this->assertNotSame([], $this->notificationsWithSubject(AdminAlerts::SUBJECT));
+
+		$this->system['loglevel'] = 1;
+		$this->watch->run();
+		$changes = $this->adminChanges();
+		$this->assertSame([], end($changes)->getActionList(), 'From then on as configured');
+	}
+
+	public function testSilencingAroundTheAppAndThenSwitchingOffThroughItIsAlerted(): void {
+		$watch = Server::get(ConfigWatch::class);
+		$watch->run();
+		$this->appConfig->setValueArray(Application::APP_ID, Keys::responses(AdminChange::ID), []);
+		$this->settingsEditor()->setGlobal(GlobalSettings::ENABLED, false);
+
+		[$off] = $this->adminChanges();
+		$this->assertSame(WatchedSettings::ownKey(GlobalSettings::ENABLED), $this->facts($off)['setting']);
+		$this->assertSame(['notify_admin'], array_column($off->getActionList(), 'type'));
+	}
+
 	public function testChangesWhileTheCheckWasOffAreReportedWhenItIsBack(): void {
 		$this->watch->run();
 		$this->appConfig->setValueString(Application::APP_ID, Keys::mode(AdminChange::ID), Mode::Off->value);

@@ -86,6 +86,34 @@ class SecurityChangeMapper {
 	}
 
 	/**
+	 * Which of these accounts had a change of these kinds since a time.
+	 *
+	 * @param list<string> $uids
+	 * @param list<string> $types
+	 * @param ?string $actor only the changes this account made
+	 * @return list<string>
+	 */
+	public function changedVia(string $via, array $uids, array $types, int $since, ?string $actor = null): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->selectDistinct('uid')
+			->from(self::TABLE)
+			->where($qb->expr()->in('uid', $qb->createNamedParameter($uids, IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($qb->expr()->gte('created_at', $qb->createNamedParameter($since, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->in('type', $qb->createNamedParameter($types, IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($qb->expr()->eq('via', $qb->createNamedParameter($via)));
+		if ($actor !== null) {
+			$qb->andWhere($qb->expr()->eq('actor_uid', $qb->createNamedParameter($actor)));
+		}
+		$result = $qb->executeQuery();
+		$changed = [];
+		while ($row = $result->fetch()) {
+			$changed[] = (string)$row['uid'];
+		}
+		$result->closeCursor();
+		return $changed;
+	}
+
+	/**
 	 * The account's newest changes, newest first.
 	 *
 	 * @return list<SecurityChangeRow>

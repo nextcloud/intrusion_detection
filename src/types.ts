@@ -23,6 +23,8 @@ export type Category = Schemas['Category']
 export type CheckList = Schemas['CheckList']
 export type Learning = Schemas['Learning']
 export type LearningRecap = Schemas['LearningRecap']
+export type RecapAccount = Schemas['RecapAccount']
+export type RecapSource = Schemas['RecapSource']
 export type Problem = Schemas['Problem']
 export type Status = Schemas['Status']
 export type Detection = Schemas['Detection']
@@ -32,11 +34,13 @@ export type Attempt = Schemas['Attempt']
 export type Ban = Schemas['Ban']
 export type BanLimits = Schemas['BanLimits']
 export type BanList = Schemas['BanList']
+export type LiftedBans = Schemas['LiftedBans']
 export type RiskPart = Schemas['RiskPart']
 export type RiskLimit = Schemas['RiskLimit']
 export type Risk = Schemas['Risk']
 export type DetectionDetail = Schemas['DetectionDetail']
 export type LookupResult = Schemas['Lookup']
+export type AccountRestriction = Schemas['AccountRestriction']
 export type GlobalSetting = Schemas['GlobalSetting']
 export type SettingsPayload = Schemas['Settings']
 export type Day = Schemas['Day']
@@ -91,15 +95,30 @@ export type ParamValue = number | boolean | string | string[]
 
 export type DetectionOutcome = Schemas['Detection']['outcome']
 
+/** What an administrator decided about a detection; "open" is no decision */
+export type ReviewState = 'open' | 'reviewed' | 'false_alarm'
+
 export interface DetectionFilters {
 	check: string
 	severity: string
 	user: string
 	address: string
 	mode: '' | 'enforced' | 'observed'
+	review: '' | 'open' | 'reviewed' | 'false_alarm'
+	/** Only detections of this many days, '' for all */
+	days: '' | '1' | '7' | '30'
+}
+
+/** What the page gets for people with read-only access: no settings, checks or setup problems */
+export interface ViewerState {
+	readOnly: true
+	status: Pick<Status, 'state' | 'learning' | 'last24h' | 'activeBans'>
+	severities: Choice[]
+	docUrl: string
 }
 
 export interface InitialState {
+	readOnly: false
 	status: Status
 	checks: CheckList
 	protectionLevel: ProtectionLevel

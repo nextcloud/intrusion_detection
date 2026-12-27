@@ -41,7 +41,8 @@ use OCP\IUser;
  * one row more than shown; the open questions are a second query of the
  * unanswered detections of the checks that ask, of at most MAX_QUESTIONS
  * rows, repeated for up to QUESTION_PAGES pages while their rows do not
- * ask. Only events that are shown are put into words.
+ * ask. The answers "No, it was not me" that can still be taken back are one
+ * more query, and a second one when there are any. Only events that are shown are put into words.
  *
  * Logins are labelled from the account's own history: the logins query
  * reads up to SignInHistory::HABIT_LOGINS more rows of the habit window
@@ -179,6 +180,7 @@ class PersonalActivity {
 		$items = array_map(static fn (array $entry): array => ($entry['make'])(), array_slice($entries, 0, $limit));
 		return [
 			'questions' => $questions,
+			'denials' => $this->personalDetections->recentDenials($user),
 			'items' => $items,
 			'hasMore' => count($entries) > $limit || $moreEvents,
 			'today' => $day($now),

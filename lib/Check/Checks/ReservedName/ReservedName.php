@@ -27,8 +27,10 @@ use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Detection\CommonFacts;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Net\SourceKey;
 use OCA\IntrusionDetection\Traps\AccountNames;
@@ -40,7 +42,7 @@ use OCP\IL10N;
  * uses. Nobody who belongs here types it, so any attempt blocks the source.
  * The names are managed by {@see ReservedNames}.
  */
-final class ReservedName implements ICheck, IExplainsDetection, ISimulatable, IValidatesParams {
+final class ReservedName implements ICheck, IAdvisesAdmin, IExplainsDetection, ISimulatable, IValidatesParams {
 	public const ID = 'reserved_name';
 
 	public function __construct(
@@ -111,6 +113,10 @@ final class ReservedName implements ICheck, IExplainsDetection, ISimulatable, IV
 			]);
 		}
 		return $sentences;
+	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return AdminAdvice::address($detection, $l);
 	}
 
 	#[\Override]

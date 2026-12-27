@@ -68,6 +68,7 @@ class ApiErrorMiddleware extends Middleware {
 			$e instanceof ApprovalException => [match ($e->reason) {
 				ApprovalException::NOT_FOUND => Http::STATUS_NOT_FOUND,
 				ApprovalException::REQUESTER, ApprovalException::SUBJECT, ApprovalException::NOT_ADMIN, ApprovalException::UNCONFIRMED, ApprovalException::NOT_PROVEN,
+				ApprovalException::CREDENTIALS_CHANGED, ApprovalException::LOGIN_APPROVED,
 				ApprovalException::HELD, ApprovalException::HELD_NO_APPROVER => Http::STATUS_FORBIDDEN,
 				ApprovalException::TOO_MANY => Http::STATUS_TOO_MANY_REQUESTS,
 				default => Http::STATUS_BAD_REQUEST,
@@ -75,7 +76,7 @@ class ApiErrorMiddleware extends Middleware {
 			$e instanceof AnswerException => [match ($e->reason) {
 				AnswerException::NOT_FOUND => Http::STATUS_NOT_FOUND,
 				AnswerException::NOT_ASKED => Http::STATUS_BAD_REQUEST,
-				AnswerException::ANSWERED => Http::STATUS_CONFLICT,
+				AnswerException::ANSWERED, AnswerException::NOT_DENIED, AnswerException::UNDO_EXPIRED => Http::STATUS_CONFLICT,
 				default => Http::STATUS_FORBIDDEN,
 			}, self::body($e->describe($this->l), null, $e->reason)],
 			$e instanceof OCSNotFoundException => [Http::STATUS_NOT_FOUND, self::body($e->getMessage(), null, 'not_found')],

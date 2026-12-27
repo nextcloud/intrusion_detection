@@ -220,13 +220,13 @@ class Digest {
 	private function summary(DigestReport $report, IL10N $l): string {
 		$sentences = [
 			$l->n('%n detection in this period.', '%n detections in this period.', $report->detections()),
-			$l->t('Nextcloud handled %1$s and only observed %2$s.', [(string)$report->enforced, (string)$report->observed]),
+			$report->observed > 0 ? $l->n('%n of them was only observed.', '%n of them were only observed.', $report->observed) : '',
 			$report->kind === DigestSchedule::WEEKLY
 				? $l->n('The week before: %n detection.', 'The week before: %n detections.', $report->previousDetections)
 				: $l->n('The day before: %n detection.', 'The day before: %n detections.', $report->previousDetections),
 			$l->n('%n address or network was blocked.', '%n addresses or networks were blocked.', $report->bans),
 		];
-		return implode(' ', $sentences);
+		return implode(' ', array_filter($sentences, static fn (string $sentence): bool => $sentence !== ''));
 	}
 
 	/**
@@ -254,7 +254,9 @@ class Digest {
 			} else {
 				$row->text((string)$count);
 			}
-			$row->muted($l->t('%1$s handled, %2$s only observed', [(string)$counts['enforced'], (string)$counts['observed']]));
+			if ($counts['observed'] > 0) {
+				$row->muted($l->n('%n only observed', '%n only observed', $counts['observed']));
+			}
 		}
 		if ($quiet !== []) {
 			$card->addRow($l->t('Quiet'))

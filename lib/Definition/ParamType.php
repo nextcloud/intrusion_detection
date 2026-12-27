@@ -23,6 +23,8 @@ enum ParamType: string {
 	case StringList = 'string_list';
 	/** A list of IPv4 or IPv6 CIDR ranges */
 	case CidrList = 'cidr_list';
+	/** One line of plain text, at most `max` characters; whoever shows it escapes it */
+	case Text = 'text';
 	/** A JSON document, stored as text; the class that owns the setting validates its structure */
 	case Json = 'json';
 
@@ -31,7 +33,7 @@ enum ParamType: string {
 			self::Int, self::Duration => ValueType::INT,
 			self::Float => ValueType::FLOAT,
 			self::Bool => ValueType::BOOL,
-			self::Choice, self::Json => ValueType::STRING,
+			self::Choice, self::Text, self::Json => ValueType::STRING,
 			self::StringList, self::CidrList => ValueType::ARRAY,
 		};
 	}

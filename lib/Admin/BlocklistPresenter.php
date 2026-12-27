@@ -64,6 +64,12 @@ class BlocklistPresenter {
 			'errorText' => $status['error'] === null ? null : ExportException::describe($status['error'], $l),
 			'errorAt' => $status['errorAt'],
 			'entries' => $status['entries'],
+			'nodes' => array_map(static fn (array $node): array => [
+				'name' => $node['name'],
+				'lastWriteAt' => $node['lastWriteAt'],
+				'errorText' => $node['error'] === null ? null : ExportException::describe($node['error'], $l),
+				'behind' => $node['behind'],
+			], $status['nodes']),
 			'configKey' => ExportDirectory::CONFIG_KEY,
 			'snippetsUseDirectory' => $this->snippets->usesConfiguredDirectory(),
 			'exampleDirectory' => FirewallSnippets::EXAMPLE_DIR,

@@ -139,6 +139,39 @@ class ParamDefinitionTest extends TestCase {
 		new ParamDefinition('Bad-Name', ParamType::Int, 1);
 	}
 
+	public function testTextIsOneTrimmedLine(): void {
+		$p = new ParamDefinition('contact', ParamType::Text, '', max: 10);
+		$this->assertSame('', $p->validate(''));
+		$this->assertSame('1, 2 [ü]', $p->parse(' 1, 2 [ü] '));
+		$this->assertSame('äöüäöüäöüä', $p->validate('äöüäöüäöüä'), 'Characters count, not bytes');
+	}
+
+	/**
+	 * @return array<string, array{mixed, string}>
+	 */
+	public static function invalidText(): array {
+		return [
+			'too long' => ['12345678901', 'text_too_long'],
+			'two lines' => ["a\nb", 'not_a_line'],
+			'a control character' => ["a\x07b", 'not_a_line'],
+			'a character that turns the text around' => ["a\u{202E}b", 'not_a_line'],
+			'broken UTF-8' => ["a\xff", 'not_a_line'],
+			'a number' => [5, 'not_a_line'],
+			'a list' => [['a'], 'not_a_line'],
+		];
+	}
+
+	#[DataProvider('invalidText')]
+	public function testTextRejectsEverythingElse(mixed $value, string $reason): void {
+		$p = new ParamDefinition('contact', ParamType::Text, '', max: 10);
+		try {
+			$p->validate($value);
+			$this->fail('Expected an exception');
+		} catch (InvalidParamException $e) {
+			$this->assertSame($reason, $e->reason);
+		}
+	}
+
 	public function testJsonAcceptsObjectsAndListsAndKeepsThemAsText(): void {
 		$p = new ParamDefinition('doc', ParamType::Json, '[]');
 		$this->assertSame('{"a":1}', $p->validate('{"a":1}'));

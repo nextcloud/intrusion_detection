@@ -19,6 +19,7 @@ use OCA\IntrusionDetection\Confirm\AccountMethods;
 use OCA\IntrusionDetection\Confirm\ConfirmationCoverage;
 use OCA\IntrusionDetection\Confirm\SecondFactors;
 use OCA\IntrusionDetection\Confirm\UntrustedSecondFactors;
+use OCA\IntrusionDetection\Db\BatchedDelete;
 use OCA\IntrusionDetection\Notification\AdminLinks;
 use OCA\IntrusionDetection\Notification\MailReach;
 use OCA\IntrusionDetection\SetupCheck\Finding;
@@ -218,6 +219,39 @@ class ConfirmationCoverageTest extends IntegrationTestCase {
 		$l = Server::get(IFactory::class)->get('intrusion_detection', 'en');
 		$check = new UsersWithoutConfirmationCheck($l, $this->createMock(AdminLinks::class), $coverage);
 		$this->assertSame(Finding::LEVEL_WARNING, $check->finding($l)?->level, 'Far more than a tenth');
+	}
+
+	public function testMoreAccountsWithOnlyUntrustedFactorsThanAnInListHolds(): void {
+		$before = $this->coverage()->recount();
+		$count = BatchedDelete::IN_LIST + 1;
+		$this->db->beginTransaction();
+		for ($i = 0; $i < $count; $i++) {
+			$uid = self::PREFIX . 'fake-' . $i;
+			$this->preference($uid, 'login', 'lastLogin', '1760000000');
+			$this->preference($uid, Application::APP_ID, UserKeys::UNTRUSTED_SECOND_FACTORS, '{"totp":1}');
+			$this->addSecondFactor($uid, 'totp');
+		}
+		$this->db->commit();
+		$userManager = $this->createMock(IUserManager::class);
+		$userManager->method('get')->willReturnCallback(function (string $uid): IUser {
+			$user = $this->createMock(IUser::class);
+			$user->method('getUID')->willReturn($uid);
+			return $user;
+		});
+		$secondFactors = $this->createMock(SecondFactors::class);
+		$secondFactors->method('trusted')->willReturn(false);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('error');
+		$inner = $this->db->getInner();
+		$coreLogger = new \ReflectionProperty($inner, 'logger');
+		$original = $coreLogger->getValue($inner);
+		$coreLogger->setValue($inner, $logger);
+		try {
+			$counts = (new ConfirmationCoverage($this->db, $userManager, $this->createMock(IGroupManager::class), $this->createMock(Approvers::class), Server::get(AccountMethods::class), $secondFactors, Server::get(MailReach::class), $this->cacheFactory(), Server::get(ITimeFactory::class), Server::get(AppState::class)))->recount();
+		} finally {
+			$coreLogger->setValue($inner, $original);
+		}
+		$this->assertSame($before['withoutMethod'] + $count, $counts['withoutMethod']);
 	}
 
 	private function coverage(?MailReach $reach = null): ConfirmationCoverage {

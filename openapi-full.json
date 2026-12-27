@@ -60,6 +60,65 @@
                     }
                 }
             },
+            "AccountRestriction": {
+                "type": "object",
+                "required": [
+                    "kind",
+                    "text",
+                    "action",
+                    "question",
+                    "ending",
+                    "since",
+                    "until",
+                    "detectionId",
+                    "canEnd",
+                    "refusal"
+                ],
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "password_change",
+                            "protection",
+                            "breached_password",
+                            "remembered_devices"
+                        ]
+                    },
+                    "text": {
+                        "type": "string"
+                    },
+                    "action": {
+                        "type": "string"
+                    },
+                    "question": {
+                        "type": "string"
+                    },
+                    "ending": {
+                        "type": "string"
+                    },
+                    "since": {
+                        "type": "integer",
+                        "format": "int64",
+                        "nullable": true
+                    },
+                    "until": {
+                        "type": "integer",
+                        "format": "int64",
+                        "nullable": true
+                    },
+                    "detectionId": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "canEnd": {
+                        "type": "boolean"
+                    },
+                    "refusal": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                }
+            },
             "Action": {
                 "type": "object",
                 "required": [
@@ -93,7 +152,9 @@
                     "requesterName",
                     "createdAt",
                     "expiresAt",
-                    "canApprove"
+                    "canApprove",
+                    "own",
+                    "hint"
                 ],
                 "properties": {
                     "id": {
@@ -135,6 +196,38 @@
                     },
                     "canApprove": {
                         "type": "boolean"
+                    },
+                    "own": {
+                        "type": "boolean"
+                    },
+                    "hint": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                }
+            },
+            "AnswerUndone": {
+                "type": "object",
+                "required": [
+                    "event",
+                    "restored",
+                    "kept"
+                ],
+                "properties": {
+                    "event": {
+                        "$ref": "#/components/schemas/PersonalDetection"
+                    },
+                    "restored": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "kept": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
                     }
                 }
             },
@@ -855,7 +948,8 @@
                     "outcomes",
                     "users",
                     "admins",
-                    "approvers"
+                    "approvers",
+                    "adminAppPasswords"
                 ],
                 "properties": {
                     "methods": {
@@ -934,6 +1028,33 @@
                     "approvers": {
                         "type": "integer",
                         "format": "int64"
+                    },
+                    "adminAppPasswords": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": [
+                                "uid",
+                                "displayName",
+                                "network",
+                                "lastUsedAt"
+                            ],
+                            "properties": {
+                                "uid": {
+                                    "type": "string"
+                                },
+                                "displayName": {
+                                    "type": "string"
+                                },
+                                "network": {
+                                    "type": "string"
+                                },
+                                "lastUsedAt": {
+                                    "type": "integer",
+                                    "format": "int64"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -1230,8 +1351,11 @@
                     "ip",
                     "netKey",
                     "uid",
+                    "accounts",
                     "shareId",
                     "hits",
+                    "counts",
+                    "review",
                     "createdAt",
                     "lastSeenAt",
                     "userVerdict",
@@ -1275,6 +1399,10 @@
                         "type": "string",
                         "nullable": true
                     },
+                    "accounts": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
                     "shareId": {
                         "type": "integer",
                         "format": "int64",
@@ -1283,6 +1411,59 @@
                     "hits": {
                         "type": "integer",
                         "format": "int64"
+                    },
+                    "counts": {
+                        "type": "object",
+                        "required": [
+                            "failures",
+                            "accounts",
+                            "addresses"
+                        ],
+                        "properties": {
+                            "failures": {
+                                "type": "integer",
+                                "format": "int64",
+                                "nullable": true
+                            },
+                            "accounts": {
+                                "type": "integer",
+                                "format": "int64",
+                                "nullable": true
+                            },
+                            "addresses": {
+                                "type": "integer",
+                                "format": "int64",
+                                "nullable": true
+                            }
+                        }
+                    },
+                    "review": {
+                        "type": "object",
+                        "nullable": true,
+                        "required": [
+                            "state",
+                            "note",
+                            "by",
+                            "at"
+                        ],
+                        "properties": {
+                            "state": {
+                                "type": "string"
+                            },
+                            "note": {
+                                "type": "string",
+                                "nullable": true
+                            },
+                            "by": {
+                                "type": "string",
+                                "nullable": true
+                            },
+                            "at": {
+                                "type": "integer",
+                                "format": "int64",
+                                "nullable": true
+                            }
+                        }
                     },
                     "createdAt": {
                         "type": "integer",
@@ -1374,7 +1555,8 @@
                 "type": "object",
                 "required": [
                     "detections",
-                    "hasMore"
+                    "hasMore",
+                    "latest"
                 ],
                 "properties": {
                     "detections": {
@@ -1385,6 +1567,9 @@
                     },
                     "hasMore": {
                         "type": "boolean"
+                    },
+                    "latest": {
+                        "type": "string"
                     }
                 }
             },
@@ -1623,6 +1808,32 @@
                     }
                 }
             },
+            "ExportNode": {
+                "type": "object",
+                "required": [
+                    "name",
+                    "lastWriteAt",
+                    "errorText",
+                    "behind"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "lastWriteAt": {
+                        "type": "integer",
+                        "format": "int64",
+                        "nullable": true
+                    },
+                    "errorText": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "behind": {
+                        "type": "boolean"
+                    }
+                }
+            },
             "FailedLoginActivity": {
                 "type": "object",
                 "required": [
@@ -1720,6 +1931,7 @@
                     "errorText",
                     "errorAt",
                     "entries",
+                    "nodes",
                     "configKey",
                     "snippetsUseDirectory",
                     "exampleDirectory",
@@ -1766,6 +1978,12 @@
                     "entries": {
                         "type": "integer",
                         "format": "int64"
+                    },
+                    "nodes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ExportNode"
+                        }
                     },
                     "configKey": {
                         "type": "string"
@@ -1814,6 +2032,7 @@
                             "choice",
                             "string_list",
                             "cidr_list",
+                            "text",
                             "json"
                         ]
                     },
@@ -2344,6 +2563,7 @@
             "LearningRecap": {
                 "type": "object",
                 "required": [
+                    "live",
                     "startedAt",
                     "endedAt",
                     "days",
@@ -2353,10 +2573,15 @@
                     "topAttack",
                     "wouldHaveBlocked",
                     "ownPeople",
+                    "handled",
                     "accounts",
+                    "canAllowlist",
                     "complete"
                 ],
                 "properties": {
+                    "live": {
+                        "type": "boolean"
+                    },
                     "startedAt": {
                         "type": "integer",
                         "format": "int64"
@@ -2396,11 +2621,18 @@
                         "type": "integer",
                         "format": "int64"
                     },
+                    "handled": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
                     "accounts": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/RecapAccount"
                         }
+                    },
+                    "canAllowlist": {
+                        "type": "boolean"
                     },
                     "complete": {
                         "type": "boolean"
@@ -2420,6 +2652,39 @@
                                 "$ref": "#/components/schemas/LearningRecap"
                             }
                         ]
+                    }
+                }
+            },
+            "LiftedBans": {
+                "type": "object",
+                "required": [
+                    "lifted",
+                    "failed"
+                ],
+                "properties": {
+                    "lifted": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Ban"
+                        }
+                    },
+                    "failed": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": [
+                                "id",
+                                "message"
+                            ],
+                            "properties": {
+                                "id": {
+                                    "type": "string"
+                                },
+                                "message": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -2554,7 +2819,8 @@
                     "query",
                     "bans",
                     "detections",
-                    "user"
+                    "user",
+                    "restrictions"
                 ],
                 "properties": {
                     "kind": {
@@ -2595,6 +2861,12 @@
                             "displayName": {
                                 "type": "string"
                             }
+                        }
+                    },
+                    "restrictions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AccountRestriction"
                         }
                     }
                 }
@@ -2664,7 +2936,8 @@
                     "title",
                     "happened",
                     "done",
-                    "observedBecause"
+                    "observedBecause",
+                    "advice"
                 ],
                 "properties": {
                     "title": {
@@ -2683,6 +2956,10 @@
                         }
                     },
                     "observedBecause": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "advice": {
                         "type": "string",
                         "nullable": true
                     }
@@ -2836,6 +3113,7 @@
                             "choice",
                             "string_list",
                             "cidr_list",
+                            "text",
                             "json"
                         ]
                     },
@@ -3082,6 +3360,7 @@
                 "type": "object",
                 "required": [
                     "questions",
+                    "denials",
                     "items",
                     "hasMore",
                     "today",
@@ -3089,6 +3368,12 @@
                 ],
                 "properties": {
                     "questions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PersonalDetection"
+                        }
+                    },
+                    "denials": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/PersonalDetection"
@@ -3198,7 +3483,9 @@
                     "verdictAt",
                     "canConfirm",
                     "comparison",
-                    "receipt"
+                    "receipt",
+                    "undoUntil",
+                    "canUndo"
                 ],
                 "properties": {
                     "id": {
@@ -3288,6 +3575,14 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "undoUntil": {
+                        "type": "integer",
+                        "format": "int64",
+                        "nullable": true
+                    },
+                    "canUndo": {
+                        "type": "boolean"
                     }
                 }
             },
@@ -3594,7 +3889,10 @@
                 "type": "object",
                 "required": [
                     "uid",
-                    "displayName"
+                    "displayName",
+                    "handled",
+                    "sources",
+                    "moreSources"
                 ],
                 "properties": {
                     "uid": {
@@ -3602,6 +3900,19 @@
                     },
                     "displayName": {
                         "type": "string"
+                    },
+                    "handled": {
+                        "type": "boolean"
+                    },
+                    "sources": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RecapSource"
+                        }
+                    },
+                    "moreSources": {
+                        "type": "integer",
+                        "format": "int64"
                     }
                 }
             },
@@ -3626,6 +3937,48 @@
                     "attempts": {
                         "type": "integer",
                         "format": "int64"
+                    }
+                }
+            },
+            "RecapSource": {
+                "type": "object",
+                "required": [
+                    "address",
+                    "neverBlocked",
+                    "checks"
+                ],
+                "properties": {
+                    "address": {
+                        "type": "string"
+                    },
+                    "neverBlocked": {
+                        "type": "boolean"
+                    },
+                    "checks": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": [
+                                "checkId",
+                                "name",
+                                "protects",
+                                "canObserve"
+                            ],
+                            "properties": {
+                                "checkId": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "protects": {
+                                    "type": "boolean"
+                                },
+                                "canObserve": {
+                                    "type": "boolean"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -4957,6 +5310,222 @@
         }
     },
     "paths": {
+        "/ocs/v2.php/apps/intrusion_detection/api/v1/account-restrictions/{kind}": {
+            "delete": {
+                "operationId": "account_restrictions-end",
+                "summary": "End something that applies to an account",
+                "description": "With four-eyes approval, administrators cannot end what holds their own account. Without it, their login must have proved more than the password.\nThis endpoint requires admin access\nThis endpoint requires password confirmation",
+                "tags": [
+                    "account_restrictions"
+                ],
+                "security": [
+                    {
+                        "bearer_auth": []
+                    },
+                    {
+                        "basic_auth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "kind",
+                        "in": "path",
+                        "description": "What to end",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "password_change",
+                                "protection",
+                                "breached_password",
+                                "remembered_devices"
+                            ],
+                            "pattern": "^(password_change|protection|breached_password|remembered_devices)$"
+                        }
+                    },
+                    {
+                        "name": "uid",
+                        "in": "query",
+                        "description": "The account",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "OCS-APIRequest",
+                        "in": "header",
+                        "description": "Required to be true for the API request to pass",
+                        "required": true,
+                        "schema": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Whether it applied until now, and what still applies to the account",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "ended",
+                                                        "restrictions"
+                                                    ],
+                                                    "properties": {
+                                                        "ended": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "restrictions": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "$ref": "#/components/schemas/AccountRestriction"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "It cannot be ended by this administrator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/Error"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The account does not exist",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current user is not logged in",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Logged in account must be an admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/ocs/v2.php/apps/intrusion_detection/api/v1/detections/{id}/sessions/end": {
             "post": {
                 "operationId": "account_sessions-end",
@@ -5278,7 +5847,7 @@
             "get": {
                 "operationId": "approval-admin-grants",
                 "summary": "List the accounts waiting to become administrators, and the changes waiting to switch that approval off",
-                "description": "The pending requests that have not expired, for the admin page. A settings change is about the administrator who asked; `change` says what it does.\nThis endpoint requires admin access",
+                "description": "The pending requests that have not expired, for the admin page, and why the current administrator cannot approve one, if so. A settings change is about the administrator who asked; `change` says what it does.\nThis endpoint requires admin access",
                 "tags": [
                     "approval"
                 ],
@@ -5399,7 +5968,7 @@
             "post": {
                 "operationId": "approval-approve",
                 "summary": "Approve a request: the account joins the group, the change is made, or the waiting login continues",
-                "description": "Needs a recent password confirmation, and a login of the deciding administrator that was not let in unconfirmed. Making an administrator or a held settings change needs a login that proved more than the password: a client that sends the password confirms it with every request.\nThis endpoint requires admin access\nThis endpoint requires password confirmation",
+                "description": "Needs a recent password confirmation, and a login of the deciding administrator that was not let in unconfirmed. Making an administrator or a held settings change needs a login that proved more than the password: a client that sends the password confirms it with every request. An administrator whose password, email address or second factor someone else changed in the last 7 days, or whose login the one who asks approved, cannot approve.\nThis endpoint requires admin access\nThis endpoint requires password confirmation",
                 "tags": [
                     "approval"
                 ],
@@ -5875,6 +6444,15 @@
                         }
                     },
                     {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Only blocks of this address (or addresses that start like this), with this reference (or its beginning), or by checks with this in their name",
+                        "schema": {
+                            "type": "string",
+                            "default": ""
+                        }
+                    },
+                    {
                         "name": "OCS-APIRequest",
                         "in": "header",
                         "description": "Required to be true for the API request to pass",
@@ -6291,6 +6869,181 @@
                                                     "$ref": "#/components/schemas/OCSMeta"
                                                 },
                                                 "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current user is not logged in",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Logged in account must be an admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/ocs/v2.php/apps/intrusion_detection/api/v1/bans/lift": {
+            "post": {
+                "operationId": "ban_api-lift-bans",
+                "summary": "Lift several blocks with one reason",
+                "description": "Each block is lifted, and written to the audit log, by itself: when one fails, the others are lifted all the same.\nThis endpoint requires admin access\nThis endpoint requires password confirmation",
+                "tags": [
+                    "ban_api"
+                ],
+                "security": [
+                    {
+                        "bearer_auth": []
+                    },
+                    {
+                        "basic_auth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "ids"
+                                ],
+                                "properties": {
+                                    "ids": {
+                                        "type": "array",
+                                        "description": "The block ids, at most 100",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "note": {
+                                        "type": "string",
+                                        "default": "",
+                                        "description": "Why the blocks are lifted"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "OCS-APIRequest",
+                        "in": "header",
+                        "description": "Required to be true for the API request to pass",
+                        "required": true,
+                        "schema": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tells which blocks were lifted, or were already, and which were not",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/LiftedBans"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The note is missing or too long, or there are no blocks or too many",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/Error"
+                                                }
                                             }
                                         }
                                     }
@@ -7797,7 +8550,7 @@
                         }
                     },
                     "403": {
-                        "description": "The change switches off the approval of new administrators and waits for a second administrator; nothing was saved yet",
+                        "description": "The change switches off the approval of new administrators or the admin change alerts, and waits for a second administrator; nothing was saved yet",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -9881,7 +10634,7 @@
                     {
                         "name": "user",
                         "in": "query",
-                        "description": "Only detections about this account",
+                        "description": "Only detections about this account, or naming it as one of several",
                         "schema": {
                             "type": "string",
                             "default": ""
@@ -9937,6 +10690,24 @@
                             "format": "int64",
                             "default": 0,
                             "minimum": 0
+                        }
+                    },
+                    {
+                        "name": "after",
+                        "in": "query",
+                        "description": "Only detections newer than the one with this id, e.g. `latest` of an earlier answer",
+                        "schema": {
+                            "type": "string",
+                            "default": ""
+                        }
+                    },
+                    {
+                        "name": "review",
+                        "in": "query",
+                        "description": "Only detections no administrator reviewed yet, or reviewed ones, or false alarms",
+                        "schema": {
+                            "type": "string",
+                            "default": ""
                         }
                     },
                     {
@@ -10226,6 +10997,216 @@
                 }
             }
         },
+        "/ocs/v2.php/apps/intrusion_detection/api/v1/detections/{id}/review": {
+            "put": {
+                "operationId": "detection_api-review",
+                "summary": "Mark a detection as reviewed or as a false alarm, or open it again",
+                "description": "This is a record for the administrators. It lifts no block and does not change how the checks work.\nThis endpoint requires admin access\nThis endpoint requires password confirmation",
+                "tags": [
+                    "detection_api"
+                ],
+                "security": [
+                    {
+                        "bearer_auth": []
+                    },
+                    {
+                        "basic_auth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "state"
+                                ],
+                                "properties": {
+                                    "state": {
+                                        "type": "string",
+                                        "description": "\"reviewed\", \"false_alarm\", or \"open\" to take an earlier decision back"
+                                    },
+                                    "note": {
+                                        "type": "string",
+                                        "default": "",
+                                        "description": "An optional note, at most 255 characters"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "The detection id",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                        }
+                    },
+                    {
+                        "name": "OCS-APIRequest",
+                        "in": "header",
+                        "description": "Required to be true for the API request to pass",
+                        "required": true,
+                        "schema": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Decision recorded",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/Detection"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The state is not valid, or the note is too long",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/Error"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The detection does not exist",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current user is not logged in",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Logged in account must be an admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/ocs/v2.php/apps/intrusion_detection/api/v1/stats/daily": {
             "get": {
                 "operationId": "detection_api-daily-stats",
@@ -10360,7 +11341,7 @@
             "get": {
                 "operationId": "detection_api-lookup",
                 "summary": "Look up a block reference, an address or an account",
-                "description": "A reference (like K7Q2-MPXA, in any case, with or without the dash) returns its block; an address returns the blocks covering it and its recent detections; an account returns the recent detections about it.\nThis endpoint requires admin access",
+                "description": "A reference (like K7Q2-MPXA, in any case, with or without the dash) returns its block; an address returns the blocks covering it and its recent detections; an account returns the recent detections about it or naming it, such as an attack on several accounts.\nThis endpoint requires admin access",
                 "tags": [
                     "detection_api"
                 ],
@@ -12901,8 +13882,8 @@
         "/ocs/v2.php/apps/intrusion_detection/api/v1/learning/recap": {
             "get": {
                 "operationId": "settings_api-learning-recap",
-                "summary": "Show the recap of the learning period that ended last",
-                "description": "What the checks saw while learning and what they would have blocked, with the accounts that logged in from addresses they would have blocked. Null once the administrator closed it, while learning, and two weeks after the period ended.\nThis endpoint requires admin access",
+                "summary": "Show the recap of the running learning period, or of the one that ended last",
+                "description": "What the checks saw while learning and what they would have blocked, with the accounts that logged in from addresses they would have blocked. While learning (`live`), `endedAt` is when the period ends. Null once the administrator closed the recap of an ended period, and two weeks after it ended.\nThis endpoint requires admin access",
                 "tags": [
                     "settings_api"
                 ],
@@ -14214,6 +15195,194 @@
                     },
                     "409": {
                         "description": "The event was answered already",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/Error"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current user is not logged in",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "personal_api-undo-deny",
+                "summary": "Take \"No, it was not me\" back: undo what the answer blocked or required, and ask again",
+                "description": "Possible for 15 minutes after an answer that acted. Ended sessions, removed app passwords and forgotten devices do not come back.\nThis endpoint requires password confirmation",
+                "tags": [
+                    "personal_api"
+                ],
+                "security": [
+                    {
+                        "bearer_auth": []
+                    },
+                    {
+                        "basic_auth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "the event",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                        }
+                    },
+                    {
+                        "name": "OCS-APIRequest",
+                        "in": "header",
+                        "description": "Required to be true for the API request to pass",
+                        "required": true,
+                        "schema": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The answer was taken back; the event is open again",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/AnswerUndone"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "This session may not take an answer back: it is an app password, its login proved no more than the password, or it is the session the event is about",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/Error"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "There is no such event of the current user",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/Error"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The event has no \"No, it was not me\", or the time to take it back is over",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -16881,12 +18050,16 @@
     },
     "tags": [
         {
+            "name": "account_restrictions",
+            "description": "Ends what the app applies to an account, for the lookup on the admin page: a required new password, the extra protection, the result of the breached password check, the remembered devices."
+        },
+        {
             "name": "account_sessions",
             "description": "Ends every session and app password of the account a detection is about, for an administrator who handles the detection."
         },
         {
             "name": "approval",
-            "description": "Requests for the approval of a second administrator: the list, and the decisions, made on the admin page or by API. Administrators only (the default for controllers) and CSRF-protected; the rules who may decide are in {@see ApprovalService}, shared with occ. Approving needs a recent password confirmation, and the deciding administrator's own session must not be unconfirmed ({@see SessionConfirmation::isUnconfirmed()}): a session that was let in without its confirmation, still waits for it, or uses an app password must not let others in. So a stolen app password alone never approves. Rejecting needs neither: it changes nothing (the account does not join, the waiting login ends and can be tried again), and stopping a request one did not expect must be quick."
+            "description": "Requests for the approval of a second administrator: the list, and the decisions, made on the admin page or by API. Administrators only (the default for controllers) and CSRF-protected; the rules who may decide are in {@see ApprovalService}, shared with occ. Approving needs a recent password confirmation, and the deciding administrator's own session must not be unconfirmed ({@see SessionConfirmation::isUnconfirmed()}): a session that was let in without its confirmation, still waits for it, or uses an app password must not let others in. So a stolen app password alone never approves. Neither does an account that another administrator may have taken over ({@see \\OCA\\IntrusionDetection\\AdminChange\\ApproverIndependence}). Rejecting needs neither: it changes nothing (the account does not join, the waiting login ends and can be tried again), and stopping a request one did not expect must be quick."
         },
         {
             "name": "ban_api",
@@ -16898,7 +18071,7 @@
         },
         {
             "name": "check_api",
-            "description": "The checks on the admin page: the status on top, the check cards and the protection level. Administrators only; every change needs a recent password confirmation and is written to the audit log. A change that would switch the four-eyes approval of new administrators off waits for a second administrator ({@see ApprovalService::hold()})."
+            "description": "The checks on the admin page: the status on top, the check cards and the protection level. Administrators only; every change needs a recent password confirmation and is written to the audit log. A change that would switch the four-eyes approval of new administrators or the admin change alerts off waits for a second administrator ({@see ApprovalService::hold()})."
         },
         {
             "name": "confirmation_api",
@@ -16910,7 +18083,7 @@
         },
         {
             "name": "detection_api",
-            "description": "The detections on the admin page: the list, one detection explained, the daily counts and the lookup of a reference, an address or an account. Administrators only; nothing here changes anything."
+            "description": "The detections on the admin page: the list, one detection explained, the daily counts and the lookup of a reference, an address or an account. Administrators only. The only change made here is the review of a detection, which needs a recent password confirmation and is written to the audit log."
         },
         {
             "name": "digest_api",
@@ -16934,7 +18107,7 @@
         },
         {
             "name": "personal_api",
-            "description": "The logged-in user's own security events, their answers to \"Was this you?\" (also the actions of the user notification), their trusted networks, their remembered devices, their recent logins, the overview at the top of their security section, their recent activity and \"Log out everywhere else\" (concept sections 11.5.1, 11.8 and 15.1). Every endpoint only ever touches the current user's own rows: another account's detection or network answers 404, like a missing one. Writes are CSRF-protected (OCS) and rate limited per user; \"Yes, it was me\" needs a recent password confirmation and is refused from the session the detection is about."
+            "description": "The logged-in user's own security events, their answers to \"Was this you?\" (also the actions of the user notification), their trusted networks, their remembered devices, their recent logins, the overview at the top of their security section, their recent activity and \"Log out everywhere else\" (concept sections 11.5.1, 11.8 and 15.1). Every endpoint only ever touches the current user's own rows: another account's detection or network answers 404, like a missing one. Writes are CSRF-protected (OCS) and rate limited per user; \"Yes, it was me\" and taking \"No, it was not me\" back need a recent password confirmation and are refused from the session the detection is about."
         },
         {
             "name": "privacy_api",

@@ -61,9 +61,9 @@ class DetectionSummaryTest extends TestCase {
 
 	public function testAnObservedDetectionSaysWhyNothingWasDone(): void {
 		$learning = self::detection(CredentialStuffing::ID, '203.0.113.7', null, false, [['type' => 'ban', 'enforced' => false]], ModeState::REASON_LEARNING);
-		$this->assertSame('Credential stuffing from 203.0.113.7. Only recorded, as learning mode was on.', $this->summary->summary($learning, $this->l));
+		$this->assertSame('Credential stuffing from 203.0.113.7. Only observed, as learning mode was on.', $this->summary->summary($learning, $this->l));
 		$observe = self::detection(CredentialStuffing::ID, '203.0.113.7', null, false, []);
-		$this->assertSame('Only recorded, as the check observes.', $this->summary->outcome($observe, $this->l));
+		$this->assertSame('Only observed, as the check is set to Observe.', $this->summary->outcome($observe, $this->l));
 	}
 
 	public function testAChecksOwnHeadlineIsUsed(): void {

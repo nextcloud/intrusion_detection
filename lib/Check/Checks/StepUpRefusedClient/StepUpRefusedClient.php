@@ -20,8 +20,10 @@ use OCA\IntrusionDetection\Definition\DataKind;
 use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IAsksWasThisYou;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
@@ -35,7 +37,7 @@ use OCP\IL10N;
  * address and day; the user is told at most once a day. Raised by the
  * step-up service.
  */
-final class StepUpRefusedClient implements ICheck, IExplainsDetection, IExplainsToUser, IAsksWasThisYou {
+final class StepUpRefusedClient implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser, IAsksWasThisYou {
 	public const ID = 'step_up_refused_client';
 
 	public function __construct(
@@ -93,6 +95,10 @@ final class StepUpRefusedClient implements ICheck, IExplainsDetection, IExplains
 			$sentences[] = $l->n('%n request was refused that day.', '%n requests were refused that day.', $detection->getHits());
 		}
 		return $sentences;
+	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return $l->t('Ask %s whether one of their apps still uses the account password. It needs an app password; if it is not their app, they need a new password.', [AdminAdvice::account($detection, $l)]);
 	}
 
 	#[\Override]

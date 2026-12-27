@@ -31,6 +31,9 @@ use OCP\IRequest;
  * ({@see self::keyMaterial()}) and through constant-time comparison.
  */
 final class PresentedCredential {
+	/** {@see TokenConcurrentUse::ID}, for the guard: reading it there would load the check and its texts on every request */
+	public const CHECK_ID = 'token_concurrent_use';
+
 	public const SCHEME_BASIC = 'basic';
 	public const SCHEME_BEARER = 'bearer';
 	public const SCHEME_SESSION = 'session';

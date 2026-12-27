@@ -18,6 +18,8 @@ use OCA\IntrusionDetection\Db\DetectionFilter;
 use OCA\IntrusionDetection\Db\DetectionMapper;
 use OCA\IntrusionDetection\Definition\InvalidParamException;
 use OCA\IntrusionDetection\Definition\Mode;
+use OCA\IntrusionDetection\Guard\BlockedPage;
+use OCA\IntrusionDetection\Guard\BlockedPageSender;
 use OCA\IntrusionDetection\Guard\DeferredHits;
 use OCA\IntrusionDetection\Guard\TrapUrlGuard;
 use OCA\IntrusionDetection\Login\RequestContext;
@@ -30,11 +32,13 @@ use OCA\IntrusionDetection\Response\ResponseEngine;
 use OCA\IntrusionDetection\Response\ResponseOutcome;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\Defaults;
 use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use OCP\L10N\IFactory;
 use OCP\Security\Bruteforce\IThrottler;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -59,6 +63,7 @@ class TrapUrlGuardTest extends IntegrationTestCase {
 	/** @var list<\Closure> */
 	private array $shutdown = [];
 	private ?IUser $sessionUser = null;
+	private ?BlockedPage $blockedPage = null;
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -95,6 +100,15 @@ class TrapUrlGuardTest extends IntegrationTestCase {
 		$detection = $this->detections->findList(new DetectionFilter(checkIds: [TrapUrl::ID]))[0];
 		$this->assertSame('/wp-login.php', TrapUrlFacts::fromArray($detection->getExplanationData()['facts'])->path);
 		$this->assertSame('GET', TrapUrlFacts::fromArray($detection->getExplanationData()['facts'])->method);
+	}
+
+	public function testABrowserOnATrapPathGetsThePage(): void {
+		$sender = $this->createMock(BlockedPageSender::class);
+		$sender->expects($this->once())->method('send')->with(403, $this->anything(), $this->stringContains('<code dir="ltr">'));
+		$this->blockedPage = new BlockedPage(Server::get(IFactory::class), $this->appSettings(), Server::get(IConfig::class), Server::get(Defaults::class), Server::get(ITimeFactory::class), $sender);
+		$browser = ['Accept' => 'text/html,application/xhtml+xml', 'Sec-Fetch-Mode' => 'navigate', 'Sec-Fetch-Dest' => 'document'];
+		$this->assertNotNull($this->guard()->check($this->request('/wp-login.php', headers: $browser)));
+		$this->assertNotNull($this->guard()->check($this->request('/.env')), 'Any other client gets the text of core');
 	}
 
 	public function testHitsFromOneSourceAreMergedWithinTheHour(): void {
@@ -278,6 +292,7 @@ class TrapUrlGuardTest extends IntegrationTestCase {
 				TrapResponder::class => $this->responder,
 				DeferredHits::class => new DeferredHits($this->context, $container),
 				IUserSession::class => $this->userSession(),
+				BlockedPage::class => $this->blockedPage ?? Server::get(BlockedPage::class),
 				default => Server::get($id),
 			};
 		});

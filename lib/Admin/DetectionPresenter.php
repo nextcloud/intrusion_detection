@@ -15,6 +15,9 @@ use OCA\IntrusionDetection\Db\AttemptMapper;
 use OCA\IntrusionDetection\Db\Detection;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Detection\AttemptRecorder;
+use OCA\IntrusionDetection\Detection\CommonFacts;
+use OCA\IntrusionDetection\Detection\FactValues;
+use OCA\IntrusionDetection\Explain\DetectionFacts;
 use OCA\IntrusionDetection\Explain\DetectionSummary;
 use OCA\IntrusionDetection\Explain\NarrativeBuilder;
 use OCA\IntrusionDetection\Net\SourceKey;
@@ -70,13 +73,37 @@ class DetectionPresenter {
 			'ip' => $detection->getIp(),
 			'netKey' => $detection->getNetKey(),
 			'uid' => $detection->getUid(),
+			'accounts' => count(CommonFacts::fromArray(DetectionFacts::of($detection)->facts)->targets ?? []),
 			'shareId' => $detection->getShareId(),
 			'hits' => $detection->getHits(),
+			'counts' => self::counts($detection),
 			'createdAt' => $detection->getCreatedTime(),
 			'lastSeenAt' => $detection->getLastSeenAt(),
 			'userVerdict' => $detection->getUserVerdict(),
+			'review' => $detection->getReview() === null ? null : [
+				'state' => $detection->getReview(),
+				'note' => $detection->getReviewNote(),
+				'by' => $detection->getReviewedBy(),
+				'at' => $detection->getReviewedAt(),
+			],
 			'summary' => $this->summaries->summary($detection, $l),
 			'outcome' => self::outcome($detection),
+		];
+	}
+
+	/**
+	 * How big it was, as far as the check recorded it: the failures, the
+	 * accounts tried and the addresses it came from.
+	 *
+	 * @return array{failures: ?int, accounts: ?int, addresses: ?int}
+	 */
+	private static function counts(Detection $detection): array {
+		$facts = DetectionFacts::of($detection)->facts;
+		$targets = CommonFacts::fromArray($facts)->targets;
+		return [
+			'failures' => FactValues::int($facts, 'failures'),
+			'accounts' => FactValues::int($facts, 'names') ?? ($targets === null ? null : count($targets)),
+			'addresses' => FactValues::int($facts, 'sources'),
 		];
 	}
 
@@ -150,7 +177,7 @@ class DetectionPresenter {
 			'explanation' => self::scrub($detection->getExplanationData()),
 			'actions' => $actions,
 			'narrative' => $narrative->toArray(),
-			'text' => $narrative->toText($detection->isEnforced() ? $l->t('What Nextcloud did:') : $l->t('What Nextcloud would have done:')),
+			'text' => $narrative->toText($detection->isEnforced() ? $l->t('What Nextcloud did:') : $l->t('What Nextcloud would have done:'), $l->t('What you can do:')),
 			'attemptsAvailable' => $attemptsAvailable,
 			'attempts' => $attemptsAvailable ? $this->attempts($source, $keptSince, $l) : [],
 			'bans' => $source === null ? [] : $this->bans->presentAll($this->addresses->activeBans($source), $l),

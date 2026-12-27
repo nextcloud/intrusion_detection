@@ -4,20 +4,24 @@
 -->
 
 <script setup lang="ts">
+import { mdiEyeOutline } from '@mdi/js'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import AdminTabs from '../components/AdminTabs.vue'
 import MasterSwitch from '../components/MasterSwitch.vue'
 import StatusStrip from '../components/StatusStrip.vue'
 import { useAnnouncer } from '../composables/useAnnouncer.ts'
 import { tabs } from '../extensions.ts'
-import { approvableGrants, decidableLogins, openDetectionId, state, useWaitingRequests } from '../store.ts'
+import { approvableGrants, decidableLogins, filterDetections, openDetectionId, state, useWaitingRequests } from '../store.ts'
 import { resolveLink } from '../utils/deepLinks.ts'
 import { APP_ID } from '../utils/format.ts'
 import { t } from '../utils/l10n.ts'
 
 const activeTab = ref('overview')
-const currentTab = computed(() => tabs.find((tab) => tab.id === activeTab.value) ?? tabs[0]!)
+/** The tabs this person may use */
+const shownTabs = computed(() => tabs.filter((tab) => !state.readOnly || tab.readOnly))
+const currentTab = computed(() => shownTabs.value.find((tab) => tab.id === activeTab.value) ?? shownTabs.value[0]!)
 const openCheckId = ref<string | null>(null)
 const { message } = useAnnouncer()
 
@@ -52,15 +56,18 @@ async function scrollToSection(section: string) {
  * or a link of a former tab such as "#decoys".
  *
  * @param link - The link, with or without "#"
- * @return whether the page knows the link
+ * @return whether the page knows the link and shows its tab to this person
  */
 function follow(link: string): boolean {
 	const target = resolveLink(link)
-	if (target === null) {
+	if (target === null || !shownTabs.value.some((tab) => tab.id === target.tab)) {
 		return false
 	}
 	activeTab.value = target.tab
-	openCheckId.value = target.check
+	openCheckId.value = target.tab === 'protection' ? target.check : null
+	if (target.tab === 'overview' && target.check !== null) {
+		filterDetections({ check: target.check })
+	}
 	if (target.detection !== null) {
 		openDetectionId.value = target.detection
 	}
@@ -113,7 +120,9 @@ watch(activeTab, (tab) => {
 	}
 })
 
-useWaitingRequests()
+if (!state.readOnly) {
+	useWaitingRequests()
+}
 
 onMounted(() => {
 	readHash()
@@ -139,13 +148,17 @@ onBeforeUnmount(() => {
 						:status="state.status"
 						:waiting="decidableLogins.length + approvableGrants.length"
 						@attention="showAttention" />
-					<MasterSwitch />
+					<p v-if="state.readOnly" :class="$style.page__readOnly" data-test="read-only">
+						<NcIconSvgWrapper inline :path="mdiEyeOutline" :size="18" />
+						{{ t(APP_ID, 'You have read-only access') }}
+					</p>
+					<MasterSwitch v-else />
 				</div>
 			</div>
 		</header>
 
 		<div id="ids-tabs" :class="$style.page__tabs">
-			<AdminTabs v-model="activeTab" :tabs="tabs" :counts="counts" />
+			<AdminTabs v-model="activeTab" :tabs="shownTabs" :counts="counts" />
 			<div
 				:id="`ids-panel-${currentTab.id}`"
 				:class="$style.page__panel"
@@ -201,6 +214,14 @@ onBeforeUnmount(() => {
 .page__strip {
 	flex: 1 1 20em;
 	min-width: 0;
+}
+
+.page__readOnly {
+	display: flex;
+	align-items: center;
+	gap: var(--ids-space-2);
+	margin: 0;
+	color: var(--color-text-maxcontrast);
 }
 
 .page__title {

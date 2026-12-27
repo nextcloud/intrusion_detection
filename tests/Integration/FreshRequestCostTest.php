@@ -28,14 +28,16 @@ use PHPUnit\Framework\Attributes\Group;
  */
 #[Group('DB')]
 class FreshRequestCostTest extends IntegrationTestCase {
-	private const UID = 'ids-fresh-request';
 	private const NS = 'OCA\\IntrusionDetection\\';
 
+	/** Another one for each test: a memory cache remembers the logins of the last hour, also between test runs */
+	private string $uid;
 	private ?IUser $user = null;
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->user = Server::get(IUserManager::class)->createUser(self::UID, 'A-long-test-password-' . self::UID) ?: null;
+		$this->uid = 'ids-fresh-' . bin2hex(random_bytes(4));
+		$this->user = Server::get(IUserManager::class)->createUser($this->uid, 'A-long-test-password-' . $this->uid) ?: null;
 	}
 
 	protected function tearDown(): void {
@@ -60,13 +62,13 @@ class FreshRequestCostTest extends IntegrationTestCase {
 		$this->assertNotContains(self::NS . 'KnownDevice\\KnownDevices', $result['firstLogin']['classes'], 'an app is no device');
 
 		$this->assertSame([], $result['repeatedLogin']['classes']);
-		$this->assertSame(2, $result['repeatedLogin']['queries'], 'without a memory cache a repeated login reads its two rows and writes nothing');
+		$this->assertSame(2, $result['repeatedLogin']['queries'], 'a login repeated in the same request reads its two rows and writes nothing');
 
 		$rules = array_values(array_filter($result['davPlugin']['classes'], static fn (string $c): bool => str_contains($c, '\\Rules\\') || str_ends_with($c, 'RequestTarget')));
 		$this->assertSame([], $rules, 'a WebDAV request with nothing to check builds no rule');
 		$this->assertLessThanOrEqual(1, $result['davPlugin']['queries'], 'only core\'s check that the account is enabled');
 
-		$this->assertCount(1, Server::get(LoginHistoryMapper::class)->forUser(self::UID, 0));
+		$this->assertCount(1, Server::get(LoginHistoryMapper::class)->forUser($this->uid, 0));
 		$this->assertSame(1, count(Server::get(LoginMapper::class)->distinctUidsForIp('4:203.0.113.71', 0, 100)) + count(Server::get(LoginMapper::class)->distinctUidsForIp('203.0.113.71', 0, 100)));
 	}
 
@@ -79,7 +81,8 @@ class FreshRequestCostTest extends IntegrationTestCase {
 
 		$detectors = array_values(array_filter($result['classes'], static fn (string $c): bool => str_ends_with($c, 'Detector')));
 		$this->assertSame([], $detectors, 'a check that is off loads no detector');
-		$this->assertLessThanOrEqual(44, count($result['classes']), implode("\n", $result['classes']));
+		// Before PHP 8.4, core cannot build services lazily and loads their dependencies, too.
+		$this->assertLessThanOrEqual(PHP_VERSION_ID >= 80400 ? 45 : 74, count($result['classes']), implode("\n", $result['classes']));
 		$this->assertLessThanOrEqual(2, $result['queries']);
 	}
 
@@ -88,7 +91,7 @@ class FreshRequestCostTest extends IntegrationTestCase {
 	 */
 	private function runFresh(string $fixture = 'login-request.php'): array {
 		$script = dirname(__DIR__) . '/fixtures/fresh/' . $fixture;
-		$process = proc_open([PHP_BINARY, $script, FreshRequestProbe::serverRoot(), self::UID], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+		$process = proc_open([PHP_BINARY, $script, FreshRequestProbe::serverRoot(), $this->uid], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
 		$this->assertIsResource($process);
 		$output = (string)stream_get_contents($pipes[1]);
 		$errors = (string)stream_get_contents($pipes[2]);

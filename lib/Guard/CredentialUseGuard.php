@@ -14,7 +14,6 @@ use OCA\IntrusionDetection\Check\Checks\TokenConcurrentUse\CredentialTracker;
 use OCA\IntrusionDetection\Check\Checks\TokenConcurrentUse\CredentialUse;
 use OCA\IntrusionDetection\Check\Checks\TokenConcurrentUse\CredentialUseResolver;
 use OCA\IntrusionDetection\Check\Checks\TokenConcurrentUse\PresentedCredential;
-use OCA\IntrusionDetection\Check\Checks\TokenConcurrentUse\TokenConcurrentUse;
 use OCA\IntrusionDetection\Config\AppSettings;
 use OCA\IntrusionDetection\Config\CheckSettings;
 use OCA\IntrusionDetection\Crypto\Fingerprinter;
@@ -127,7 +126,7 @@ class CredentialUseGuard implements IRequestGuard {
 	 */
 	private function runs(): bool {
 		return (Verdict::of($this->context) !== null || $this->appSettings->isEnabled())
-			&& $this->settings->configuredMode(TokenConcurrentUse::ID) !== Mode::Off;
+			&& $this->settings->configuredMode(PresentedCredential::CHECK_ID) !== Mode::Off;
 	}
 
 	/**

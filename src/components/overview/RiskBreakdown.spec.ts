@@ -75,10 +75,9 @@ describe('RiskBreakdown', () => {
 
 	test('the detection detail shows the breakdown only when the detection has a score', async () => {
 		const without = mount(DetectionNarrative, { props: { detail: makeDetail() } })
-		await without.get('[data-test="show-details"]').trigger('click')
-		expect(without.find('[data-test="risk-breakdown"]').exists()).toBe(false)
+		expect(without.find('[data-test="show-risk"]').exists()).toBe(false)
 		const withRisk = mount(DetectionNarrative, { props: { detail: makeDetail({ risk: makeRisk() }) } })
-		await withRisk.get('[data-test="show-details"]').trigger('click')
+		await withRisk.get('[data-test="show-risk"]').trigger('click')
 		expect(withRisk.find('[data-test="risk-breakdown"]').exists()).toBe(true)
 	})
 })

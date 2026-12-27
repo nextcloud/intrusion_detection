@@ -86,10 +86,13 @@ class SettingsEditor {
 	 * @throws InvalidParamException
 	 */
 	public function validateCheckChange(string $checkId, ?string $mode, ?array $responses, array $params): void {
-		[$newMode, , $newParams] = $this->parsedCheckChange($checkId, $mode, $responses, $params);
+		[$newMode, $newResponses, $newParams] = $this->parsedCheckChange($checkId, $mode, $responses, $params);
 		if ($newMode !== null) {
 			$this->assertModeAvailable($checkId, $newMode);
 			$this->assertModeNotLocked($checkId);
+		}
+		if ($newResponses !== null) {
+			$this->validatedResponses($checkId, $newResponses);
 		}
 		foreach ($newParams as $name => $value) {
 			$this->validatedParam($checkId, $name, $value);
@@ -141,6 +144,21 @@ class SettingsEditor {
 	private function assertModeNotLocked(string $checkId): void {
 		if ($this->checks->isHeldByLock($checkId)) {
 			throw new InvalidParamException('locked', ['param' => 'mode']);
+		}
+	}
+
+	/**
+	 * @param list<string> $values
+	 * @throws InvalidParamException when the config.php lock holds a response that the change takes away
+	 */
+	private function assertResponsesNotLocked(string $checkId, array $values): void {
+		if (!$this->checks->isHeldByLock($checkId)) {
+			return;
+		}
+		foreach ($this->registry->get($checkId)->defaultResponses as $response) {
+			if (!in_array($response->value, $values, true)) {
+				throw new InvalidParamException('locked', ['param' => 'responses']);
+			}
 		}
 	}
 
@@ -260,6 +278,7 @@ class SettingsEditor {
 			}
 			$values[] = $response->value;
 		}
+		$this->assertResponsesNotLocked($checkId, $values);
 		return array_values(array_unique($values));
 	}
 
@@ -537,7 +556,7 @@ class SettingsEditor {
 			ParamType::Int, ParamType::Duration => $this->appConfig->setValueInt($app, $key, (int)$value),
 			ParamType::Float => $this->appConfig->setValueFloat($app, $key, (float)$value),
 			ParamType::Bool => $this->appConfig->setValueBool($app, $key, (bool)$value),
-			ParamType::Choice, ParamType::Json => $this->appConfig->setValueString($app, $key, (string)$value),
+			ParamType::Choice, ParamType::Text, ParamType::Json => $this->appConfig->setValueString($app, $key, (string)$value),
 			ParamType::StringList, ParamType::CidrList => $this->appConfig->setValueArray($app, $key, (array)$value),
 		};
 	}

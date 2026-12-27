@@ -218,6 +218,14 @@ class LoginHistory implements IAcceptedLogins, IPurges {
 	}
 
 	/**
+	 * @param list<string> $uids
+	 * @return list<array{uid: string, network: string, ip: string, lastUsedAt: int}> the networks the accounts used app passwords from since a time, the last use first
+	 */
+	public function appPasswordNetworks(array $uids, int $since, int $limit): array {
+		return $this->mapper->appPasswordNetworks($uids, $since, $limit);
+	}
+
+	/**
 	 * A login that waited for its confirmation since `$started` failed
 	 * (it was left waiting past its deadline).
 	 *
@@ -246,13 +254,13 @@ class LoginHistory implements IAcceptedLogins, IPurges {
 	/**
 	 * The different accounts with logins in [since, until) from an address
 	 * (`ip`) or networks (`net_key`) that were not refused or left
-	 * unconfirmed, at most `$limit`.
+	 * unconfirmed, each with that address or network, at most `$limit` pairs.
 	 *
 	 * @param 'ip'|'net_key' $column
-	 * @return list<string>
+	 * @return list<array{0: string, 1: string}>
 	 */
-	public function acceptedUidsBetween(string $column, KeyMatch $keys, int $since, int $until, int $limit): array {
-		return $this->mapper->acceptedUidsFrom($column, $keys, $since, $limit, $until);
+	public function acceptedSourcesBetween(string $column, KeyMatch $keys, int $since, int $until, int $limit): array {
+		return $this->mapper->acceptedSourcesBetween($column, $keys, $since, $until, $limit);
 	}
 
 	#[\Override]

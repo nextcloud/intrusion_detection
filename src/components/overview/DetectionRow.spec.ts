@@ -17,15 +17,17 @@ describe('a detection in the list', () => {
 	test('reads as one plain sentence, which also heads its detail', () => {
 		const wrapper = mount(DetectionRow, { props: { detection: { ...makeDetail().detection, hits: 3 } } })
 		expect(wrapper.get('[data-test="detection-summary"]').text()).toBe('Credential stuffing from 203.0.113.7. The address was blocked.')
-		expect(wrapper.text()).toContain('3 times')
+		expect(wrapper.text()).toContain('seen 3 times')
 		expect(wrapper.text()).not.toContain('203.0.113.0/24')
 	})
 
-	test('the check, the address and the account are listed', () => {
-		const detection = { ...makeDetail().detection, uid: 'alice' }
-		const wrapper = mount(DetectionRow, { props: { detection } })
-		expect(wrapper.text()).toContain('account alice')
-		expect(wrapper.text()).toContain('Credential stuffing')
+	test('the second line has only what the sentence does not say', () => {
+		const facts = (change: object) => mount(DetectionRow, { props: { detection: { ...makeDetail().detection, ...change } } })
+			.findAll('[data-test="detection-facts"] > span').map((fact) => fact.text())
+		expect(facts({})).toEqual(['14 failures', '9 accounts'])
+		expect(facts({ uid: 'alice', counts: { failures: 1, accounts: 1, addresses: 3 } })).toEqual(['account alice', '1 failure', '3 addresses'])
+		expect(facts({ checkName: 'Admin change alerts', summary: 'bob was made an administrator. It was recorded.', ip: null, uid: 'bob', counts: { failures: null, accounts: null, addresses: null } })).toEqual(['Admin change alerts'])
+		expect(facts({ counts: { failures: null, accounts: null, addresses: null } })).toEqual([])
 	})
 
 	test('a detection that was only recorded does not say "Acted on"', () => {

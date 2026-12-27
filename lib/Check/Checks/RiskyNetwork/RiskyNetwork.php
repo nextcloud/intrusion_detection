@@ -19,7 +19,9 @@ use OCA\IntrusionDetection\Definition\DataKind;
 use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
 use OCA\IntrusionDetection\Explain\UserNotice;
@@ -37,7 +39,7 @@ use OCP\IL10N;
  * {@see \OCA\IntrusionDetection\Risk\NetworkAttributes}, the confirmation
  * {@see \OCA\IntrusionDetection\Confirm\Reasons\RiskyNetworkReason}.
  */
-final class RiskyNetwork implements ICheck, IExplainsDetection, IExplainsToUser {
+final class RiskyNetwork implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser {
 	public const ID = 'risky_network';
 
 	#[\Override]
@@ -87,6 +89,10 @@ final class RiskyNetwork implements ICheck, IExplainsDetection, IExplainsToUser 
 			$sentences[] = $l->n('It happened %n time within a day.', 'It happened %n times within a day.', $detection->getHits());
 		}
 		return $sentences;
+	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return $l->t('Ask %s whether they use a VPN or a server there. If so, add its network to the trusted networks; if not, someone knows their password and they need a new one.', [AdminAdvice::account($detection, $l)]);
 	}
 
 	#[\Override]

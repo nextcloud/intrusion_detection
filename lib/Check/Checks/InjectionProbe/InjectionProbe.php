@@ -24,7 +24,9 @@ use OCA\IntrusionDetection\Definition\ParamType;
 use OCA\IntrusionDetection\Definition\Requirement;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IKeepsFromUser;
 use OCA\IntrusionDetection\Explain\TextRenderer;
@@ -39,7 +41,7 @@ use OCP\IL10N;
  * work. The detector is {@see \OCA\IntrusionDetection\Guard\PayloadGuard};
  * the matching lives next to this class ({@see PayloadInspector}).
  */
-final class InjectionProbe implements ICheck, IExplainsDetection, IKeepsFromUser {
+final class InjectionProbe implements ICheck, IAdvisesAdmin, IExplainsDetection, IKeepsFromUser {
 	public const ID = 'injection_probe';
 
 	public const PARAM_AUTHENTICATED_MODE = 'authenticated_mode';
@@ -158,4 +160,11 @@ final class InjectionProbe implements ICheck, IExplainsDetection, IKeepsFromUser
 		}
 		return $sentences;
 	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return InjectionProbeFacts::fromArray(DetectionFacts::of($detection)->facts)->authenticated
+			? $l->t('Ask %s whether an app or a script of theirs sends this. If not, someone may be using the account.', [AdminAdvice::account($detection, $l)])
+			: AdminAdvice::address($detection, $l);
+	}
+
 }

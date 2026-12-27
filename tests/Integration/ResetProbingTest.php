@@ -271,17 +271,18 @@ class ResetProbingTest extends RequestEventTestCase {
 	}
 
 	public function testSuppressionsEndAndAreCleanedUp(): void {
+		$now = time();
 		$suppressor = $this->suppressor();
-		$this->assertSame(time() + 600, $suppressor->suppress('ids-reset-a', time() + 600)['until']);
-		$this->assertSame(time() + 600, $suppressor->suppress('ids-reset-a', time() + 300)['until'], 'A shorter suppression does not shorten a running one');
-		$this->assertSame(time() + 900, $suppressor->suppress('ids-reset-a', time() + 900)['until'], 'A longer one extends it');
-		$suppressor->suppress('ids-reset-b', time() - 1);
+		$this->assertSame($now + 600, $suppressor->suppress('ids-reset-a', $now + 600)['until']);
+		$this->assertSame($now + 600, $suppressor->suppress('ids-reset-a', $now + 300)['until'], 'A shorter suppression does not shorten a running one');
+		$this->assertSame($now + 900, $suppressor->suppress('ids-reset-a', $now + 900)['until'], 'A longer one extends it');
+		$suppressor->suppress('ids-reset-b', $now - 1);
 		$this->assertFalse($suppressor->isSuppressed('ids-reset-b'));
 		$this->assertTrue($suppressor->isSuppressed('ids-reset-a'));
 
 		self::invokePrivate(Server::get(Cleanup::class), 'run', [null]);
 		$this->assertNotNull(Server::get(ResetSuppressionMapper::class)->find('ids-reset-b'), 'Kept for its period');
-		$this->assertSame(time() + 900, Server::get(ResetSuppressionMapper::class)->expiresAt('ids-reset-a'));
+		$this->assertSame($now + 900, Server::get(ResetSuppressionMapper::class)->expiresAt('ids-reset-a'));
 	}
 
 	public function testAnOutsiderCannotHoldBackResetEmailsForever(): void {

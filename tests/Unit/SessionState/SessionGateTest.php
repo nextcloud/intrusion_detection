@@ -10,8 +10,10 @@ declare(strict_types=1);
 namespace OCA\IntrusionDetection\Tests\Unit\SessionState;
 
 use OC\Session\Memory;
+use OCA\IntrusionDetection\Config\AppSettings;
 use OCA\IntrusionDetection\Confirm\ConfirmationStatus;
 use OCA\IntrusionDetection\Confirm\StepUpState;
+use OCA\IntrusionDetection\Login\CoreSession;
 use OCA\IntrusionDetection\Login\RequestContext;
 use OCA\IntrusionDetection\Login\SessionMarkers;
 use OCA\IntrusionDetection\SessionState\Rules\StepUpRule;
@@ -71,7 +73,7 @@ class SessionGateTest extends TestCase {
 		$request->method('getRequestUri')->willReturnCallback(fn (): string => $this->broken ? throw new \RuntimeException('broken request') : '/index.php/apps/files/');
 		$request->method('getParam')->willReturnCallback(fn (): mixed => $this->broken ? throw new \RuntimeException('broken request') : null);
 		$request->method('getHeader')->willReturnCallback(fn (): string => $this->broken ? throw new \RuntimeException('broken request') : '');
-		$rules = new SessionStateRules($this->createMock(ContainerInterface::class), $this->createMock(LoggerInterface::class), new RequestContext(), $request);
+		$rules = new SessionStateRules($this->createMock(ContainerInterface::class), $this->createMock(LoggerInterface::class), new RequestContext(), $request, $this->createMock(AppSettings::class), $this->createMock(CoreSession::class));
 		return new SessionGate($rules, $this->markers, $userSession, $request, $this->createMock(LoggerInterface::class));
 	}
 }

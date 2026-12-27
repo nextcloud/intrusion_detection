@@ -34,7 +34,9 @@ class HistoryStep implements ILoginStep {
 		if ($method === null) {
 			return;
 		}
-		[$confirmedBy, $stepUp] = $facts->confirmation?->historyOutcome() ?? [LoginHistory::CONFIRMED_BY_NONE, null];
+		[$confirmedBy, $stepUp] = $facts->appPasswordRefused
+			? [LoginHistory::CONFIRMED_BY_NONE, LoginHistory::STEP_UP_REFUSED]
+			: $facts->confirmation?->historyOutcome() ?? [LoginHistory::CONFIRMED_BY_NONE, null];
 		$this->history->record($facts->uid(), $method, $facts->source, $facts->userAgent, $facts->device !== null, $facts->kind->isBrowser(), $confirmedBy, $stepUp, $facts->firstOfTheHour());
 	}
 }

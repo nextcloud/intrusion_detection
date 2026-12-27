@@ -4,6 +4,28 @@
  */
 
 export type paths = {
+    "/ocs/v2.php/apps/intrusion_detection/api/v1/account-restrictions/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * End something that applies to an account
+         * @description With four-eyes approval, administrators cannot end what holds their own account. Without it, their login must have proved more than the password.
+         *     This endpoint requires admin access
+         *     This endpoint requires password confirmation
+         */
+        delete: operations["account_restrictions-end"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ocs/v2.php/apps/intrusion_detection/api/v1/detections/{id}/sessions/end": {
         parameters: {
             query?: never;
@@ -55,7 +77,7 @@ export type paths = {
         };
         /**
          * List the accounts waiting to become administrators, and the changes waiting to switch that approval off
-         * @description The pending requests that have not expired, for the admin page. A settings change is about the administrator who asked; `change` says what it does.
+         * @description The pending requests that have not expired, for the admin page, and why the current administrator cannot approve one, if so. A settings change is about the administrator who asked; `change` says what it does.
          *     This endpoint requires admin access
          */
         get: operations["approval-admin-grants"];
@@ -78,7 +100,7 @@ export type paths = {
         put?: never;
         /**
          * Approve a request: the account joins the group, the change is made, or the waiting login continues
-         * @description Needs a recent password confirmation, and a login of the deciding administrator that was not let in unconfirmed. Making an administrator or a held settings change needs a login that proved more than the password: a client that sends the password confirms it with every request.
+         * @description Needs a recent password confirmation, and a login of the deciding administrator that was not let in unconfirmed. Making an administrator or a held settings change needs a login that proved more than the password: a client that sends the password confirms it with every request. An administrator whose password, email address or second factor someone else changed in the last 7 days, or whose login the one who asks approved, cannot approve.
          *     This endpoint requires admin access
          *     This endpoint requires password confirmation
          */
@@ -151,6 +173,28 @@ export type paths = {
          *     This endpoint requires password confirmation
          */
         delete: operations["ban_api-lift-ban"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ocs/v2.php/apps/intrusion_detection/api/v1/bans/lift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lift several blocks with one reason
+         * @description Each block is lifted, and written to the audit log, by itself: when one fails, the others are lifted all the same.
+         *     This endpoint requires admin access
+         *     This endpoint requires password confirmation
+         */
+        post: operations["ban_api-lift-bans"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -584,6 +628,28 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/ocs/v2.php/apps/intrusion_detection/api/v1/detections/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a detection as reviewed or as a false alarm, or open it again
+         * @description This is a record for the administrators. It lifts no block and does not change how the checks work.
+         *     This endpoint requires admin access
+         *     This endpoint requires password confirmation
+         */
+        put: operations["detection_api-review"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ocs/v2.php/apps/intrusion_detection/api/v1/stats/daily": {
         parameters: {
             query?: never;
@@ -613,7 +679,7 @@ export type paths = {
         };
         /**
          * Look up a block reference, an address or an account
-         * @description A reference (like K7Q2-MPXA, in any case, with or without the dash) returns its block; an address returns the blocks covering it and its recent detections; an account returns the recent detections about it.
+         * @description A reference (like K7Q2-MPXA, in any case, with or without the dash) returns its block; an address returns the blocks covering it and its recent detections; an account returns the recent detections about it or naming it, such as an attack on several accounts.
          *     This endpoint requires admin access
          */
         get: operations["detection_api-lookup"];
@@ -954,8 +1020,8 @@ export type paths = {
             cookie?: never;
         };
         /**
-         * Show the recap of the learning period that ended last
-         * @description What the checks saw while learning and what they would have blocked, with the accounts that logged in from addresses they would have blocked. Null once the administrator closed it, while learning, and two weeks after the period ended.
+         * Show the recap of the running learning period, or of the one that ended last
+         * @description What the checks saw while learning and what they would have blocked, with the accounts that logged in from addresses they would have blocked. While learning (`live`), `endedAt` is when the period ends. Null once the administrator closed the recap of an ended period, and two weeks after it ended.
          *     This endpoint requires admin access
          */
         get: operations["settings_api-learning-recap"];
@@ -1089,7 +1155,12 @@ export type paths = {
         put?: never;
         /** Answer "No, it was not me": end the sessions linked to the event, block its address and tell the administrators */
         post: operations["personal_api-deny"];
-        delete?: never;
+        /**
+         * Take "No, it was not me" back: undo what the answer blocked or required, and ask again
+         * @description Possible for 15 minutes after an answer that acted. Ended sessions, removed app passwords and forgotten devices do not come back.
+         *     This endpoint requires password confirmation
+         */
+        delete: operations["personal_api-undo-deny"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1405,6 +1476,21 @@ export type components = {
             canReenable: boolean;
             progress: components["schemas"]["SecureAccountProgress"] | null;
         };
+        AccountRestriction: {
+            /** @enum {string} */
+            kind: "password_change" | "protection" | "breached_password" | "remembered_devices";
+            text: string;
+            action: string;
+            question: string;
+            ending: string;
+            /** Format: int64 */
+            since: number | null;
+            /** Format: int64 */
+            until: number | null;
+            detectionId: string | null;
+            canEnd: boolean;
+            refusal: string | null;
+        };
         Action: {
             type: string;
             enforced: boolean;
@@ -1425,6 +1511,13 @@ export type components = {
             /** Format: int64 */
             expiresAt: number;
             canApprove: boolean;
+            own: boolean;
+            hint: string | null;
+        };
+        AnswerUndone: {
+            event: components["schemas"]["PersonalDetection"];
+            restored: string[];
+            kept: string[];
         };
         Approval: {
             id: string;
@@ -1640,6 +1733,13 @@ export type components = {
             };
             /** Format: int64 */
             approvers: number;
+            adminAppPasswords: {
+                uid: string;
+                displayName: string;
+                network: string;
+                /** Format: int64 */
+                lastUsedAt: number;
+            }[];
         };
         ConfirmationMethod: {
             id: string;
@@ -1732,9 +1832,26 @@ export type components = {
             netKey: string | null;
             uid: string | null;
             /** Format: int64 */
+            accounts: number;
+            /** Format: int64 */
             shareId: number | null;
             /** Format: int64 */
             hits: number;
+            counts: {
+                /** Format: int64 */
+                failures: number | null;
+                /** Format: int64 */
+                accounts: number | null;
+                /** Format: int64 */
+                addresses: number | null;
+            };
+            review: {
+                state: string;
+                note: string | null;
+                by: string | null;
+                /** Format: int64 */
+                at: number | null;
+            } | null;
             /** Format: int64 */
             createdAt: number;
             /** Format: int64 */
@@ -1760,6 +1877,7 @@ export type components = {
         DetectionList: {
             detections: components["schemas"]["Detection"][];
             hasMore: boolean;
+            latest: string;
         };
         Digest: {
             frequency: string;
@@ -1817,6 +1935,13 @@ export type components = {
                 };
             };
         };
+        ExportNode: {
+            name: string;
+            /** Format: int64 */
+            lastWriteAt: number | null;
+            errorText: string | null;
+            behind: boolean;
+        };
         FailedLoginActivity: {
             /** Format: int64 */
             count: number;
@@ -1855,6 +1980,7 @@ export type components = {
             errorAt: number | null;
             /** Format: int64 */
             entries: number;
+            nodes: components["schemas"]["ExportNode"][];
             configKey: string;
             snippetsUseDirectory: boolean;
             exampleDirectory: string;
@@ -1863,7 +1989,7 @@ export type components = {
         GlobalSetting: {
             name: string;
             /** @enum {string} */
-            type: "int" | "duration" | "float" | "bool" | "choice" | "string_list" | "cidr_list" | "json";
+            type: "int" | "duration" | "float" | "bool" | "choice" | "string_list" | "cidr_list" | "text" | "json";
             default: number | boolean | string | string[];
             min: (number) | null;
             max: (number) | null;
@@ -1988,6 +2114,7 @@ export type components = {
             maxDays: number;
         };
         LearningRecap: {
+            live: boolean;
             /** Format: int64 */
             startedAt: number;
             /** Format: int64 */
@@ -2004,11 +2131,21 @@ export type components = {
             wouldHaveBlocked: number;
             /** Format: int64 */
             ownPeople: number;
+            /** Format: int64 */
+            handled: number;
             accounts: components["schemas"]["RecapAccount"][];
+            canAllowlist: boolean;
             complete: boolean;
         };
         LearningRecapResult: {
             recap: components["schemas"]["LearningRecap"] | null;
+        };
+        LiftedBans: {
+            lifted: components["schemas"]["Ban"][];
+            failed: {
+                id: string;
+                message: string;
+            }[];
         };
         LoggedOutElsewhere: {
             /** Format: int64 */
@@ -2052,6 +2189,7 @@ export type components = {
                 uid: string;
                 displayName: string;
             } | null;
+            restrictions: components["schemas"]["AccountRestriction"][];
         };
         Message: {
             message: string;
@@ -2072,6 +2210,7 @@ export type components = {
             happened: string[];
             done: string[];
             observedBecause: string | null;
+            advice: string | null;
         };
         NewDecoy: {
             decoy: components["schemas"]["Decoy"];
@@ -2106,7 +2245,7 @@ export type components = {
         Param: {
             name: string;
             /** @enum {string} */
-            type: "int" | "duration" | "float" | "bool" | "choice" | "string_list" | "cidr_list" | "json";
+            type: "int" | "duration" | "float" | "bool" | "choice" | "string_list" | "cidr_list" | "text" | "json";
             default: number | boolean | string | string[];
             min: (number) | null;
             max: (number) | null;
@@ -2157,6 +2296,7 @@ export type components = {
         };
         PersonalActivity: {
             questions: components["schemas"]["PersonalDetection"][];
+            denials: components["schemas"]["PersonalDetection"][];
             items: components["schemas"]["PersonalActivityItem"][];
             hasMore: boolean;
             today: string;
@@ -2199,6 +2339,9 @@ export type components = {
             canConfirm: boolean;
             comparison: components["schemas"]["SignInComparison"] | null;
             receipt: string[] | null;
+            /** Format: int64 */
+            undoUntil: number | null;
+            canUndo: boolean;
         };
         PersonalOverview: {
             status: components["schemas"]["PersonalStatus"];
@@ -2270,6 +2413,10 @@ export type components = {
         RecapAccount: {
             uid: string;
             displayName: string;
+            handled: boolean;
+            sources: components["schemas"]["RecapSource"][];
+            /** Format: int64 */
+            moreSources: number;
         };
         RecapAttack: {
             checkId: string;
@@ -2277,6 +2424,16 @@ export type components = {
             summary: string;
             /** Format: int64 */
             attempts: number;
+        };
+        RecapSource: {
+            address: string;
+            neverBlocked: boolean;
+            checks: {
+                checkId: string;
+                name: string;
+                protects: boolean;
+                canObserve: boolean;
+            }[];
         };
         Recipient: {
             uid: string;
@@ -2632,6 +2789,99 @@ export type components = {
 };
 export type $defs = Record<string, never>;
 export interface operations {
+    "account_restrictions-end": {
+        parameters: {
+            query: {
+                /** @description The account */
+                uid: string;
+            };
+            header: {
+                /** @description Required to be true for the API request to pass */
+                "OCS-APIRequest": boolean;
+            };
+            path: {
+                /** @description What to end */
+                kind: "password_change" | "protection" | "breached_password" | "remembered_devices";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Whether it applied until now, and what still applies to the account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: {
+                                ended: boolean;
+                                restrictions: components["schemas"]["AccountRestriction"][];
+                            };
+                        };
+                    };
+                };
+            };
+            /** @description It cannot be ended by this administrator */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["Error"];
+                        };
+                    };
+                };
+            };
+            /** @description Current user is not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Logged in account must be an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description The account does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+        };
+    };
     "account_sessions-end": {
         parameters: {
             query?: never;
@@ -3020,6 +3270,8 @@ export interface operations {
                 limit?: number;
                 /** @description Skip this many */
                 offset?: number;
+                /** @description Only blocks of this address (or addresses that start like this), with this reference (or its beginning), or by checks with this in their name */
+                search?: string;
             };
             header: {
                 /** @description Required to be true for the API request to pass */
@@ -3244,6 +3496,88 @@ export interface operations {
             };
             /** @description The block does not exist */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "ban_api-lift-bans": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required to be true for the API request to pass */
+                "OCS-APIRequest": boolean;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The block ids, at most 100 */
+                    ids: string[];
+                    /**
+                     * @description Why the blocks are lifted
+                     * @default
+                     */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Tells which blocks were lifted, or were already, and which were not */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["LiftedBans"];
+                        };
+                    };
+                };
+            };
+            /** @description The note is missing or too long, or there are no blocks or too many */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["Error"];
+                        };
+                    };
+                };
+            };
+            /** @description Current user is not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Logged in account must be an admin */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3960,7 +4294,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The change switches off the approval of new administrators and waits for a second administrator; nothing was saved yet */
+            /** @description The change switches off the approval of new administrators or the admin change alerts, and waits for a second administrator; nothing was saved yet */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4900,7 +5234,7 @@ export interface operations {
                 check?: string;
                 /** @description Only these severities (comma-separated: low, medium, high, critical) */
                 severity?: string;
-                /** @description Only detections about this account */
+                /** @description Only detections about this account, or naming it as one of several */
                 user?: string;
                 /** @description Only detections from this address */
                 address?: string;
@@ -4912,6 +5246,10 @@ export interface operations {
                 limit?: number;
                 /** @description Skip this many */
                 offset?: number;
+                /** @description Only detections newer than the one with this id, e.g. `latest` of an earlier answer */
+                after?: string;
+                /** @description Only detections no administrator reviewed yet, or reviewed ones, or false alarms */
+                review?: string;
             };
             header: {
                 /** @description Required to be true for the API request to pass */
@@ -5005,6 +5343,105 @@ export interface operations {
                         ocs: {
                             meta: components["schemas"]["OCSMeta"];
                             data: components["schemas"]["DetectionDetail"];
+                        };
+                    };
+                };
+            };
+            /** @description Current user is not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Logged in account must be an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description The detection does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "detection_api-review": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required to be true for the API request to pass */
+                "OCS-APIRequest": boolean;
+            };
+            path: {
+                /** @description The detection id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description "reviewed", "false_alarm", or "open" to take an earlier decision back */
+                    state: string;
+                    /**
+                     * @description An optional note, at most 255 characters
+                     * @default
+                     */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Decision recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["Detection"];
+                        };
+                    };
+                };
+            };
+            /** @description The state is not valid, or the note is too long */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["Error"];
                         };
                     };
                 };
@@ -6946,6 +7383,93 @@ export interface operations {
                 };
             };
             /** @description The event was answered already */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["Error"];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "personal_api-undo-deny": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required to be true for the API request to pass */
+                "OCS-APIRequest": boolean;
+            };
+            path: {
+                /** @description the event */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer was taken back; the event is open again */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["AnswerUndone"];
+                        };
+                    };
+                };
+            };
+            /** @description Current user is not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description This session may not take an answer back: it is an app password, its login proved no more than the password, or it is the session the event is about */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["Error"];
+                        };
+                    };
+                };
+            };
+            /** @description There is no such event of the current user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["Error"];
+                        };
+                    };
+                };
+            };
+            /** @description The event has no "No, it was not me", or the time to take it back is over */
             409: {
                 headers: {
                     [name: string]: unknown;

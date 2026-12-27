@@ -48,7 +48,7 @@ class Explain extends Base {
 			$this->writeArrayInOutputFormat($input, $output, $narrative->toArray() + ['detection' => $detection->jsonSerialize()]);
 			return self::SUCCESS;
 		}
-		$output->writeln($narrative->toText($detection->isEnforced() ? 'What Nextcloud did:' : 'What Nextcloud would have done:'));
+		$output->writeln($narrative->toText($detection->isEnforced() ? 'What Nextcloud did:' : 'What Nextcloud would have done:', 'What you can do:'));
 		return self::SUCCESS;
 	}
 }

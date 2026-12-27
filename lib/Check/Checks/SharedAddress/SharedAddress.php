@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\IntrusionDetection\Check\Checks\SharedAddress;
 
 use OCA\IntrusionDetection\Check\ICheck;
+use OCA\IntrusionDetection\Db\Detection;
 use OCA\IntrusionDetection\Definition\Category;
 use OCA\IntrusionDetection\Definition\CheckDefinition;
 use OCA\IntrusionDetection\Definition\CheckTexts;
@@ -19,6 +20,8 @@ use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
+use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Net\SourceKey;
 use OCP\IL10N;
 
@@ -27,7 +30,7 @@ use OCP\IL10N;
  * used by many people at once, for example a company NAT or a misconfigured
  * reverse proxy, so blocking it would lock all of them out.
  */
-final class SharedAddress implements ICheck {
+final class SharedAddress implements ICheck, IAdvisesAdmin {
 	public const ID = 'shared_address';
 
 	/**
@@ -69,5 +72,12 @@ final class SharedAddress implements ICheck {
 			),
 			internal: true,
 		);
+	}
+
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return SharedAddressFacts::fromArray(DetectionFacts::of($detection)->facts)->proxy === true
+			? $l->t('Add your reverse proxy to "trusted_proxies" in config.php, so that Nextcloud sees the real addresses.')
+			: $l->t('Ask the people who run this network to look for the attacking device. Blocking the address by hand locks out everyone behind it.');
 	}
 }

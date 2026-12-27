@@ -128,6 +128,14 @@ class AppSettings extends StoredSettings {
 	}
 
 	/**
+	 * Whom a blocked visitor can ask: text, which may contain an address of
+	 * a web page or an email address. Unescaped; empty when there is none.
+	 */
+	public function blockedPageContact(): string {
+		return (string)$this->value(GlobalSettings::BLOCKED_PAGE_CONTACT);
+	}
+
+	/**
 	 * Days detections, the login history and the security change log are kept.
 	 */
 	public function retentionDays(): int {
@@ -206,6 +214,10 @@ class AppSettings extends StoredSettings {
 
 	public function adminTrustedNetworksOnly(): bool {
 		return (bool)$this->value(GlobalSettings::ADMIN_TRUSTED_NETWORKS_ONLY);
+	}
+
+	public function adminAppPasswordNetworksOnly(): bool {
+		return (bool)$this->value(GlobalSettings::ADMIN_APP_PASSWORD_NETWORKS_ONLY);
 	}
 
 	/**

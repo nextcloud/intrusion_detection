@@ -25,6 +25,8 @@ enforces this on every test run.
   in `CheckRegistry::DETECTORS`), its facts (`<Name>Facts`, with a
   `<Name>Rule` enum where it has rules) and the classes only that check uses, such as the payload matching of
   `InjectionProbe` or the credential tracking of `TokenConcurrentUse`.
+  Every check also says what an administrator can do about its detections
+  (`Explain\IAdvisesAdmin`).
 - **Facts are typed.** A check's facts class is what its detections
   record: the detector and the simulation build it, the check's texts
   read it back with `fromArray()`, and it declares how a repeated hit
@@ -42,6 +44,13 @@ enforces this on every test run.
   with the helpers `KeyMatch`, `BatchedDelete` and `MultiRowInsert`. The
   daily failed-login counts stay too: their owner is the personal page,
   above the privacy cleanup that deletes them.
+- **Released migrations never change.** A server runs each migration once,
+  so an edit of one only reaches new installations.
+  `Version1000Date20261023000000` is frozen: every change of the schema is a
+  new migration, and a release adds its migrations to
+  `tests/Unit/Migration/FrozenMigrationTest.php`.
+  `tests/compare-schemas.sh` (in CI: *Schema upgrade*) checks that an upgrade
+  from the latest release and a new installation end with the same tables.
 - **Ids are snowflakes.** A table whose rows are addressed one by one has
   an `id` column with a snowflake id the app generates: entities extend
   `SnowflakeAwareEntity`, and raw inserts take one from
@@ -55,6 +64,12 @@ enforces this on every test run.
   try/catch. `tests/Integration/TableOwnersTest.php` reads the app's tables
   from the database schema and fails for a table without a purge owner and
   an entry in `Privacy\UserDataCleanup`, unless it lists the reason.
+- **Removing the app deletes its data.** Core runs the uninstall step on
+  every disable, so `Repair\RemoveData` acts only when core's `app:remove`
+  or its app store endpoint is the caller. `Privacy\AppDataRemoval` drops the
+  tables the migrations declare with `#[CreateTable]` and the jobs in
+  `BackgroundJob`; a migration that creates a table must carry the attribute
+  (`tests/Integration/RemoveDataTest.php`).
 - **`Definition` uses nothing else of the app.** It holds what a check is
   made of: `CheckDefinition` with its texts, `Mode`, `Severity`,
   `ResponseType`, the parameter types, `Requirement`, `ProtectionLevel` and
@@ -84,6 +99,25 @@ enforces this on every test run.
   that owns it (for example `DigestSender::STATE`). Only the few small values
   that requests read often stay in the app config, in `State\HotState`. The
   app config holds the settings an administrator chooses.
+- **Refusals look the same everywhere.** A guard that refuses a request
+  passes its decision through `Guard\BlockedPage::answer()`, and
+  `PayloadMiddleware` uses the same class: a page navigation of a browser
+  (`Net\FetchMetadata::isPageNavigation()`) gets a static HTML page, every
+  other client core's plain text or JSON. Core prints the text of a refused
+  request itself and has no hook for another answer, so
+  `Guard\BlockedPageSender` prints the page and ends the request inside the
+  guard. That is a workaround until core's request guard API has such a hook.
+  An exception in a guard would let the request through, so `answer()`
+  catches everything and falls back to core's text.
+- **A text is a whole sentence.** Translators get complete sentences with
+  placeholders, never pieces that code joins. In Vue, an element inside a
+  sentence is a slot of `components/common/TranslatedText.vue`, not
+  `v-html`. `.tx/config` and `.l10nignore` are for Nextcloud's translation
+  sync, which writes the files in `l10n/`.
+- **A page loads what it shows.** Toasts and the password dialog come
+  through `src/services/toast.ts` and `passwordConfirmation.ts`, which load
+  them after the page; components few visitors need are async.
+  `npm run build:check` compares each page's first load with its limit.
 - **The plain request path stays cheap.** Registries are lazy class-string
   lists (`CheckRegistry::CHECKS`, `CheckRegistry::DETECTORS`,
   `ResponseEngine::HANDLERS`, `Application::SETUP_CHECKS`). Registering the app reads no constant of
@@ -110,7 +144,8 @@ enforces this on every test run.
 4. **The engine records and answers.** `ResponseEngine::handle()` takes
    the mode from the check, or from the draft for the few that run in
    another one, stores the detection and runs the responses the check
-   selects for it (`ISelectsResponses`). Nobody else passes responses.
+   selects for it (`ISelectsResponses`). Only a change of the settings
+   passes its own: it is answered with the responses from before it.
    A hit that joins a stored detection merges its facts by the rules of
    the check's facts class (`Detection\FactsMerger`).
 
@@ -155,6 +190,10 @@ A login passes through these, each using only the ones before it
    On remote.php, `Dav\RemoteSessionCheck` holds the step-up also where
    the WebDAV plugin does not run: at the app's boot for a session with a
    step-up, and at the login for an app refused on the request itself.
+   `Confirm\AdminAppPasswords` decides the one rule about app passwords,
+   which need no confirmation: whether an administrator may use one from
+   this network. It is asked on every request, not at the login, and by
+   the same three entry points.
 
 The session format is read as remembered logins stored it: they last
 about 15 days, so `LoginConfirmation::fromMarkers()` keeps reading every
@@ -191,4 +230,5 @@ server version only.
 | `OC\SystemConfig` | `AdminChange\WatchedSettings` | The list of all `config.php` keys, with their filtered values. |
 | `OC\Settings\AuthorizedGroupMapper` | `AdminChange\DelegatedGroups` | Every delegation of an admin settings section to a group. |
 | `OC\AppFramework\Http\Request`, `OC\DB\Connection` | `Perf\FreshRequestProbe`, `Command\Benchmark` (`occ intrusion:benchmark` only) | A synthetic request object and the query count of the connection. |
+| `OC\Core\Command\App\Remove`, `OCA\Appstore\Controller\ApiController` | `Repair\RemoveData` | Class names only, compared with the callers of the uninstall step, to tell removing the app from disabling it. |
 | `OC\Memcache\APCu`, `OC\Memcache\ArrayCache` | `Cache\Caches` | Class names only, compared with `memcache.distributed` to tell whether the configured cache is shared by all web servers. |

@@ -13,12 +13,14 @@ use OCA\IntrusionDetection\Controller\AdminOCSController;
 use OCA\IntrusionDetection\Controller\ApprovalController;
 use OCA\IntrusionDetection\Controller\BlocklistApiController;
 use OCA\IntrusionDetection\Controller\DecoyApiController;
+use OCA\IntrusionDetection\Controller\DetectionApiController;
 use OCA\IntrusionDetection\Controller\DigestApiController;
 use OCA\IntrusionDetection\Controller\IncidentApiController;
 use OCA\IntrusionDetection\Controller\NotificationApiController;
 use OCA\IntrusionDetection\Controller\PayloadApiController;
 use OCA\IntrusionDetection\Controller\SettingsApiController;
 use OCA\IntrusionDetection\Controller\SimulationApiController;
+use OCA\IntrusionDetection\Settings\Admin;
 use OCP\AppFramework\Http\Attribute\ApiRoute;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -70,6 +72,21 @@ class AdminControllersTest extends TestCase {
 	];
 
 	/**
+	 * The routes a group with read-only access may use: what the Overview
+	 * and Incidents tabs show. Every other route, also a new one, is for
+	 * administrators only. Before adding one, make sure it changes nothing
+	 * and shows no setting, secret or decoy.
+	 */
+	private const VIEWER_ROUTES = [
+		DetectionApiController::class . '::detections',
+		DetectionApiController::class . '::detection',
+		DetectionApiController::class . '::dailyStats',
+		DetectionApiController::class . '::lookup',
+		IncidentApiController::class . '::report',
+		IncidentApiController::class . '::download',
+	];
+
+	/**
 	 * The admin controllers: those in the administration scope of the API.
 	 *
 	 * @return array<string, array{class-string}>
@@ -118,14 +135,16 @@ class AdminControllersTest extends TestCase {
 		$openApi = $reflection->getAttributes(OpenAPI::class);
 		$this->assertCount(1, $openApi);
 		$this->assertSame(OpenAPI::SCOPE_ADMINISTRATION, $openApi[0]->getArguments()['scope']);
-		$relaxing = [NoAdminRequired::class, SubAdminRequired::class, PublicPage::class, AuthorizedAdminSetting::class, NoCSRFRequired::class];
+		$relaxing = [NoAdminRequired::class, SubAdminRequired::class, PublicPage::class, NoCSRFRequired::class];
 		foreach ($reflection->getAttributes() as $attribute) {
-			$this->assertNotContains($attribute->getName(), $relaxing, $class);
+			$this->assertNotContains($attribute->getName(), [...$relaxing, AuthorizedAdminSetting::class], $class);
 		}
 		foreach (self::routes($class) as $method) {
 			foreach ($relaxing as $forbidden) {
 				$this->assertSame([], $method->getAttributes($forbidden), $method->getName() . ' must not carry ' . $forbidden);
 			}
+			$delegated = array_map(static fn (\ReflectionAttribute $a): array => array_values($a->getArguments()), $method->getAttributes(AuthorizedAdminSetting::class));
+			$this->assertSame(in_array($class . '::' . $method->getName(), self::VIEWER_ROUTES, true) ? [[Admin::class]] : [], $delegated, $method->getName() . ' and read-only access');
 			$this->assertStringStartsWith('/api/v1/', $method->getAttributes(ApiRoute::class)[0]->getArguments()['url']);
 		}
 	}

@@ -14,6 +14,7 @@ import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import TimeStamp from '../common/TimeStamp.vue'
+import TranslatedText from '../common/TranslatedText.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { decideAdminGrant } from '../../store.ts'
 import { APP_ID } from '../../utils/format.ts'
@@ -89,29 +90,40 @@ function decide(request: AdminGrantRequest, approve: boolean) {
 						<template v-if="request.kind !== 'settings'">
 							{{ t(APP_ID, 'Group {group}', { group: request.group }) }} ·
 						</template>
-						{{ t(APP_ID, 'asked') }} <TimeStamp :timestamp="request.createdAt" /> ·
-						{{ t(APP_ID, 'expires') }} <TimeStamp :timestamp="request.expiresAt" />
+						<TranslatedText :text="t(APP_ID, 'asked {time}')">
+							<template #time>
+								<TimeStamp :timestamp="request.createdAt" />
+							</template>
+						</TranslatedText> ·
+						<TranslatedText :text="t(APP_ID, 'expires {time}')">
+							<template #time>
+								<TimeStamp :timestamp="request.expiresAt" />
+							</template>
+						</TranslatedText>
+					</span>
+					<span v-if="request.hint" :class="$style.item__meta" data-test="approve-hint">
+						{{ request.hint }}
 					</span>
 				</div>
 				<div :class="$style.item__actions">
-					<span v-if="!request.canApprove" :class="$style.item__own">
+					<span v-if="request.own" :class="$style.item__own">
 						{{ t(APP_ID, 'Your request: another administrator approves') }}
 					</span>
 					<NcButton
 						:disabled="busy !== null"
 						:aria-label="request.kind === 'settings'
-							? (request.canApprove
-								? t(APP_ID, 'Reject the change {requester} asks for', { requester: request.requesterName })
-								: t(APP_ID, 'Withdraw your change'))
-							: (request.canApprove
-								? t(APP_ID, 'Reject the request to make {user} an administrator', { user: request.displayName })
-								: t(APP_ID, 'Withdraw the request to make {user} an administrator', { user: request.displayName }))"
+							? (request.own
+								? t(APP_ID, 'Withdraw your change')
+								: t(APP_ID, 'Reject the change {requester} asks for', { requester: request.requesterName }))
+							: (request.own
+								? t(APP_ID, 'Withdraw the request to make {user} an administrator', { user: request.displayName })
+								: t(APP_ID, 'Reject the request to make {user} an administrator', { user: request.displayName }))"
 						@click="decide(request, false)">
 						<template #icon>
 							<NcLoadingIcon v-if="busy === 'decide:' + request.id" :size="20" />
 							<NcIconSvgWrapper v-else :path="mdiClose" />
 						</template>
-						{{ request.canApprove ? t(APP_ID, 'Reject') : t(APP_ID, 'Withdraw') }}
+						{{ request.own ? t(APP_ID, 'Withdraw') : t(APP_ID, 'Reject') }}
 					</NcButton>
 					<NcButton
 						v-if="request.canApprove"

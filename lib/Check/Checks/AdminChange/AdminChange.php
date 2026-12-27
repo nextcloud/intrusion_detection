@@ -34,6 +34,7 @@ use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
 use OCA\IntrusionDetection\Explain\IHeadlinesDetection;
@@ -60,7 +61,7 @@ use Psr\Container\ContainerInterface;
  *
  * @psalm-import-type HeldChange from Approval
  */
-final class AdminChange implements ICheck, IExplainsDetection, IHeadlinesDetection, IValidatesParams, IExplainsToUser, IKeepsFromUser, ISelectsResponses {
+final class AdminChange implements ICheck, IAdvisesAdmin, IExplainsDetection, IHeadlinesDetection, IValidatesParams, IExplainsToUser, IKeepsFromUser, ISelectsResponses {
 	public const ID = 'admin_change';
 
 	public const KIND_ADMIN_GRANTED = 'admin_granted';
@@ -150,9 +151,14 @@ final class AdminChange implements ICheck, IExplainsDetection, IHeadlinesDetecti
 				return implode(' ', $parts);
 			case HeldChanges::CHECK:
 				$mode = Mode::tryFrom((string)($change['mode'] ?? ''));
-				return $mode === null
-					? $l->t('Change "%s".', [$name()])
-					: $l->t('Set "%1$s" to %2$s.', [$name(), $mode->label($l)]);
+				$parts = [];
+				if ($mode !== null) {
+					$parts[] = $l->t('Set "%1$s" to %2$s.', [$name(), $mode->label($l)]);
+				}
+				if (($change['check'] ?? '') === self::ID && HeldChanges::dropsAlerts($change)) {
+					$parts[] = $l->t('Stop telling the administrators about administration changes.');
+				}
+				return $parts === [] ? $l->t('Change "%s".', [$name()]) : implode(' ', $parts);
 			case HeldChanges::RESET_CHECK:
 				return $l->t('Put "%s" back to its defaults.', [$name()]);
 			case HeldChanges::RESET_ALL:
@@ -263,6 +269,29 @@ final class AdminChange implements ICheck, IExplainsDetection, IHeadlinesDetecti
 		}
 		$sentences[] = $l->t('It happened at %s.', [$this->dates->dateTime($detection->getCreatedTime())]);
 		return $sentences;
+	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		$facts = AdminChangeFacts::fromArray(DetectionFacts::of($detection)->facts);
+		$subject = self::subject($detection, $facts);
+		return match ($facts->kind) {
+			self::KIND_ADMIN_GRANTED => $l->t('If nobody planned this, take the rights away from %s again and find out who gave them.', [$subject]),
+			self::KIND_GRANT_REQUESTED => match (true) {
+				$facts->revertFailed === true => $l->t('Look at the members of the group now, and remove %s if nobody planned this.', [$subject]),
+				$facts->approval !== null => $l->t('Decide the request on the Overview, if nobody has yet. Reject it if you do not know why it was made.'),
+				default => $l->t('Decide the open requests on the Overview first.'),
+			},
+			self::KIND_ADMIN_REMOVED => $l->t('If nobody planned this, give the rights back to %s and find out who took them.', [$subject]),
+			self::KIND_SUBADMIN_GRANTED => $l->t('If nobody planned this, take the rights away from %s in the account management.', [$subject]),
+			self::KIND_USER_CREATED => $l->t('If nobody planned this account, disable it and find out who created it.'),
+			self::KIND_APP_ENABLED => $l->t('If nobody planned this, switch the app off again and find out who switched it on.'),
+			self::KIND_APP_DISABLED => $facts->app === Application::APP_ID
+				? $l->t('If nobody planned this, switch intrusion detection on again now and find out who switched it off.')
+				: $l->t('If nobody planned this, switch the app on again and find out who switched it off.'),
+			default => $facts->watch === true
+				? $l->t('Ask the people who can edit config.php or run occ. If nobody planned this, change it back.')
+				: $l->t('If nobody planned this, change it back and find out who changed it.'),
+		};
 	}
 
 	/**

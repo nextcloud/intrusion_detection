@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { KnownDevice, LoggedOutElsewhere, PersonalActivity, PersonalOverview, SecurityEvent, StaleCredential, TrustedNetwork } from './types.ts'
+import type { AnswerUndone, KnownDevice, LoggedOutElsewhere, PersonalActivity, PersonalOverview, SecurityEvent, StaleCredential, TrustedNetwork } from './types.ts'
 
 import { ApiError, call } from '../services/api.ts'
 
@@ -35,6 +35,16 @@ export function denyEvent(id: string): Promise<SecurityEvent> {
 }
 
 /**
+ * "I answered by mistake": take "No, it was not me" back, after a recent
+ * password confirmation.
+ *
+ * @param id - The event
+ */
+export function undoDenial(id: string): Promise<AnswerUndone> {
+	return call<AnswerUndone>('delete', `personal/detections/${id}/deny`, { confirm: true })
+}
+
+/**
  * "Yes, it was me", after a recent password confirmation.
  *
  * @param id - The event
@@ -44,7 +54,8 @@ export function confirmEvent(id: string): Promise<SecurityEvent> {
 }
 
 /**
- * Whether the server refused "Yes, it was me" from this session.
+ * Whether the server refused "Yes, it was me", or taking an answer back,
+ * from this session.
  *
  * @param error - The error the answer threw
  */

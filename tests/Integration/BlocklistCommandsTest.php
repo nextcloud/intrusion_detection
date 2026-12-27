@@ -18,6 +18,7 @@ use OCA\IntrusionDetection\Config\GlobalSettings;
 use OCA\IntrusionDetection\Db\BanMapper;
 use OCA\IntrusionDetection\Export\ExportDirectory;
 use OCA\IntrusionDetection\Export\ExportException;
+use OCA\IntrusionDetection\Export\ExportNodes;
 use OCA\IntrusionDetection\Export\FirewallExporter;
 use OCA\IntrusionDetection\Net\ProtectedRanges;
 use OCA\IntrusionDetection\State\AppState;
@@ -86,7 +87,7 @@ class BlocklistCommandsTest extends IntegrationTestCase {
 			new ExportDirectory($config),
 			$this->appSettings(),
 			Server::get(BanMapper::class),
-			Server::get(AppState::class),
+			new ExportNodes(Server::get(AppState::class), $config),
 			Server::get(ProtectedRanges::class),
 			Server::get(ITimeFactory::class),
 			Server::get(ISecureRandom::class),

@@ -28,8 +28,10 @@ use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Detection\CommonFacts;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
 use OCA\IntrusionDetection\Explain\TextRenderer;
@@ -50,7 +52,7 @@ use Psr\Container\ContainerInterface;
  * files with ({@see \OCA\IntrusionDetection\Share\FederationPartners}),
  * are reported but never block the address.
  */
-final class ShareBruteforce implements ICheck, IExplainsDetection, IExplainsToUser, ISimulatable, ISelectsResponses {
+final class ShareBruteforce implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser, ISimulatable, ISelectsResponses {
 	public const ID = 'share_bruteforce';
 
 	/** The responses of the rules about one address */
@@ -182,6 +184,18 @@ final class ShareBruteforce implements ICheck, IExplainsDetection, IExplainsToUs
 			$sentences[] = $l->t('The server was receiving so many failed attempts that only one in %s unknown links was recorded. The numbers are estimates from those.', [(string)$factor]);
 		}
 		return $sentences;
+	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		$facts = ShareBruteforceFacts::fromArray(DetectionFacts::of($detection)->facts);
+		return match (true) {
+			$facts->rule === ShareBruteforceRule::PasswordShare => ($facts->owner ?? '') !== ''
+				? $l->t('Ask %s to give the share a longer password, or to turn the link off.', [$facts->owner])
+				: $l->t('Ask the owner to give the share a longer password, or to turn the link off.'),
+			$facts->loggedIn === true && $detection->getUid() !== null => $l->t('Ask %s whether an app or old bookmarks of theirs open these links.', [$detection->getUid()]),
+			$facts->federation === true => $l->t('Probably a partner server that still opens deleted shares. Ask its administrators if it does not stop.'),
+			default => AdminAdvice::address($detection, $l),
+		};
 	}
 
 	/**

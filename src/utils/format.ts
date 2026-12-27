@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { Choice, DetectionOutcome, ParamType, ParamValue } from '../types.ts'
+import type { Choice, DetectionOutcome, ParamType, ParamValue, ReviewState } from '../types.ts'
 
 import { getCanonicalLocale } from '@nextcloud/l10n'
 import { n, t } from './l10n.ts'
@@ -55,6 +55,22 @@ export function outcomeLabel(outcome: DetectionOutcome): string {
 			return t(APP_ID, 'Recorded')
 		default:
 			return t(APP_ID, 'Observed')
+	}
+}
+
+/**
+ * What an administrator decided about a detection: "Open", "Reviewed" or "False alarm".
+ *
+ * @param state - The decision
+ */
+export function reviewLabel(state: ReviewState): string {
+	switch (state) {
+		case 'reviewed':
+			return t(APP_ID, 'Reviewed')
+		case 'false_alarm':
+			return t(APP_ID, 'False alarm')
+		default:
+			return t(APP_ID, 'Open')
 	}
 }
 
@@ -163,6 +179,26 @@ export function formatAddress(cidr: string): string {
  */
 export function formatNumber(value: number): string {
 	return new Intl.NumberFormat(getCanonicalLocale()).format(value)
+}
+
+/**
+ * A point in time as short as it stays clear: "18:32" today, "3 Jan, 18:32"
+ * on another day, with the year if it is another one.
+ *
+ * @param timestamp - Seconds since the epoch
+ */
+export function formatMoment(timestamp: number): string {
+	const at = new Date(timestamp * 1000)
+	const now = new Date()
+	const options: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' }
+	if (at.toDateString() !== now.toDateString()) {
+		options.day = 'numeric'
+		options.month = 'short'
+	}
+	if (at.getFullYear() !== now.getFullYear()) {
+		options.year = 'numeric'
+	}
+	return new Intl.DateTimeFormat(getCanonicalLocale(), options).format(at)
 }
 
 /**

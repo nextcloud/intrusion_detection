@@ -51,16 +51,16 @@ describe('useAction', () => {
 
 		useAnnouncer().message.value = ''
 		await run('b', async () => undefined, { done: 'Saved', toast: true, fallback: 'Failed' })
-		expect(showSuccess).toHaveBeenCalledWith('Saved')
+		await vi.waitFor(() => expect(showSuccess).toHaveBeenCalledWith('Saved'))
 		expect(announced()).toBe('')
 	})
 
 	test('shows the server\'s message or the fallback in a toast', async () => {
 		const { run } = useAction()
 		expect(await run('a', () => Promise.reject(new ApiError('Not allowed')), { fallback: 'Failed' })).toBe(false)
-		expect(showError).toHaveBeenLastCalledWith('Not allowed')
+		await vi.waitFor(() => expect(showError).toHaveBeenLastCalledWith('Not allowed'))
 		await run('a', () => Promise.reject(new Error('offline')), { fallback: 'Failed' })
-		expect(showError).toHaveBeenLastCalledWith('Failed')
+		await vi.waitFor(() => expect(showError).toHaveBeenLastCalledWith('Failed'))
 		expect(announced()).toBe('')
 	})
 

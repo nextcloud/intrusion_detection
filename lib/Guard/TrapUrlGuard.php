@@ -66,10 +66,11 @@ class TrapUrlGuard implements IRequestGuard {
 	public function check(IRequest $request): ?GuardDecision {
 		$start = $this->timer->start();
 		try {
-			return $this->trap($request);
+			$decision = $this->trap($request);
 		} finally {
 			$this->timer->stop($start);
 		}
+		return $decision === null ? null : BlockedPage::answer($this->container, $request, $decision);
 	}
 
 	private function trap(IRequest $request): ?GuardDecision {

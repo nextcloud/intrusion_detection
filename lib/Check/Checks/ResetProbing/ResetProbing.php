@@ -27,8 +27,10 @@ use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Detection\CommonFacts;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
 use OCA\IntrusionDetection\Explain\TextRenderer;
@@ -41,7 +43,7 @@ use OCP\IL10N;
  * many names to find accounts, or one account flooded with reset emails.
  * The detector is {@see ResetProbingDetector}.
  */
-final class ResetProbing implements ICheck, IExplainsDetection, IExplainsToUser, ISimulatable, ISelectsResponses {
+final class ResetProbing implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser, ISimulatable, ISelectsResponses {
 	public const ID = 'reset_probing';
 	/** A confirmed login from an address this recently shows the account holder, who still gets held-back reset emails */
 	public const HOLDER_LOGIN_AGE = 30 * 86400;
@@ -127,6 +129,15 @@ final class ResetProbing implements ICheck, IExplainsDetection, IExplainsToUser,
 			$sentences[] = $l->t('The server was receiving so many failed attempts that only one in %s reset requests was recorded. The numbers are estimates from those.', [(string)$facts->sampleFactor]);
 		}
 		return $sentences;
+	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		if (ResetProbingFacts::fromArray(DetectionFacts::of($detection)->facts)->rule !== ResetProbingRule::Flood) {
+			return AdminAdvice::address($detection, $l);
+		}
+		return AdminAdvice::did($detection, ResponseType::SuppressResetMail)
+			? $l->t('If %s asks why no reset email arrives: Nextcloud holds them back for a while.', [AdminAdvice::account($detection, $l)])
+			: $l->t('Tell %s to ignore the reset emails they did not ask for.', [AdminAdvice::account($detection, $l)]);
 	}
 
 	#[\Override]

@@ -22,8 +22,10 @@ use OCA\IntrusionDetection\Definition\ParamText;
 use OCA\IntrusionDetection\Definition\ParamType;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
 use OCA\IntrusionDetection\Explain\UserNotice;
@@ -34,7 +36,7 @@ use OCP\IL10N;
  * interactive login. Off by default, because it contacts an external
  * service. The detector is {@see BreachedPasswordDetector}.
  */
-final class BreachedPassword implements ICheck, IExplainsDetection, IExplainsToUser {
+final class BreachedPassword implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser {
 	public const ID = 'breached_password';
 
 	public function __construct(
@@ -105,6 +107,12 @@ final class BreachedPassword implements ICheck, IExplainsDetection, IExplainsToU
 		]);
 		$sentences[] = $l->t('The password was never sent anywhere: only the first 5 characters of its SHA-1 hash left the server, and the comparison happened on the server.');
 		return $sentences;
+	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return AdminAdvice::did($detection, ResponseType::ForcePasswordChange)
+			? $l->t('Tell %s why they must choose a new password at the next login, and to use it nowhere else.', [AdminAdvice::account($detection, $l)])
+			: $l->t('Ask %s to choose a new password that they use nowhere else.', [AdminAdvice::account($detection, $l)]);
 	}
 
 	#[\Override]

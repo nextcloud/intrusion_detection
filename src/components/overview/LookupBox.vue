@@ -4,7 +4,7 @@
 -->
 
 <script setup lang="ts">
-import type { Ban } from '../../types.ts'
+import type { Ban, Detection } from '../../types.ts'
 
 import { mdiClose, mdiFileDocumentAlertOutline, mdiLockOpenVariantOutline, mdiMagnify } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
@@ -13,11 +13,14 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
+import BlockEnd from '../common/BlockEnd.vue'
 import ReferencePill from '../common/ReferencePill.vue'
 import SeverityPill from '../common/SeverityPill.vue'
 import TimeStamp from '../common/TimeStamp.vue'
+import AccountRestrictions from './AccountRestrictions.vue'
 import { useAnnouncer } from '../../composables/useAnnouncer.ts'
 import { useIncidentReport } from '../../composables/useIncidentReport.ts'
+import { state } from '../../store.ts'
 import { useLookup } from '../../stores/overview.ts'
 import { APP_ID, formatAddress, outcomeLabel } from '../../utils/format.ts'
 import { n, t } from '../../utils/l10n.ts'
@@ -26,6 +29,9 @@ const emit = defineEmits<{
 	openDetection: [id: string]
 	lift: [ban: Ban]
 }>()
+
+/** A detection names at most this many accounts */
+const MAX_ACCOUNTS = 20
 
 const query = ref('')
 /** What was looked up; the result follows it, also after a block was lifted */
@@ -91,6 +97,21 @@ function search() {
 	} else {
 		submitted.value = q
 	}
+}
+
+/**
+ * "one of 6 accounts" when the looked up account was not the only target.
+ *
+ * @param detection - A detection of the result
+ */
+function oneOfSeveral(detection: Detection): string {
+	const { accounts, uid } = detection
+	if (result.value?.kind !== 'user' || accounts < 2 || uid === result.value.user?.uid) {
+		return ''
+	}
+	return accounts >= MAX_ACCOUNTS
+		? n(APP_ID, 'one of %n or more accounts', 'one of %n or more accounts', accounts)
+		: n(APP_ID, 'one of %n account', 'one of %n accounts', accounts)
 }
 
 /**
@@ -164,15 +185,13 @@ function clear() {
 						<span :class="$style.result__banMain">
 							<code>{{ formatAddress(ban.cidr) }}</code>
 							<ReferencePill :reference="ban.reference" />
-							<span v-if="ban.active" :class="$style.result__muted">
-								{{ t(APP_ID, 'blocked until') }} <TimeStamp :timestamp="ban.expiresAt" />
-							</span>
+							<BlockEnd v-if="ban.active" :class="$style.result__muted" :timestamp="ban.expiresAt" />
 							<span v-else :class="$style.result__muted">
 								{{ ban.liftedAt ? t(APP_ID, 'lifted by {admin}', { admin: ban.liftedBy ?? '' }) : t(APP_ID, 'ended') }}
 							</span>
 						</span>
 						<span :class="$style.result__muted">{{ ban.checkName }}<template v-if="ban.note"> · {{ ban.note }}</template></span>
-						<NcButton v-if="ban.active" variant="secondary" @click="emit('lift', ban)">
+						<NcButton v-if="ban.active && !state.readOnly" variant="secondary" @click="emit('lift', ban)">
 							<template #icon>
 								<NcIconSvgWrapper :path="mdiLockOpenVariantOutline" />
 							</template>
@@ -180,6 +199,12 @@ function clear() {
 						</NcButton>
 					</li>
 				</ul>
+
+				<AccountRestrictions
+					v-if="result.user && result.restrictions.length > 0"
+					:uid="result.user.uid"
+					:restrictions="result.restrictions"
+					@changed="reload" />
 
 				<template v-if="result.detections.length > 0">
 					<h5 :class="$style.result__subheading">
@@ -190,6 +215,7 @@ function clear() {
 							<button type="button" :class="$style.result__detection" @click="emit('openDetection', detection.id)">
 								<SeverityPill :severity="detection.severity" />
 								<span :class="$style.result__detectionName">{{ detection.checkName }}</span>
+								<span v-if="oneOfSeveral(detection)" :class="$style.result__muted" data-test="lookup-one-of">{{ oneOfSeveral(detection) }}</span>
 								<span :class="$style.result__muted">{{ outcomeLabel(detection.outcome) }}</span>
 								<TimeStamp :class="$style.result__muted" :timestamp="detection.lastSeenAt" short />
 							</button>

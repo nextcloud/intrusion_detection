@@ -90,6 +90,10 @@ class AttemptCountersTest extends FailedLoginCostTestCase {
 	public function testALowAndSlowAttackCostsFewerQueries(): void {
 		$queries = [];
 		foreach (['plain' => FixedCaches::none(), 'counted' => self::memoryCaches('distributed')] as $run => $caches) {
+			// Each run stays below the 100 failures that are a botnet, whenever the rule for it is evaluated.
+			foreach (self::tables() as $table) {
+				$this->db->getQueryBuilder()->delete($table)->executeStatement();
+			}
 			$this->useCaches($caches, $run === 'counted');
 			$users = [];
 			for ($u = 0; $u < 5; $u++) {
@@ -97,7 +101,7 @@ class AttemptCountersTest extends FailedLoginCostTestCase {
 			}
 			$this->failLogin('192.0.2.250', 'warm-up');
 			$counts = [];
-			for ($i = 0; $i < 100; $i++) {
+			for ($i = 0; $i < 80; $i++) {
 				$name = $i % 4 === 0 ? $users[$i % 5] : 'nobody-' . $run . '-' . $i;
 				$counts[] = $this->queriesFor(fn () => $this->failLogin('172.' . ($run === 'plain' ? 16 : 17) . '.' . $i . '.1', $name, 'password-' . $run . '-' . $i));
 			}

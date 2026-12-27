@@ -23,6 +23,7 @@ use OCA\IntrusionDetection\ResponseDefinitions;
 use OCA\IntrusionDetection\Takeover\Db\SecurityChangeMapper;
 use OCA\IntrusionDetection\TrustedNetwork\TrustedNetworks;
 use OCA\IntrusionDetection\WasThisYou\AnswerException;
+use OCA\IntrusionDetection\WasThisYou\AnswerUndo;
 use OCA\IntrusionDetection\WasThisYou\PersonalDetections;
 use OCA\IntrusionDetection\WasThisYou\WasThisYouService;
 use OCP\AppFramework\Http;
@@ -49,11 +50,12 @@ use OCP\IUserSession;
  *
  * Every endpoint only ever touches the current user's own rows: another
  * account's detection or network answers 404, like a missing one. Writes
- * are CSRF-protected (OCS) and rate limited per user; "Yes, it was me"
- * needs a recent password confirmation and is refused from the session the
- * detection is about.
+ * are CSRF-protected (OCS) and rate limited per user; "Yes, it was me" and
+ * taking "No, it was not me" back need a recent password confirmation and
+ * are refused from the session the detection is about.
  *
  * @psalm-import-type IntrusionDetectionPersonalDetection from ResponseDefinitions
+ * @psalm-import-type IntrusionDetectionAnswerUndone from ResponseDefinitions
  * @psalm-import-type IntrusionDetectionTrustedNetwork from ResponseDefinitions
  * @psalm-import-type IntrusionDetectionError from ResponseDefinitions
  * @psalm-import-type IntrusionDetectionKnownDevice from ResponseDefinitions
@@ -87,6 +89,7 @@ class PersonalApiController extends OCSController {
 		private readonly PersonalOverview $personalOverview,
 		private readonly LogOutElsewhere $logOutElsewhere,
 		private readonly PersonalActivity $activity,
+		private readonly AnswerUndo $undo,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -128,6 +131,33 @@ class PersonalApiController extends OCSController {
 		$event = $this->detections->present($answered, $user);
 		$event['receipt'] = $this->detections->receipt($answered, $user);
 		return new DataResponse($event);
+	}
+
+	/**
+	 * Take "No, it was not me" back: undo what the answer blocked or required, and ask again
+	 *
+	 * Possible for 15 minutes after an answer that acted. Ended sessions, removed app passwords and forgotten devices do not come back.
+	 *
+	 * @param string $id the event
+	 * @return DataResponse<Http::STATUS_OK, IntrusionDetectionAnswerUndone, array{}>|DataResponse<Http::STATUS_FORBIDDEN|Http::STATUS_NOT_FOUND|Http::STATUS_CONFLICT, IntrusionDetectionError, array{}>
+	 *
+	 * 200: The answer was taken back; the event is open again
+	 * 403: This session may not take an answer back: it is an app password, its login proved no more than the password, or it is the session the event is about
+	 * 404: There is no such event of the current user
+	 * 409: The event has no "No, it was not me", or the time to take it back is over
+	 */
+	#[NoAdminRequired]
+	#[PasswordConfirmationRequired]
+	#[UserRateLimit(limit: 10, period: 600)]
+	#[ApiRoute(verb: 'DELETE', url: '/api/v1/personal/detections/{id}/deny', requirements: ['id' => '\d+'])]
+	public function undoDeny(string $id): DataResponse {
+		$user = $this->user();
+		$undone = $this->undo->undo($user, $id);
+		return new DataResponse([
+			'event' => $this->detections->present($undone->detection, $user),
+			'restored' => $undone->restored,
+			'kept' => $undone->kept,
+		]);
 	}
 
 	/**

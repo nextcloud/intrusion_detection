@@ -16,8 +16,9 @@ import SkeletonBlock from '../common/SkeletonBlock.vue'
 import TimeStamp from '../common/TimeStamp.vue'
 import DetectionNarrative from './DetectionNarrative.vue'
 import { useDetection } from '../../stores/overview.ts'
+import { detectionFacts } from '../../utils/facts.ts'
 import { APP_ID } from '../../utils/format.ts'
-import { n, t } from '../../utils/l10n.ts'
+import { t } from '../../utils/l10n.ts'
 
 const props = defineProps<{
 	/** The row as listed; without it, the row loads itself from `detectionId` */
@@ -42,6 +43,7 @@ const { data: detail, error, loading } = useDetection(() => opened.value ? rowId
 	failure: () => t(APP_ID, 'The explanation could not be loaded. Please try again.'),
 })
 const shown = computed(() => props.detection ?? detail.value?.detection ?? null)
+const facts = computed(() => shown.value === null ? [] : detectionFacts(shown.value))
 </script>
 
 <template>
@@ -60,11 +62,8 @@ const shown = computed(() => props.detection ?? detail.value?.detection ?? null)
 			<SeverityPill :severity="shown.severity" />
 			<span :class="$style.row__main">
 				<span :class="$style.row__title" data-test="detection-summary">{{ shown.summary || shown.checkName }}</span>
-				<span :class="$style.row__facts">
-					<span v-if="shown.summary">{{ shown.checkName }}</span>
-					<span v-if="shown.ip" :class="$style.row__address">{{ shown.ip }}</span>
-					<span v-if="shown.uid">{{ t(APP_ID, 'account {account}', { account: shown.uid }) }}</span>
-					<span v-if="shown.hits > 1">{{ n(APP_ID, '%n time', '%n times', shown.hits) }}</span>
+				<span v-if="facts.length > 0" :class="$style.row__facts" data-test="detection-facts">
+					<span v-for="fact in facts" :key="fact">{{ fact }}</span>
 				</span>
 			</span>
 			<OutcomeBadge :class="$style.row__outcome" :outcome="shown.outcome" />
@@ -149,10 +148,6 @@ const shown = computed(() => props.detection ?? detail.value?.detection ?? null)
 	flex-wrap: wrap;
 	gap: 0 var(--ids-space-3);
 	font-size: 0.9em;
-}
-
-.row__address {
-	font-family: var(--font-face-monospace, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
 }
 
 .row__outcome {

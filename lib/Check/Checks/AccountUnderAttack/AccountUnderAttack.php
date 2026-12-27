@@ -27,8 +27,10 @@ use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Detection\CommonFacts;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
 use OCA\IntrusionDetection\Explain\TextRenderer;
@@ -42,7 +44,7 @@ use OCP\IL10N;
  * brute-force throttle (per address) nor credential stuffing (per source)
  * sees. The detector is {@see AccountUnderAttackDetector}.
  */
-final class AccountUnderAttack implements ICheck, IExplainsDetection, IExplainsToUser, ISimulatable {
+final class AccountUnderAttack implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser, ISimulatable {
 	public const ID = 'account_under_attack';
 
 	public function __construct(
@@ -113,6 +115,12 @@ final class AccountUnderAttack implements ICheck, IExplainsDetection, IExplainsT
 			$sentences[] = $l->t('The most recent attempt came from %s.', [$facts->lastSource]);
 		}
 		return $sentences;
+	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return AdminAdvice::did($detection, ResponseType::ProtectAccount)
+			? $l->t('Logins to the account need extra confirmation for now. Make sure that %s has a strong password, better also a second factor.', [AdminAdvice::account($detection, $l)])
+			: $l->t('Make sure that %s has a strong password, better also a second factor: the account has no extra protection.', [AdminAdvice::account($detection, $l)]);
 	}
 
 	#[\Override]

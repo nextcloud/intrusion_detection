@@ -48,6 +48,9 @@ class NotifyAdminHandler implements IResponseHandler, IDescribesAction {
 		$ref = is_array($action['ref'] ?? null) ? $action['ref'] : [];
 		$recipients = (int)($ref['recipients'] ?? 0);
 		$sentences = [$l->n('%n administrator was notified.', '%n administrators were notified.', $recipients)];
+		if (($ref['bell'] ?? null) === AdminAlerts::BELL_SHARED) {
+			$sentences[] = $l->t('There were many detections of this kind within the hour, so they share one notification.');
+		}
 		$sentences[] = match ($ref['email'] ?? null) {
 			AdminAlerts::EMAIL_SENT => $l->t('An email was sent as well.'),
 			AdminAlerts::EMAIL_QUEUED => $l->t('An email was queued as well.'),

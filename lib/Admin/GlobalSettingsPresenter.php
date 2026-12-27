@@ -101,7 +101,7 @@ class GlobalSettingsPresenter {
 		return [
 			'settings' => $settings,
 			'templates' => [
-				'escalation' => $l->t('First block: {ban_duration_1}. If the same address is blocked again within {ban_history_days} days: {ban_duration_2}. After that: {ban_duration_3}. When {ban_net_after} addresses of the same /24 network are blocked within 24 hours, the whole network is blocked. IPv6 addresses are always blocked with their /64 network, because one device usually controls all of it. When {ban_net_after} of these /64 networks of one /56 are blocked within 24 hours, the /56 is blocked; when {ban_net_after} times {ban_net_after} of one /48 are, the /48.'),
+				'escalation' => $l->t('First block: {ban_duration_1}. If the same address is blocked again within {ban_history_days} days: {ban_duration_2}. After that: {ban_duration_3}. When {ban_net_after} addresses of the same /24 network are blocked within 24 hours, the whole network is blocked. IPv6 addresses are always blocked with their /64 network, because one device usually controls all of it. When {ban_net_after} of these /64 networks of one /56 are blocked within 24 hours, the /56 is blocked; when {ban_net_after} times {ban_net_after} of one /48 are, spread over at least {ban_net_after} of its /56 networks, the /48.'),
 				'safetyValve' => $l->t('An address from which at least {ban_shared_ip_users} different people whose accounts are at least 3 days old (or administrators) logged in successfully in the last 24 hours is never blocked, and neither is a network from which that many people logged in. Accounts registered in the last days do not count, so nobody can open the valve by creating a few. That is typical for an office network or a reverse proxy, and blocking it would lock everyone out. You are notified instead.'),
 				'safetyValveOff' => $l->t('The safety valve is off: an address is blocked even when many people log in from it. A company network or a misconfigured reverse proxy could lock everyone out.'),
 				'neverBlocked' => $l->t('Addresses on the brute-force allowlist and the server\'s own addresses are never blocked, and no network that contains one. Checks also never block an address an administrator logged in from in the last 7 days (except for trap URLs and injection probes), nor, for attacks on one account, an address from which that account confirmed a login in the last 7 days (with a second factor, an email code, an administrator\'s approval or a remembered device), nor a private address many people or an administrator log in from while no trusted proxies are configured. You can still block these by hand.'),
@@ -196,6 +196,10 @@ class GlobalSettingsPresenter {
 				$l->t('Addresses from which this many different people whose accounts are at least 3 days old logged in successfully in the last 24 hours are not blocked. 0 turns this safety valve off.'),
 				$l->t('people'),
 			), self::GROUP_BLOCKS],
+			GlobalSettings::BLOCKED_PAGE_CONTACT => [new ParamText(
+				$l->t('Contact for blocked visitors'),
+				$l->t('For example an email address or a link to your help desk page that works without this server. Everyone who is blocked sees it, attackers too. Leave it empty to show none.'),
+			), self::GROUP_BLOCKS],
 			GlobalSettings::RETENTION_DETECTIONS_DAYS => [new ParamText(
 				$l->t('Keep records for'),
 				$l->t('Older detections, logins and security changes of accounts (email address, password, second factor, app passwords) are deleted. A shorter period applies only after %s, so that lowering it cannot delete what happened before anyone saw the alert about the change. Blocks are kept 30 days after they end, for escalation.', [TextRenderer::duration(PurgeRetention::DELAY, $l)]),
@@ -247,7 +251,11 @@ class GlobalSettingsPresenter {
 			), self::GROUP_RISKY_NETWORK],
 			GlobalSettings::ADMIN_TRUSTED_NETWORKS_ONLY => [new ParamText(
 				$l->t('Administrators log in with their password from trusted networks only'),
-				$l->t('A password login of an administrator (the admin group or delegated administration) from outside the trusted networks must be confirmed with a second factor or, when it is on, another administrator\'s approval, and only without both with an email code; a remembered device is not enough. A browser session let in from a trusted network ends when it is used elsewhere, and an account made administrator logs in again. Apps that send the password cannot confirm, so they are refused. For an account without any way to confirm, your choice for risky logins that cannot be confirmed decides. Apps with app passwords and single sign-on are not affected. Locked out? Run "occ config:app:set intrusion_detection admin_trusted_networks_only --value=false" on the server.'),
+				$l->t('A password login of an administrator (the admin group or delegated administration) from outside the trusted networks must be confirmed with a second factor or, when it is on, another administrator\'s approval, and only without both with an email code; a remembered device is not enough. A browser session let in from a trusted network ends when it is used elsewhere, and an account made administrator logs in again. Apps that send the password cannot confirm, so they are refused. For an account without any way to confirm, your choice for risky logins that cannot be confirmed decides. App passwords have their own setting, and single sign-on is not affected. Locked out? Run "occ config:app:set intrusion_detection admin_trusted_networks_only --value=false" on the server.'),
+			), self::GROUP_STEP_UP],
+			GlobalSettings::ADMIN_APP_PASSWORD_NETWORKS_ONLY => [new ParamText(
+				$l->t('Administrators use app passwords from known networks only'),
+				$l->t('App passwords need no confirmation, so a copied one works from anywhere. With this on, the app passwords of an administrator (the admin group or delegated administration) are refused outside the trusted networks and the networks the administrator allowed for their own account by answering "Yes, it was me". The administrator is told about a refused app, at most once an hour. Logging in with a browser is not affected.'),
 			), self::GROUP_STEP_UP],
 			GlobalSettings::RISKY_NETWORK_EXEMPT_GROUPS => [new ParamText(
 				$l->t('Exempt groups'),

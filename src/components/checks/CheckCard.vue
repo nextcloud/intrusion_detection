@@ -20,7 +20,7 @@ import SimulationDialog from './SimulationDialog.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { sameList, useParamDraft } from '../../composables/useParamDraft.ts'
 import { checkSections } from '../../extensions.ts'
-import { detectionFilters, resetCheckToDefaults, saveCheck, state } from '../../store.ts'
+import { filterDetections, resetCheckToDefaults, saveCheck, state } from '../../store.ts'
 import { APP_ID, fillTemplate } from '../../utils/format.ts'
 import { t } from '../../utils/l10n.ts'
 
@@ -114,7 +114,7 @@ async function reset() {
  * "Show recent detections": the overview, filtered to this check.
  */
 function showDetections() {
-	Object.assign(detectionFilters, { check: props.check.id, severity: '', user: '', address: '', mode: '' })
+	filterDetections({ check: props.check.id })
 	showTab('overview')
 }
 
@@ -235,10 +235,13 @@ const learnMoreUrl = computed(() => state.docUrl ? `${state.docUrl}#check-${prop
 							:key="response.type"
 							v-model="selected"
 							:value="response.type"
-							:disabled="saving"
+							:disabled="saving || (check.mode.locked && response.default)"
 							type="checkbox">
 							{{ response.label }}
 						</NcCheckboxRadioSwitch>
+						<p v-if="check.mode.locked" :class="$style.fieldset__note" data-test="responses-locked">
+							{{ t(APP_ID, 'Locked in config.php') }}
+						</p>
 					</fieldset>
 
 					<fieldset v-if="formParams.length > 0" :class="$style.fieldset">
@@ -408,6 +411,10 @@ const learnMoreUrl = computed(() => state.docUrl ? `${state.docUrl}#check-${prop
 	padding: 0;
 	font-size: 1em;
 	font-weight: 700;
+}
+
+.fieldset__note {
+	color: var(--color-text-maxcontrast);
 }
 
 .card__save {

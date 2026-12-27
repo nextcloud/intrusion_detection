@@ -46,13 +46,13 @@ class SettingChangesTest extends IntegrationTestCase {
 	/** Every global setting an administrator may change, as the config watch compares them */
 	private const WATCHED_GLOBALS = [
 		'protection_enabled', 'learning_until', 'ban_duration_1', 'ban_duration_2', 'ban_duration_3', 'ban_history_days',
-		'ban_net_after', 'ban_shared_ip_users', 'retention_detections_days', 'export_formats', 'blocklist_sources',
+		'ban_net_after', 'ban_shared_ip_users', 'blocked_page_contact', 'retention_detections_days', 'export_formats', 'blocklist_sources',
 		'notify_admin_group', 'notify_admin_email_min_severity', 'admin_change_require_approval', 'digest_frequency',
 		'events_include_ip', 'step_up_no_method_flagged_source', 'step_up_no_method_sprayed_password',
 		'step_up_no_method_protected_account', 'step_up_no_method_breached_password', 'step_up_no_method_risky_network',
 		'step_up_no_method_risk_high', 'step_up_no_method_admin_outside_networks', 'step_up_known_device_ok_for',
 		'step_up_admin_approval', 'known_device_enabled', 'risk_enabled', 'risky_network_office_networks',
-		'admin_trusted_networks_only', 'risky_network_exempt_groups', 'personal_page_enabled', 'stale_credentials_remove_days',
+		'admin_trusted_networks_only', 'admin_app_password_networks_only', 'risky_network_exempt_groups', 'personal_page_enabled', 'stale_credentials_remove_days',
 	];
 
 	/** @var list<array{0: string, 1: mixed, 2: mixed, 3: bool}> */

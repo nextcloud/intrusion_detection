@@ -7,7 +7,6 @@
 import type { Notifications, TestAlertResult } from '../../types.ts'
 
 import { mdiAccountGroupOutline, mdiAlertCircleOutline, mdiBellOutline, mdiCheckCircleOutline, mdiEmailOffOutline, mdiEmailOutline } from '@mdi/js'
-import { showSuccess, showWarning } from '@nextcloud/dialogs'
 import { computed, ref, watch } from 'vue'
 import NcAvatar from '@nextcloud/vue/components/NcAvatar'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -20,6 +19,7 @@ import SectionCard from '../common/SectionCard.vue'
 import SelectField from '../common/SelectField.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { sendTestAlert } from '../../services/api.ts'
+import { showSuccess, showWarning } from '../../services/toast.ts'
 import { saveSettings, severityLabel, state } from '../../store.ts'
 import { APP_ID, fillTemplate } from '../../utils/format.ts'
 import { n, t } from '../../utils/l10n.ts'
@@ -115,7 +115,7 @@ function test() {
 <template>
 	<SectionCard level="h4" :heading="t(APP_ID, 'Who is notified')" :icon="mdiAccountGroupOutline">
 		<template #description>
-			{{ t(APP_ID, 'Members of these groups get the administrator alerts, at most one per check, address and hour.') }}
+			{{ t(APP_ID, 'Members of these groups get the administrator alerts, at most one per check, address and hour. When many addresses attack at once, one notification counts them all.') }}
 		</template>
 		<form :class="$style.form" @submit.prevent="save">
 			<div :class="$style.field">

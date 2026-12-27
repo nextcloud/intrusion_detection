@@ -19,8 +19,10 @@ use OCA\IntrusionDetection\Definition\DataKind;
 use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IAsksWasThisYou;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
@@ -34,7 +36,7 @@ use OCP\IL10N;
  * and asked "Was this you?"; "No" runs the usual answer. Raised by
  * {@see NewLoginDetector} from {@see \OCA\IntrusionDetection\Listener\Login\NewLoginStep}.
  */
-final class NewLogin implements ICheck, IExplainsDetection, IExplainsToUser, IAsksWasThisYou {
+final class NewLogin implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser, IAsksWasThisYou {
 	public const ID = 'new_login';
 
 	public function __construct(
@@ -84,6 +86,12 @@ final class NewLogin implements ICheck, IExplainsDetection, IExplainsToUser, IAs
 				DeviceLabel::translated($facts->family, $facts->platform, $l),
 			]),
 		];
+	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return AdminAdvice::did($detection, ResponseType::NotifyUser)
+			? $l->t('Nextcloud asked %s "Was this you?". If something else looks odd too, ask them another way, for example by phone.', [AdminAdvice::account($detection, $l)])
+			: $l->t('Ask %s whether this was them, for example by phone.', [AdminAdvice::account($detection, $l)]);
 	}
 
 	#[\Override]

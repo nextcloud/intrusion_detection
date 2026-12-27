@@ -61,10 +61,11 @@ class PayloadGuard implements IRequestGuard {
 	public function check(IRequest $request): ?GuardDecision {
 		$start = $this->timer->start();
 		try {
-			return $this->inspect($request);
+			$decision = $this->inspect($request);
 		} finally {
 			$this->timer->stop($start);
 		}
+		return $decision === null ? null : BlockedPage::answer($this->container, $request, $decision);
 	}
 
 	private function inspect(IRequest $request): ?GuardDecision {

@@ -14,6 +14,7 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import SectionCard from '../../components/common/SectionCard.vue'
 import TimeStamp from '../../components/common/TimeStamp.vue'
+import TranslatedText from '../../components/common/TranslatedText.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { APP_ID } from '../../utils/format.ts'
 import { n, t } from '../../utils/l10n.ts'
@@ -102,8 +103,12 @@ const buttons = computed(() => [
 						{{ credential.name }}
 					</p>
 					<p :class="$style.item__meta">
-						{{ kindLabel(credential) }} · {{ t(APP_ID, 'Last used') }}
-						<TimeStamp :timestamp="credential.lastUsed" :timeZone="timeZone" />
+						{{ kindLabel(credential) }} ·
+						<TranslatedText :text="t(APP_ID, 'Last used {time}')">
+							<template #time>
+								<TimeStamp :timestamp="credential.lastUsed" :timeZone="timeZone" />
+							</template>
+						</TranslatedText>
 					</p>
 				</div>
 				<NcButton

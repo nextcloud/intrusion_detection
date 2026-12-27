@@ -6,7 +6,9 @@
 # Logins and their confirmation
 
 This page says which logins Intrusion detection holds to a confirmation, how
-long each step may take, and what the lock link puts into access logs.
+long each step may take, and what the lock link puts into access logs. An
+administrator who cannot confirm a login finds the way back in under
+[Locked out?](locked-out.md#a-login-cannot-be-confirmed).
 
 ## Which logins are confirmed
 
@@ -22,7 +24,7 @@ networks only" is on.
 | Login form with the password | All reasons. Confirmed with the second factor, a remembered device, an emailed code or an administrator's approval, in this order. |
 | Another login that hands core the password (for example an SSO backend with a stored secret) | Treated like the login form. |
 | An app or script that sends the account's password (Basic auth) | All reasons, but it can never answer a confirmation: it is refused and pointed to app passwords, or let in where the reason's setting allows it. Lenient reasons let it in from a familiar place. |
-| App passwords (Basic auth) and OAuth2 Bearer tokens | No reasons. A session that comes back with a token after its login was never confirmed is ended. |
+| App passwords (Basic auth) and OAuth2 Bearer tokens | No reasons. A session that comes back with a token after its login was never confirmed is ended. Those of administrators can be limited to known networks (below). |
 | Single sign-on without a password (`user_oidc`, `user_saml`, `apache_backend` without a secret) and passwordless logins (WebAuthn) | No reasons, including the administrator network rule. The identity provider's own policies apply. |
 | A browser that comes back with its remember-me cookie, or a session core restores from its token | No new reasons. A login that was never confirmed cannot come back this way: its session is ended. An administrator's session is held to the network rule (below). |
 | Any login from an address on the brute-force allowlist | Only the administrator network rule; every other reason is skipped. |
@@ -62,6 +64,41 @@ is available.
 Approving a new administrator or a held settings change needs a login
 that proved more than the password: a second factor, an emailed code, an approval or a remembered
 device. A client that sends the password with Basic auth cannot approve.
+
+### App passwords of administrators
+
+App passwords need no confirmation, so a copied one works from anywhere.
+"Administrators use app passwords from known networks only" closes that. It
+is off by default and independent of the rule above, which is about
+passwords and browser sessions. While it is on, an app password or OAuth2
+Bearer token of an administrator (the admin group or delegated
+administration) is refused, on every request, unless it comes from
+
+- one of the trusted networks, the same list the rule above uses, or
+- a network the administrator trusts for their own account: "Yes, it was
+  me" allows it for 30 days, and the Account protection page lists and
+  removes them.
+
+A refused request gets 403, on WebDAV with `X-Nextcloud-Step-Up: required`,
+as for any app that cannot confirm its login. The app password stays and
+works again from a known network. Logins with a browser are never refused
+by this rule, so nobody is locked out.
+
+The administrator is told at most once per network and hour, and for at
+most 3 networks an hour, with a link to the question "Was this you?": "Yes"
+allows the network, which like any "Yes" needs a login that proved more
+than the password; "No" revokes the app passwords that were used there. A
+network can always be added to the trusted networks instead.
+
+Before you switch it on, the settings list the networks where app passwords
+of administrators were used in the last 30 days and that are not known yet:
+those would be refused. They are shown rather than trusted silently, since
+one of them could be an intruder's. Phones change networks all the time,
+so for apps on the road use a VPN whose addresses are trusted.
+
+Requests from an address on the brute-force allowlist are held to the rule
+too. When the rule cannot be evaluated, for example because the database
+fails, the request passes and the error is logged.
 
 ## Labels on the personal page
 
@@ -150,6 +187,33 @@ account's password is being guessed, it also says how many wrong passwords
 were entered for the account today, as the Account protection page counts
 them. Nothing is stored for either.
 
+### Taking "No, it was not me" back
+
+"No" acts at once, also from a notification, so that a victim loses no
+time. For 15 minutes the answer can be taken back with "I answered by
+mistake": on the Account protection page, where the notification about
+"Secure my account" leads, and on the security notice. The question is
+then open again, and its notification comes back.
+
+Undone is only what this answer did:
+
+- the block it created is lifted; a block it only raised goes back to its
+  earlier level and end. A block stays when it was changed since, or when
+  another detection relies on it;
+- the mark on the event's network is removed, unless something else was
+  detected from there since;
+- the new password is no longer required, unless there is another reason
+  for it.
+
+Ended sessions, removed app passwords and forgotten devices cannot come
+back; the page lists them. A network that was trusted before is trusted
+again after "Yes, it was me". When the answer ended the user's own
+session, the next login asks for the new password before the answer can be
+taken back. A "No" from an app or after a login with only the password
+changed nothing on the account, so there is nothing to undo: the question
+is still open. Who may take an answer back is in
+[Authorization](authorization.md).
+
 ## Timers
 
 | What | How long |
@@ -164,6 +228,7 @@ them. Nothing is stored for either.
 | A network trusted with "Yes, it was me" | 30 days |
 | The record of a session whose login was never confirmed | As long as core could resume it: the longer of `remember_login_cookie_lifetime` (15 days by default) and `session_lifetime` (1 day), plus an hour |
 | A lock link | 7 days, once |
+| Taking "No, it was not me" back | 15 minutes after the answer |
 
 ## Limits
 

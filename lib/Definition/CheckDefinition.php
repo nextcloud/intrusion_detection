@@ -21,6 +21,10 @@ use OCP\IL10N;
 final class CheckDefinition {
 	/** How often a user is told about detections of a check, in seconds, unless it says otherwise */
 	public const USER_ALERT_INTERVAL = 3600;
+	/** How many addresses or accounts of a check the administrators are told about one by one, per hour */
+	public const ADMIN_ALERTS = 5;
+	/** The same where each detection names an account or a decoy that needs help, and an attacker first needs a password or a secret */
+	public const VICTIM_ALERTS = 50;
 
 	/** @var array<string, ParamDefinition> */
 	private array $paramsByName = [];
@@ -40,10 +44,13 @@ final class CheckDefinition {
 	 * @param bool $confirmedLoginsExempt the check is about one account, and an address that account
 	 *                                    confirmed a login from recently is not blocked
 	 * @param int $userAlertInterval the affected user is told about this check at most once per this many seconds
+	 * @param int $adminAlerts the administrators get at most this many single notifications about the check per
+	 *                         hour; further addresses or accounts share one
+	 * @param ?int $accountAlerts another limit, counted apart, for the check's detections that name an account
 	 * @param ?DigestSection $digestSection the digest section that lists the check's detections
 	 * @param list<string> $globals global settings that belong to the check: a write of one passes the
 	 *                              check's own validation of its parameters too
-	 * @param bool $heldByLock with the config.php lock, the check runs in Protect whatever its stored mode
+	 * @param bool $heldByLock with the config.php lock, the check runs in Protect with its default responses, whatever is stored
 	 */
 	public function __construct(
 		public readonly string $id,
@@ -68,6 +75,8 @@ final class CheckDefinition {
 		public readonly ?DigestSection $digestSection = null,
 		public readonly array $globals = [],
 		public readonly bool $heldByLock = false,
+		public readonly int $adminAlerts = self::ADMIN_ALERTS,
+		public readonly ?int $accountAlerts = null,
 	) {
 		if (!preg_match('/^[a-z][a-z0-9_]{2,31}$/', $id)) {
 			throw new \InvalidArgumentException('Invalid check id: ' . $id);

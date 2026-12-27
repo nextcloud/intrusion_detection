@@ -198,6 +198,29 @@
 	background-color: var(--color-background-hover);
 }
 
+.ids-page__undo {
+	margin: 0;
+}
+
+/* A quiet button, like a tertiary one: not next to a decision, only a way back */
+.guest-box.ids-page button.ids-page__quiet {
+	width: auto;
+	min-height: var(--default-clickable-area);
+	margin: 0;
+	margin-inline-start: calc(-3 * var(--default-grid-baseline));
+	padding-inline: calc(3 * var(--default-grid-baseline));
+	border: none;
+	border-radius: var(--border-radius-element);
+	background-color: transparent;
+	color: var(--color-main-text);
+	font: inherit;
+	font-weight: bold;
+}
+
+.guest-box.ids-page button.ids-page__quiet:hover {
+	background-color: var(--color-background-hover);
+}
+
 .ids-page__actions {
 	display: flex;
 	justify-content: center;
@@ -223,6 +246,7 @@
 .ids-page a:focus-visible,
 .ids-page .ids-page__submit:focus-visible,
 .ids-page .ids-page__secondary:focus-visible,
+.ids-page .ids-page__quiet:focus-visible,
 .ids-page .ids-page__input:focus-visible {
 	outline: 2px solid var(--color-main-text);
 	outline-offset: 2px;

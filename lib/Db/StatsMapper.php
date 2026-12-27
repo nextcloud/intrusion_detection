@@ -68,14 +68,29 @@ class StatsMapper {
 	}
 
 	/**
-	 * Distinct accounts that detections since a time were about.
+	 * Distinct accounts that detections since a time were about, also those
+	 * an attack on several accounts names.
+	 *
+	 * @param list<string> $ownOnly checks that name other accounts than those they are about, such as who made a change; only the detection's own account counts for them
 	 */
-	public function accountsSince(int $since): int {
+	public function accountsSince(int $since, array $ownOnly = []): int {
 		$qb = $this->db->getQueryBuilder();
-		$qb->select($qb->createFunction('COUNT(DISTINCT ' . $qb->getColumnName('uid') . ')'))
+		$sinceParam = $qb->createNamedParameter($since, IQueryBuilder::PARAM_INT);
+		$own = $this->db->getQueryBuilder();
+		$own->select('uid')
 			->from(DetectionMapper::TABLE)
-			->where($qb->expr()->gte('created_at', $qb->createNamedParameter($since, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->isNotNull('uid'));
+			->where($own->expr()->gte('created_at', $sinceParam))
+			->andWhere($own->expr()->isNotNull('uid'));
+		$named = $this->db->getQueryBuilder();
+		$named->select('a.uid')
+			->from(DetectionMapper::TABLE, 'd')
+			->innerJoin('d', DetectionAccountMapper::TABLE, 'a', $named->expr()->eq('a.detection_id', 'd.id'))
+			->where($named->expr()->gte('d.created_at', $sinceParam));
+		if ($ownOnly !== []) {
+			$named->andWhere($named->expr()->notIn('d.check_id', $qb->createNamedParameter($ownOnly, IQueryBuilder::PARAM_STR_ARRAY)));
+		}
+		$qb->select($qb->func()->count('*', 'n'))
+			->from($qb->createFunction('(' . $own->getSQL() . ' UNION ' . $named->getSQL() . ')'), 'u');
 		$result = $qb->executeQuery();
 		$count = (int)$result->fetchOne();
 		$result->closeCursor();
@@ -166,17 +181,18 @@ class StatsMapper {
 	/**
 	 * What learning mode held back in [since, until): the detections that
 	 * were only observed because of it (not those of checks set to Observe),
-	 * and the addresses they would have blocked.
+	 * and the addresses they would have blocked, each with the checks that
+	 * would have done it.
 	 *
 	 * At most `$limit` detections are read; `complete` is false when there
 	 * may have been more.
 	 *
-	 * @return array{detections: int, addresses: list<string>, complete: bool}
+	 * @return array{detections: int, addresses: list<string>, checks: array<array-key, list<string>>, complete: bool} `checks` by address
 	 */
 	public function heldBackByLearning(int $since, ?int $until, int $limit): array {
 		$qb = $this->db->getQueryBuilder();
 		$expr = $qb->expr();
-		$qb->select('ip', 'explanation', 'actions')
+		$qb->select('check_id', 'ip', 'explanation', 'actions')
 			->from(DetectionMapper::TABLE)
 			->where($expr->gte('created_at', $qb->createNamedParameter($since, IQueryBuilder::PARAM_INT)))
 			->andWhere($expr->orX(
@@ -205,12 +221,12 @@ class StatsMapper {
 			$detection->setActions(is_string($row['actions']) ? $row['actions'] : null);
 			foreach ($detection->getActionList() as $action) {
 				if ($action['type'] === ResponseType::Ban->value && !$action['enforced']) {
-					$addresses[$row['ip']] = true;
+					$addresses[$row['ip']][(string)$row['check_id']] = true;
 					break;
 				}
 			}
 		}
 		$result->closeCursor();
-		return ['detections' => $detections, 'addresses' => array_map('strval', array_keys($addresses)), 'complete' => $read < $limit];
+		return ['detections' => $detections, 'addresses' => array_map('strval', array_keys($addresses)), 'checks' => array_map(static fn (array $checks): array => array_map('strval', array_keys($checks)), $addresses), 'complete' => $read < $limit];
 	}
 }

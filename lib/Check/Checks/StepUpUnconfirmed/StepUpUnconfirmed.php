@@ -22,8 +22,10 @@ use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IAsksWasThisYou;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
@@ -38,7 +40,7 @@ use OCP\IL10N;
  * "allow_force_change" requires a new password. Raised by the step-up
  * service.
  */
-final class StepUpUnconfirmed implements ICheck, IExplainsDetection, IExplainsToUser, IAsksWasThisYou, ISelectsResponses {
+final class StepUpUnconfirmed implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser, IAsksWasThisYou, ISelectsResponses {
 	public const ID = 'step_up_unconfirmed';
 
 	public function __construct(
@@ -69,6 +71,7 @@ final class StepUpUnconfirmed implements ICheck, IExplainsDetection, IExplainsTo
 			),
 			internal: true,
 			userAlertInterval: 86400,
+			adminAlerts: CheckDefinition::VICTIM_ALERTS,
 		);
 	}
 
@@ -105,6 +108,12 @@ final class StepUpUnconfirmed implements ICheck, IExplainsDetection, IExplainsTo
 			$sentences[] = $l->n('It happened %n time.', 'It happened %n times.', $detection->getHits());
 		}
 		return $sentences;
+	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return AdminAdvice::did($detection, ResponseType::ForcePasswordChange)
+			? $l->t('This login was let in. Ask %s, for example by phone, whether it was them. They must choose a new password at the next login.', [AdminAdvice::account($detection, $l)])
+			: $l->t('This login was let in. Ask %s, for example by phone, whether it was them. If not, they need a new password.', [AdminAdvice::account($detection, $l)]);
 	}
 
 	#[\Override]

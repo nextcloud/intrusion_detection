@@ -27,6 +27,24 @@ class Administrators {
 	) {
 	}
 
+	/**
+	 * The enabled administrators, at most {@see Approvers::MAX}, those of
+	 * the admin group first.
+	 *
+	 * @return array<string, IUser> by uid
+	 */
+	public function all(): array {
+		$users = [];
+		foreach ([Approvers::ADMIN_GROUP, ...array_map('strval', array_keys($this->delegated->all()))] as $gid) {
+			foreach ($this->groupManager->get($gid)?->searchUsers('', Approvers::MAX) ?? [] as $user) {
+				if ($user->isEnabled() && count($users) < Approvers::MAX) {
+					$users[$user->getUID()] = $user;
+				}
+			}
+		}
+		return $users;
+	}
+
 	public function isAdministrator(IUser $user): bool {
 		if ($this->groupManager->isInGroup($user->getUID(), Approvers::ADMIN_GROUP)) {
 			return true;

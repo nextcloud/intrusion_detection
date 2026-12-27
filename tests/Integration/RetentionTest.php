@@ -9,11 +9,15 @@ declare(strict_types=1);
 
 namespace OCA\IntrusionDetection\Tests\Integration;
 
+use Doctrine\DBAL\Schema\Index;
 use OCA\IntrusionDetection\Db\AttemptKind;
 use OCA\IntrusionDetection\Db\AttemptMapper;
 use OCA\IntrusionDetection\Db\BatchedDelete;
+use OCA\IntrusionDetection\Db\DetectionAccountMapper;
 use OCA\IntrusionDetection\Db\LoginMapper;
 use OCA\IntrusionDetection\Db\UserDailyMapper;
+use OCA\IntrusionDetection\Notification\Db\AlertMapper;
+use OCA\IntrusionDetection\Privacy\UserDataCleanup;
 use OCA\IntrusionDetection\Response\Db\FlagMapper;
 use OCA\IntrusionDetection\Takeover\Db\SecurityChangeMapper;
 use OCP\DB\QueryBuilder\IQueryBuilder;
@@ -103,6 +107,29 @@ class RetentionTest extends IntegrationTestCase {
 		$this->assertSame(count(AttemptKind::cases()) + 2, $this->queries() - $queries);
 	}
 
+	public function testNoInListIsLongerThanADatabaseAccepts(): void {
+		$count = 2 * BatchedDelete::IN_LIST + 1;
+		$mapper = Server::get(AttemptMapper::class);
+		$this->db->beginTransaction();
+		for ($i = 0; $i < $count; $i++) {
+			$mapper->insert(AttemptKind::PasswordLogin, 'k', 'n', null, null, null, null, 1000);
+		}
+		$this->db->commit();
+		$where = static fn (IQueryBuilder $qb): IQueryBuilder => $qb->where($qb->expr()->lt('created_at', $qb->createNamedParameter(2000, IQueryBuilder::PARAM_INT)));
+		$parts = iterator_to_array(BatchedDelete::batches($this->db, AttemptMapper::TABLE, 'id', 'created_at', $where, batch: 10_000));
+		$this->assertSame([BatchedDelete::IN_LIST, BatchedDelete::IN_LIST, 1], array_map(count(...), $parts));
+		$this->assertCount($count, array_unique(array_merge(...$parts)));
+
+		$handled = [];
+		$queries = $this->queries();
+		$deleted = BatchedDelete::run($this->db, AttemptMapper::TABLE, 'id', 'created_at', $where, batch: 10_000, beforeDelete: static function (array $ids) use (&$handled): void {
+			$handled[] = count($ids);
+		});
+		$this->assertSame($count, $deleted);
+		$this->assertSame(array_map(count(...), $parts), $handled, 'dependent rows are deleted in the same parts');
+		$this->assertSame(4, $this->queries() - $queries, 'one select, and a delete for each part');
+	}
+
 	public function testAFlagIsOnlyExtendedOnceLessThanHalfRemains(): void {
 		$mapper = Server::get(FlagMapper::class);
 		$this->assertTrue($mapper->flag('ip:attack', 'attack', 1000 + 3600, null, 1000));
@@ -145,11 +172,19 @@ class RetentionTest extends IntegrationTestCase {
 		$this->assertSame(1, $this->queries() - $queries, 'one select of ids finds nothing to update');
 	}
 
-	public function testIndexesForDeletingAnAccountExist(): void {
+	public function testDeletingAnAccountFindsItsRowsThroughAnIndex(): void {
 		$schema = $this->db->createSchema();
 		$prefix = Server::get(\OCP\IConfig::class)->getSystemValueString('dbtableprefix', 'oc_');
-		$this->assertTrue($schema->getTable($prefix . 'ids_logins')->hasIndex('ids_login_uid'));
-		$this->assertTrue($schema->getTable($prefix . 'ids_alerts')->hasIndex('ids_alert_src'));
+		$lookups = [[AlertMapper::TABLE, 'source_key'], [DetectionAccountMapper::TABLE, 'uid']];
+		foreach ([UserDataCleanup::DELETE, UserDataCleanup::ANONYMISE] as $columns) {
+			foreach ($columns as $table => $column) {
+				$lookups[] = [$table, $column];
+			}
+		}
+		foreach ($lookups as [$table, $column]) {
+			$first = array_map(static fn (Index $index): string => $index->getColumns()[0], $schema->getTable($prefix . $table)->getIndexes());
+			$this->assertContains($column, $first, 'An index of ' . $table . ' starts with ' . $column);
+		}
 	}
 
 	private function rows(string $table): int {

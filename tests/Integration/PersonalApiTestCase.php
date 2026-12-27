@@ -93,8 +93,8 @@ abstract class PersonalApiTestCase extends StepUpTestCase {
 		return false;
 	}
 
-	protected function controller(): PersonalApiController {
-		$answers = new WasThisYouService(
+	protected function answers(): WasThisYouService {
+		return new WasThisYouService(
 			Server::get(DetectionMapper::class),
 			Server::get(Questions::class),
 			$this->engine(),
@@ -112,6 +112,10 @@ abstract class PersonalApiTestCase extends StepUpTestCase {
 			Server::get(\OCA\IntrusionDetection\Takeover\LockLinks::class),
 			Server::get(\OCA\IntrusionDetection\Crypto\Fingerprinter::class),
 		);
+	}
+
+	protected function controller(): PersonalApiController {
+		$answers = $this->answers();
 		$detections = new PersonalDetections(Server::get(DetectionMapper::class), Server::get(UserMessages::class), Server::get(Questions::class), $answers, $this->appSettings(), Server::get(ITimeFactory::class), Server::get(SignInComparison::class));
 		return new PersonalApiController(
 			$this->request,
@@ -141,6 +145,7 @@ abstract class PersonalApiTestCase extends StepUpTestCase {
 				$this->appSettings(),
 				Server::get(ITimeFactory::class),
 			),
+			$this->answerUndo($answers),
 		);
 	}
 }

@@ -6,10 +6,7 @@
 <script setup lang="ts">
 import type { TabDefinition } from '../extensions.ts'
 
-import { mdiChevronDown } from '@mdi/js'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import NcActionButton from '@nextcloud/vue/components/NcActionButton'
-import NcActions from '@nextcloud/vue/components/NcActions'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import { APP_ID } from '../utils/format.ts'
 import { t } from '../utils/l10n.ts'
@@ -21,6 +18,9 @@ const props = defineProps<{
 	/** Counts shown next to tab names, by tab id */
 	counts?: Record<string, number>
 }>()
+
+/** Its menu is large and only narrow windows need it; `MORE_WIDTH` is kept free for it */
+const MoreTabs = defineAsyncComponent(() => import('./MoreTabs.vue'))
 
 /** Room for the "More" menu button */
 const MORE_WIDTH = 96
@@ -143,27 +143,12 @@ async function pick(id: string) {
 			</button>
 		</div>
 
-		<NcActions
+		<MoreTabs
 			v-if="hidden.length > 0"
 			:class="$style.more"
-			variant="tertiary"
-			:menuName="t(APP_ID, 'More')"
-			:aria-label="t(APP_ID, 'More tabs')"
-			data-test="more-tabs">
-			<template #icon>
-				<NcIconSvgWrapper :path="mdiChevronDown" :size="20" />
-			</template>
-			<NcActionButton
-				v-for="tab in hidden"
-				:key="tab.id"
-				closeAfterClick
-				@click="pick(tab.id)">
-				<template #icon>
-					<NcIconSvgWrapper :path="tab.icon" :size="20" />
-				</template>
-				{{ tab.name() }}{{ counts?.[tab.id] ? ` (${counts[tab.id]})` : '' }}
-			</NcActionButton>
-		</NcActions>
+			:tabs="hidden"
+			:counts="counts"
+			@pick="pick" />
 
 		<div
 			ref="measure"

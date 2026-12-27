@@ -10,8 +10,10 @@ declare(strict_types=1);
 namespace OCA\IntrusionDetection\Tests\Unit\SessionState;
 
 use OC\Session\Memory;
+use OCA\IntrusionDetection\Config\AppSettings;
 use OCA\IntrusionDetection\Confirm\ConfirmationStatus;
 use OCA\IntrusionDetection\Confirm\StepUpState;
+use OCA\IntrusionDetection\Login\CoreSession;
 use OCA\IntrusionDetection\Login\SessionMarkers;
 use OCA\IntrusionDetection\SessionState\RequestTarget;
 use OCA\IntrusionDetection\SessionState\Rules\PasswordChangeRule;
@@ -69,7 +71,7 @@ class SessionStateRulesTest extends TestCase {
 		$this->state->set(SessionMarkers::PROOF, ['uid' => 'alice', 'by' => 'second_factor', 'at' => 1]);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->expects($this->never())->method('get');
-		$rules = new SessionStateRules($container, $this->createMock(LoggerInterface::class), new \OCA\IntrusionDetection\Login\RequestContext(), $this->createMock(\OCP\IRequest::class));
+		$rules = new SessionStateRules($container, $this->createMock(LoggerInterface::class), new \OCA\IntrusionDetection\Login\RequestContext(), $this->createMock(\OCP\IRequest::class), $this->createMock(AppSettings::class), $this->createMock(CoreSession::class));
 		$this->assertNull($rules->check($this->state, RequestTarget::dav('PUT', '/remote.php/dav/files/alice/a.txt')));
 	}
 
@@ -84,7 +86,7 @@ class SessionStateRulesTest extends TestCase {
 	private function rules(array $byClass, array $classes = [StepUpRule::class]): SessionStateRules {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(static fn (string $id): object => $byClass[$id] ?? throw new \RuntimeException('cannot build ' . $id));
-		return new class($classes, $container, $this->createMock(LoggerInterface::class), new \OCA\IntrusionDetection\Login\RequestContext(), $this->createMock(\OCP\IRequest::class)) extends SessionStateRules {
+		return new class($classes, $container, $this->createMock(LoggerInterface::class), new \OCA\IntrusionDetection\Login\RequestContext(), $this->createMock(\OCP\IRequest::class), $this->createMock(AppSettings::class), $this->createMock(CoreSession::class)) extends SessionStateRules {
 			/**
 			 * @param list<class-string<\OCA\IntrusionDetection\SessionState\ISessionStateRule>> $names
 			 */
@@ -94,8 +96,10 @@ class SessionStateRulesTest extends TestCase {
 				LoggerInterface $logger,
 				\OCA\IntrusionDetection\Login\RequestContext $context,
 				\OCP\IRequest $request,
+				AppSettings $settings,
+				CoreSession $coreSession,
 			) {
-				parent::__construct($container, $logger, $context, $request);
+				parent::__construct($container, $logger, $context, $request, $settings, $coreSession);
 			}
 
 			protected function classes(): array {

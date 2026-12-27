@@ -240,10 +240,12 @@ class BanServiceTest extends IntegrationTestCase {
 	}
 
 	public function testLiftEndsTheBanAndInvalidatesTheCache(): void {
-		$result = $this->bans->ban(SourceKey::fromIp('198.51.100.7'), 'trap_url');
-		$versionBefore = Server::get(AppState::class)->get(AddressCache::VERSION_STATE);
-		$this->bans->lift($result->ban, 'admin', 'false alarm');
-		$this->assertNotSame($versionBefore, Server::get(AppState::class)->get(AddressCache::VERSION_STATE));
+		$versions = 0;
+		$bans = $this->freshService(state: $this->countingState($versions));
+		$result = $bans->ban(SourceKey::fromIp('198.51.100.7'), 'trap_url');
+		$this->assertSame(1, $versions);
+		$bans->lift($result->ban, 'admin', 'false alarm');
+		$this->assertSame(2, $versions, 'The cached verdicts change with the block and with its end');
 		$stored = $this->mapper->findById($result->ban->getId());
 		$this->assertNotNull($stored->getLiftedAt());
 		$this->assertSame('admin', $stored->getLiftedBy());
@@ -494,6 +496,44 @@ class BanServiceTest extends IntegrationTestCase {
 		$this->assertTrue(Server::get(AddressResolver::class)->resolve(SourceKey::fromIp('2001:db8:7:ffff::1'))->isDenied(time()));
 	}
 
+	/**
+	 * @return array<string, array{0: list<string>, 1: list<string>}> the addresses, and the networks blocked for them
+	 */
+	public static function slash64sOfFewSlash56s(): array {
+		$slash64s = static fn (int ...$slash56s): array => array_merge(...array_map(
+			static fn (int $high): array => array_map(static fn (int $low): string => sprintf('2001:db8:7:%x::1', $high * 256 + $low), range(1, 9)),
+			array_values($slash56s),
+		));
+		return [
+			'one customer' => [$slash64s(0x2a), ['2001:db8:7:2a00::/56']],
+			'one customer, the first /56' => [$slash64s(0), ['2001:db8:7::/56']],
+			'two customers' => [$slash64s(0x2a, 0x2b), ['2001:db8:7:2a00::/56', '2001:db8:7:2b00::/56']],
+		];
+	}
+
+	/**
+	 * @param list<string> $ips
+	 * @param list<string> $expected
+	 */
+	#[DataProvider('slash64sOfFewSlash56s')]
+	public function testManySlash64sOfFewSlash56sNeverBlockTheSlash48(array $ips, array $expected): void {
+		$results = $this->bans->banMany(array_map(SourceKey::fromIp(...), $ips), 'password_spraying');
+		$networks = array_values(array_filter(array_map(static fn (BanResult $r): ?string => $r->netBan?->getCidr(), $results)));
+		$this->assertSame($expected, $networks);
+		$this->assertFalse(Server::get(AddressResolver::class)->resolve(SourceKey::fromIp('2001:db8:7:4000::1'))->isDenied(time()), 'Other customers of the /48 keep their access');
+	}
+
+	public function testSlash64sOfEnoughSlash56sBlockTheSlash48AtOnce(): void {
+		$ips = [];
+		foreach ([0x2a, 0x2b, 0x2c] as $high) {
+			foreach ([1, 2, 3] as $low) {
+				$ips[] = SourceKey::fromIp(sprintf('2001:db8:7:%x::1', $high * 256 + $low));
+			}
+		}
+		$networks = array_values(array_filter(array_map(static fn (BanResult $r): ?string => $r->netBan?->getCidr(), $this->bans->banMany($ips, 'password_spraying'))));
+		$this->assertSame(['2001:db8:7::/48'], $networks);
+	}
+
 	public function testIpv6NetworksFollowTheSafetyRules(): void {
 		Server::get(LoginHistoryMapper::class)->insert('admin', time(), SourceKey::fromIp('2001:db8:1:2a50::5'), null, 'password', true, 'known_device', null, null);
 		foreach (['2001:db8:1:2a01::1', '2001:db8:1:2a02::1', '2001:db8:1:2a03::1'] as $ip) {
@@ -710,6 +750,7 @@ class BanServiceTest extends IntegrationTestCase {
 		$this->insertBan('2001:db8:1::/48', '2001:db8:1::/48', time() - 60);
 		$this->insertBan('198.51.100.99', '198.51.100.99/32', time() - 2 * 86400);
 
+		$started = time();
 		self::invokePrivate(Server::get(Cleanup::class), 'run', [null]);
 		$flags = Server::get(FlaggedSources::class);
 		$this->assertSame(FlaggedSources::REASON_BAN_EXPIRED, $flags->sourceFlag($ended));
@@ -719,7 +760,7 @@ class BanServiceTest extends IntegrationTestCase {
 		$this->assertSame(FlaggedSources::REASON_BAN_EXPIRED, $flags->sourceFlag(SourceKey::fromIp('2001:db8:1:2::77')));
 		$this->assertNull($flags->sourceFlag(SourceKey::fromIp('2001:db8:1:5::1')), 'Wider IPv6 networks are not flagged');
 		$this->assertNull($flags->sourceFlag(SourceKey::fromIp('198.51.100.99')), 'Its flag would have ended already');
-		$this->assertSame(time(), Server::get(AppState::class)->getInt(BanService::BANS_FLAGGED_STATE), 'Progress is kept');
+		$this->assertGreaterThanOrEqual($started, Server::get(AppState::class)->getInt(BanService::BANS_FLAGGED_STATE), 'Progress is kept');
 
 		$flags->unflagSource($ended);
 		self::invokePrivate(Server::get(Cleanup::class), 'run', [null]);
@@ -739,6 +780,9 @@ class BanServiceTest extends IntegrationTestCase {
 	 * The service with nothing cached from earlier tests (the allowlist and
 	 * server ranges are read once per instance).
 	 */
+	/**
+	 * @param ?AppState $state keeps the version of the cached verdicts, as on a server without a distributed cache, whatever this one has
+	 */
 	private function freshService(?Caches $lockCaches = null, ?AppState $state = null, ?IRequest $request = null): BanService {
 		$ranges = new ProtectedRanges($this->appConfig, Server::get(ServerAddresses::class));
 		return new BanService(
@@ -755,7 +799,7 @@ class BanServiceTest extends IntegrationTestCase {
 				Server::get(CheckRegistry::class),
 			),
 			$this->appSettings(),
-			$state === null ? Server::get(AddressCache::class) : new AddressCache(Server::get(Caches::class), $state),
+			$state === null ? Server::get(AddressCache::class) : new AddressCache(FixedCaches::none(), $state),
 			Server::get(AddressResolver::class),
 			new RemoteAddressResolver($request ?? $this->createMock(IRequest::class), Server::get(IThrottler::class), Server::get(ServerAddresses::class)),
 			$ranges,

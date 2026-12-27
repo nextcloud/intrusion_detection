@@ -14,6 +14,7 @@ use OCA\IntrusionDetection\AdminChange\ApprovalException;
 use OCA\IntrusionDetection\AdminChange\ApprovalService;
 use OCA\IntrusionDetection\Db\Approval;
 use OCP\IL10N;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -23,8 +24,10 @@ use Symfony\Component\Console\Output\OutputInterface;
  * Approve or reject a request on the command line, with the same rules as
  * the admin page. occ counts as the second administrator only when it names
  * one with --as: that account must be in the admin group and must be neither
- * the one who asked nor the account the request is about. The decision is
- * written to the audit log with that name.
+ * the one who asked nor the account the request is about. An account whose
+ * password, email address or second factor someone else changed lately only
+ * approves with --force. The decision is written to the audit log with that
+ * name.
  */
 class Decide extends Base {
 	public function __construct(
@@ -42,7 +45,8 @@ class Decide extends Base {
 			->addArgument('id', InputArgument::REQUIRED, 'The request, see intrusion:approvals:list')
 			->addOption('approve', null, InputOption::VALUE_NONE, 'Approve the request: the account joins the group, the settings change is made, or the waiting login continues')
 			->addOption('reject', null, InputOption::VALUE_NONE, 'Reject the request: nothing changes')
-			->addOption('as', null, InputOption::VALUE_REQUIRED, 'The administrator who decides; required to approve');
+			->addOption('as', null, InputOption::VALUE_REQUIRED, 'The administrator who decides; required to approve')
+			->addOption('force', null, InputOption::VALUE_NONE, 'Approve although someone else changed the password, email address or second factor of that administrator in the last 7 days');
 	}
 
 	#[\Override]
@@ -67,10 +71,10 @@ class Decide extends Base {
 
 		try {
 			$approval = $approve
-				? $this->approvals->approve($id, (string)$as, ApprovalService::VIA_OCC)
+				? $this->approvals->approve($id, (string)$as, ApprovalService::VIA_OCC, (bool)$input->getOption('force'))
 				: $this->approvals->reject($id, $as, ApprovalService::VIA_OCC);
 		} catch (ApprovalException $e) {
-			$output->writeln('<error>' . $e->describe($this->l) . '</error>');
+			$output->writeln('<error>' . OutputFormatter::escape($e->describe($this->l)) . '</error>');
 			return self::FAILURE;
 		}
 		if ($approval->getKind() === Approval::KIND_LOGIN) {

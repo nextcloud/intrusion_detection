@@ -1,0 +1,107 @@
+# Based on the lint-php-cs.yml and psalm.yml workflow templates of
+# https://github.com/nextcloud/.github, adapted to an app without a
+# composer.json: the tools are in vendor-bin, and Psalm reads the server the
+# app is checked out in.
+#
+# SPDX-FileCopyrightText: 2022-2026 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: MIT
+
+name: Static analysis
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+      - stable*
+
+permissions:
+  contents: read
+
+concurrency:
+  group: static-analysis-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  php-cs:
+    runs-on: ubuntu-latest
+
+    name: php-cs
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up php 8.3
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        timeout-minutes: 5
+        with:
+          php-version: '8.3'
+          coverage: none
+          ini-file: development
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install the coding standard
+        run: composer install --no-interaction --working-dir=vendor-bin/cs-fixer
+
+      - name: Check the coding standard
+        run: vendor-bin/cs-fixer/vendor/bin/php-cs-fixer fix --dry-run --diff || ( echo 'Run vendor-bin/cs-fixer/vendor/bin/php-cs-fixer fix and commit the result.' && exit 1 )
+
+  psalm:
+    runs-on: ubuntu-latest
+
+    name: psalm
+
+    steps:
+      - name: Set app env
+        run: |
+          # Split and keep last
+          echo "APP_NAME=${GITHUB_REPOSITORY##*/}" >> "$GITHUB_ENV"
+
+      - name: Checkout app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get version matrix
+        id: versions
+        uses: nextcloud-libraries/nextcloud-version-matrix@d96fc6d3fd6cb9fc67f92d72aed808e802a5e65b # v1.3.6
+
+      # The repository variables SERVER_REPOSITORY and SERVER_REF name a
+      # server that already has core changes still in review, see phpunit-sqlite.yml.
+      - name: Checkout server
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+          repository: ${{ vars.SERVER_REPOSITORY || 'nextcloud/server' }}
+          ref: ${{ vars.SERVER_REF || fromJson(steps.versions.outputs.branches-max-list)[0] }}
+
+      - name: Checkout app into the server
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: apps/${{ env.APP_NAME }}
+
+      - name: Set up php 8.3
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        timeout-minutes: 5
+        with:
+          php-version: '8.3'
+          extensions: ctype, curl, dom, fileinfo, gd, json, libxml, mbstring, openssl, pdo_sqlite, posix, session, simplexml, xmlreader, xmlwriter, zip, zlib
+          coverage: none
+          ini-file: development
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Psalm
+        working-directory: apps/${{ env.APP_NAME }}
+        run: composer install --no-interaction --working-dir=vendor-bin/psalm
+
+      - name: Psalm
+        working-directory: apps/${{ env.APP_NAME }}
+        run: vendor-bin/psalm/vendor/bin/psalm --no-cache --no-progress --output-format=github

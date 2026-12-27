@@ -18,10 +18,11 @@ import ShowMore from '../common/ShowMore.vue'
 import SkeletonBlock from '../common/SkeletonBlock.vue'
 import StateBadge from '../common/StateBadge.vue'
 import TimeStamp from '../common/TimeStamp.vue'
+import TranslatedText from '../common/TranslatedText.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { saveSettings, state } from '../../store.ts'
 import { useFirewallExport } from '../../stores/blocks.ts'
-import { APP_ID } from '../../utils/format.ts'
+import { APP_ID, formatMoment } from '../../utils/format.ts'
 import { n, t } from '../../utils/l10n.ts'
 
 const { data: exportState, error: loadError } = useFirewallExport({ failure: () => t(APP_ID, 'The firewall export could not be loaded. Please reload the page.') })
@@ -80,6 +81,9 @@ const formats = computed<string[]>(() => {
 	return Array.isArray(value) ? value : (exportState.value?.formats ?? [])
 })
 
+/** The servers of a cluster, each with its own files; empty with a single server */
+const nodes = computed(() => (exportState.value?.nodes.length ?? 0) > 1 ? exportState.value?.nodes ?? [] : [])
+
 const status = computed(() => {
 	const current = exportState.value
 	if (current === null) {
@@ -87,6 +91,9 @@ const status = computed(() => {
 	}
 	if (current.directory === null) {
 		return { type: 'neutral' as const, icon: mdiPauseCircleOutline, text: t(APP_ID, 'Not set up') }
+	}
+	if (current.active && nodes.value.some((node) => node.behind || node.errorText !== null)) {
+		return { type: 'warning' as const, icon: mdiAlertCircleOutline, text: t(APP_ID, 'Not on every server') }
 	}
 	if (current.error !== null) {
 		return { type: 'error' as const, icon: mdiAlertCircleOutline, text: t(APP_ID, 'Not working') }
@@ -176,13 +183,37 @@ function setFormat(id: string, on: boolean) {
 				</div>
 			</dl>
 
-			<NcNoteCard v-if="exportState.directory !== null && exportState.error" type="error">
+			<div v-if="exportState.active && nodes.length > 0" :class="$style.nodes" data-test="export-nodes">
+				<h4 :class="$style.nodes__heading">
+					{{ t(APP_ID, 'Servers') }}
+				</h4>
+				<ul :class="$style.nodes__list">
+					<li v-for="node in nodes" :key="node.name" :class="$style.node">
+						<code :class="$style.node__name">{{ node.name }}</code>
+						<span :class="$style.muted">
+							<TranslatedText v-if="node.lastWriteAt" :text="t(APP_ID, 'Last written {time}')">
+								<template #time>
+									<TimeStamp :timestamp="node.lastWriteAt" />
+								</template>
+							</TranslatedText>
+							<template v-else>{{ t(APP_ID, 'No files written yet') }}</template>
+						</span>
+						<span v-if="node.errorText" :class="$style.node__problem">{{ node.errorText }}</span>
+						<span v-else-if="node.behind" :class="$style.node__problem">{{ t(APP_ID, 'The export does not run there') }}</span>
+					</li>
+				</ul>
+				<p v-if="nodes.some((node) => node.behind)" :class="$style.muted">
+					{{ t(APP_ID, 'Each server needs its own files. Run "{command}" on every server, for example from cron every five minutes.', { command: 'occ intrusion:export:write --if-changed' }) }}
+				</p>
+			</div>
+
+			<NcNoteCard v-if="exportState.directory !== null && exportState.error && nodes.length === 0" type="error">
 				<p>
 					<strong>{{ t(APP_ID, 'The files cannot be written.') }}</strong>
 					{{ exportState.errorText }}
 				</p>
 				<p v-if="exportState.errorAt">
-					{{ t(APP_ID, 'Since') }} <TimeStamp :timestamp="exportState.errorAt" />
+					{{ t(APP_ID, 'Since {time}', { time: formatMoment(exportState.errorAt) }) }}
 				</p>
 			</NcNoteCard>
 
@@ -310,6 +341,47 @@ function setFormat(id: string, on: boolean) {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--ids-space-2);
+}
+
+.nodes {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ids-space-1-5);
+}
+
+.nodes__heading {
+	margin: 0;
+	font-size: 1em;
+	font-weight: 700;
+}
+
+.nodes__list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.node {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: var(--ids-space-3);
+	padding-block: var(--ids-space-1);
+}
+
+.node__name {
+	font-family: var(--font-face-monospace, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
+	font-size: 0.95em;
+	overflow-wrap: anywhere;
+}
+
+.node__problem {
+	color: var(--color-text-maxcontrast);
+}
+
+.nodes p {
+	margin: 0;
+	max-width: 80ch;
+	line-height: 1.5;
 }
 
 .config {

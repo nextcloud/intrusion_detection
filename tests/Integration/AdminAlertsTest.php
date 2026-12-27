@@ -10,11 +10,17 @@ declare(strict_types=1);
 namespace OCA\IntrusionDetection\Tests\Integration;
 
 use OC\Memcache\ArrayCache;
+use OCA\IntrusionDetection\AppInfo\Application;
 use OCA\IntrusionDetection\Check\CheckRegistry;
+use OCA\IntrusionDetection\Check\Checks\AccountLocked\AccountLocked;
+use OCA\IntrusionDetection\Check\Checks\AccountTakeover\AccountTakeover;
+use OCA\IntrusionDetection\Check\Checks\AdminChange\AdminChange;
 use OCA\IntrusionDetection\Check\Checks\CredentialStuffing\CredentialStuffing;
+use OCA\IntrusionDetection\Check\Checks\PasswordSpraying\PasswordSpraying;
 use OCA\IntrusionDetection\Config\GlobalSettings;
 use OCA\IntrusionDetection\Db\Detection;
 use OCA\IntrusionDetection\Db\DetectionMapper;
+use OCA\IntrusionDetection\Definition\CheckDefinition;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\NarrativeBuilder;
@@ -110,6 +116,7 @@ class AdminAlertsTest extends IntegrationTestCase {
 		// The notifier shows the live counter of the aggregated alert.
 		$prepared = Server::get(Notifier::class)->prepare($this->sent[0]->setUser($this->realAdmin()), 'en');
 		$this->assertStringContainsString('This happened 5 times within the hour.', $prepared->getParsedMessage());
+		$this->assertStringContainsString('Nothing to do: the address was blocked.', $prepared->getParsedMessage(), 'what to do');
 		$this->assertSame('Credential stuffing from 198.51.100.7', $prepared->getParsedSubject());
 		$this->assertStringContainsString('/settings/admin/intrusion_detection#detection-', $prepared->getLink());
 	}
@@ -139,6 +146,111 @@ class AdminAlertsTest extends IntegrationTestCase {
 		$this->assertCount(4, $this->sent);
 	}
 
+	public function testManySourcesOfOneCheckShareOneNotification(): void {
+		for ($i = 1; $i <= 40; $i++) {
+			$result = $this->alerts->alert($this->detection('198.51.100.' . $i));
+		}
+		$singles = CheckDefinition::ADMIN_ALERTS;
+		$this->assertCount(($singles + 1) * 2, $this->sent, 'Five addresses one by one and one notification for the rest, for each of two administrators');
+		$this->assertSame(AdminAlerts::BELL_SHARED, $result['bell']);
+		$this->assertSame(2, $result['recipients']);
+		$subjects = array_map(static fn (INotification $n): string => $n->getSubject(), $this->sent);
+		$this->assertSame([...array_fill(0, $singles * 2, AdminAlerts::SUBJECT), AdminAlerts::SUBJECT_MANY, AdminAlerts::SUBJECT_MANY], $subjects);
+
+		$shared = $this->sent[$singles * 2]->setUser($this->realAdmin());
+		$prepared = Server::get(Notifier::class)->prepare($shared, 'en');
+		$this->assertSame('Credential stuffing from 40 addresses', $prepared->getParsedSubject());
+		$this->assertSame('{check} from 40 addresses', $prepared->getRichSubject());
+		$this->assertStringEndsWith('/settings/admin/intrusion_detection#detections/credential_stuffing', $prepared->getLink());
+
+		// It counts live; a further hit of a known address is no new address.
+		$this->alerts->alert($this->detection('198.51.100.41'));
+		$this->assertSame(AdminAlerts::BELL_AGGREGATED, $this->alerts->alert($this->detection('198.51.100.41'))['bell']);
+		$this->assertSame('Credential stuffing from 41 addresses', Server::get(Notifier::class)->prepare($shared, 'en')->getParsedSubject());
+		$this->assertCount(($singles + 1) * 2, $this->sent);
+	}
+
+	public function testTheNextHourStartsOver(): void {
+		$time = $this->createMock(ITimeFactory::class);
+		$now = time();
+		$time->method('getTime')->willReturnCallback(static function () use (&$now): int {
+			return $now;
+		});
+		$alerts = $this->alertsWith($time);
+		for ($i = 1; $i <= 10; $i++) {
+			$alerts->alert($this->detection('198.51.100.' . $i));
+		}
+		$this->sent = [];
+		$now += 3600;
+		$this->assertSame(AdminAlerts::BELL_SENT, $alerts->alert($this->detection('198.51.100.1'))['bell']);
+		$this->assertCount(2, $this->sent);
+	}
+
+	public function testAParallelRequestDoesNotSendTheSharedNotificationAgain(): void {
+		for ($i = 1; $i <= CheckDefinition::ADMIN_ALERTS; $i++) {
+			$this->alerts->alert($this->detection('198.51.100.' . $i));
+		}
+		$this->sent = [];
+		// While this request looks the recipients up, another one sends the shared notification.
+		$other = $this->alerts;
+		$recipients = $this->createMock(AdminRecipients::class);
+		$recipients->method('users')->willReturnCallback(function () use ($other): array {
+			$other->alert($this->detection('203.0.113.2'));
+			return [$this->admin('alice', null), $this->admin('bob', null)];
+		});
+		$this->assertSame(AdminAlerts::BELL_SHARED, $this->alertsWith(recipients: $recipients)->alert($this->detection('203.0.113.1'))['bell']);
+		$this->assertCount(2, $this->sent, 'Each administrator once');
+	}
+
+	public function testAccountsThatNeedHelpAreToldOneByOne(): void {
+		for ($i = 1; $i <= CheckDefinition::VICTIM_ALERTS + 3; $i++) {
+			$last = $this->alerts->alert($this->detection(null, Severity::High, AccountTakeover::ID, 'user' . $i));
+		}
+		$this->assertCount((CheckDefinition::VICTIM_ALERTS + 1) * 2, $this->sent);
+		$this->assertSame(AdminAlerts::BELL_SHARED, $last['bell']);
+		$shared = $this->sent[CheckDefinition::VICTIM_ALERTS * 2]->setUser($this->realAdmin());
+		$this->assertSame('Account takeover sequence: 53 accounts', Server::get(Notifier::class)->prepare($shared, 'en')->getParsedSubject());
+	}
+
+	public function testTheAddressesOfASprayDoNotHideTheAccountsItGotInto(): void {
+		for ($i = 1; $i <= 20; $i++) {
+			$this->alerts->alert($this->detection('198.51.100.' . $i, Severity::High, PasswordSpraying::ID));
+		}
+		for ($i = 1; $i <= 10; $i++) {
+			$this->assertSame(AdminAlerts::BELL_SENT, $this->alerts->alert($this->detection('203.0.113.' . $i, Severity::High, PasswordSpraying::ID, 'user' . $i))['bell']);
+		}
+	}
+
+	public function testAdministrationChangesAndLockedAccountsAreNeverCollected(): void {
+		for ($i = 1; $i <= CheckDefinition::ADMIN_ALERTS + 2; $i++) {
+			$changed = $this->detection('198.51.100.7', Severity::High, AdminChange::ID);
+			$changed->setExplanationData(['facts' => [AdminAlerts::FACT_ALERT_KEY => 'setting:' . $i]]);
+			$this->assertSame(AdminAlerts::BELL_SENT, $this->alerts->alert($changed)['bell']);
+			$locked = $this->detection('198.51.100.' . $i, Severity::Critical, AccountLocked::ID, 'user' . $i);
+			$locked->setExplanationData(['facts' => [AdminAlerts::FACT_ALL_ADMINS => true]]);
+			$this->assertSame(AdminAlerts::BELL_SENT, $this->alerts->alert($locked)['bell']);
+		}
+	}
+
+	public function testPushMessagesGoOutTogether(): void {
+		$this->notifications->expects($this->once())->method('defer')->willReturn(true);
+		$this->notifications->expects($this->once())->method('flush')->willReturnCallback(function (): void {
+			$this->assertCount(2, $this->sent, 'After the last administrator');
+		});
+		$this->alerts->alert($this->detection('198.51.100.7'));
+	}
+
+	public function testAFormerAdministratorNoLongerSeesTheSharedNotification(): void {
+		for ($i = 0; $i <= CheckDefinition::ADMIN_ALERTS; $i++) {
+			$this->alerts->alert($this->detection('198.51.100.' . $i));
+		}
+		$shared = end($this->sent);
+		$this->assertInstanceOf(INotification::class, $shared);
+		$this->assertSame(AdminAlerts::SUBJECT_MANY, $shared->getSubject());
+		$this->expectException(\OCP\Notification\AlreadyProcessedException::class);
+		Server::get(Notifier::class)->prepare($shared->setUser($this->account('ids-no-admin')), 'en');
+	}
+
 	public function testSevereDetectionsAreEmailedOncePerCheckAndHour(): void {
 		$detection = $this->detection('198.51.100.7', Severity::High);
 		$first = $this->alerts->alert($detection);
@@ -156,6 +268,7 @@ class AdminAlertsTest extends IntegrationTestCase {
 		$this->assertSame('Intrusion detection: Credential stuffing from 198.51.100.7', $content->subject);
 		$this->assertStringContainsString('#detection-', (string)$content->buttonUrl);
 		$this->assertNotSame([], $content->listItems);
+		$this->assertStringStartsWith('What you can do: ', $content->closing[0]);
 	}
 
 	public function testEveryTimeInTheEmailIsInTheRecipientsTimeZone(): void {
@@ -230,6 +343,27 @@ class AdminAlertsTest extends IntegrationTestCase {
 		}
 	}
 
+	public function testALargeNotificationGroupDoesNotCrowdOutTheAdministrators(): void {
+		$enabled = function (string $uid): IUser {
+			$user = $this->createMock(IUser::class);
+			$user->method('getUID')->willReturn($uid);
+			$user->method('isEnabled')->willReturn(true);
+			return $user;
+		};
+		$crowd = $this->createMock(IGroup::class);
+		$crowd->method('searchUsers')->willReturn(array_map(static fn (int $i): IUser => $enabled('member' . $i), range(1, AdminRecipients::MAX)));
+		$admins = $this->createMock(IGroup::class);
+		$admins->method('searchUsers')->willReturn([$enabled('carol')]);
+		$groups = $this->createMock(IGroupManager::class);
+		$groups->method('get')->willReturnCallback(static fn (string $gid): IGroup => $gid === AdminRecipients::ADMIN_GROUP ? $admins : $crowd);
+		$this->appConfig->setValueArray(Application::APP_ID, GlobalSettings::NOTIFY_ADMIN_GROUP, ['everyone']);
+		$recipients = new AdminRecipients($this->appSettings(), $groups, new FixedCaches(null, null));
+
+		$uids = array_map(static fn (IUser $u): string => $u->getUID(), $recipients->users(true));
+		$this->assertContains('carol', $uids);
+		$this->assertCount(AdminRecipients::MAX, $uids);
+	}
+
 	public function testAnEmailThatCouldNotBeSentIsNotBlamedOnMissingAddresses(): void {
 		$mails = $this->createMock(Mails::class);
 		$mails->method('send')->willReturn(false);
@@ -283,9 +417,19 @@ class AdminAlertsTest extends IntegrationTestCase {
 		Server::get(Notifier::class)->prepare($this->sent[0], 'en');
 	}
 
-	private function detection(string $ip, Severity $severity = Severity::Medium): Detection {
+	private function alertsWith(?ITimeFactory $time = null, ?AdminRecipients $recipients = null): AdminAlerts {
+		return new AdminAlerts(
+			Server::get(AlertMapper::class), $recipients ?? $this->recipients, $this->notifications, $this->mails, $this->appSettings(),
+			Server::get(NarrativeBuilder::class), Server::get(CheckRegistry::class), Server::get(UserMessages::class),
+			Server::get(AdminLinks::class), $time ?? Server::get(ITimeFactory::class), Server::get(MailQueue::class),
+			Server::get(MailReach::class),
+		);
+	}
+
+	private function detection(?string $ip, Severity $severity = Severity::Medium, string $check = CredentialStuffing::ID, ?string $uid = null): Detection {
 		$detection = new Detection();
-		$detection->setCheckId(CredentialStuffing::ID);
+		$detection->setCheckId($check);
+		$detection->setUid($uid);
 		$detection->setSeverity($severity->value);
 		$detection->setEnforced(true);
 		$detection->setIp($ip);

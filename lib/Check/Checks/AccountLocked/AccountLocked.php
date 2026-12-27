@@ -21,8 +21,10 @@ use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
 use OCA\IntrusionDetection\Explain\IHeadlinesDetection;
@@ -38,7 +40,7 @@ use OCP\IL10N;
  * learning mode, since locking was the owner's own decision, and tells all
  * administrators, who are the only ones who can unlock the account.
  */
-final class AccountLocked implements ICheck, IExplainsDetection, IHeadlinesDetection, IExplainsToUser {
+final class AccountLocked implements ICheck, IAdvisesAdmin, IExplainsDetection, IHeadlinesDetection, IExplainsToUser {
 	public const ID = 'account_locked';
 
 	public function __construct(
@@ -158,4 +160,11 @@ final class AccountLocked implements ICheck, IExplainsDetection, IHeadlinesDetec
 		$sentences[] = $l->t('Talk to the user another way than by email before you enable the account again. Then use "Re-enable and start Secure my account", which requires a new password at the next login, and correct the email address in the account management if needed.');
 		return $sentences;
 	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return AccountLockedFacts::fromArray(DetectionFacts::of($detection)->facts)->keptEnabled === true
+			? $l->t('The account is still enabled. Talk to %s now, by phone or in person and not by email.', [AdminAdvice::account($detection, $l)])
+			: $l->t('Talk to %s, by phone or in person and not by email, before you enable the account again.', [AdminAdvice::account($detection, $l)]);
+	}
+
 }

@@ -23,6 +23,8 @@
 
 > **Status:** early preview. Built for Nextcloud 36; the core changes it needs are in review.
 
+**Locked out of your Nextcloud?** [This is how you get back in](#locked-out).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshots/overview-dark.png">
   <img src="screenshots/overview-light.png" alt="The Intrusion detection overview: 36 addresses blocked and 10 detections in the last 24 hours, one item that needs attention, and a list of recent detections such as credential stuffing, password spraying, a failed login confirmation and a new administrator, each with what Nextcloud did.">
@@ -50,6 +52,7 @@ Think of it as *Entra ID Protection for your own server*: identity-aware threat 
 - [Light on resources](#-light-on-resources)
 - [Getting started](#-getting-started)
 - [Requirements](#requirements)
+- [Locked out?](#locked-out)
 - [FAQ](#-faq)
 - [Documentation](#documentation)
 - [Contributing and security](#contributing-and-security)
@@ -75,7 +78,7 @@ None of this shows up in an access log as anything unusual. All of it is visible
 2. **Compare.** Each check compares what it sees with its limits, for example *10 failed logins for at least 5 different accounts from one address within 10 minutes*. An **address risk score** lowers the limits for addresses that already look suspicious, such as one that hit a trap URL or uses a scripting library.
 3. **Decide.** A check in **Observe** only records what it would have done. A check in **Protect** acts.
 4. **Respond in proportion.** Responses depend on the check: block the address, ask for extra confirmation at login, end a session, revoke an app password, require a new password, pause reset emails, or tell the user, the share owner and the admins.
-5. **Escalate.** A first block lasts 4 hours. If the same address is blocked again within 30 days, the next block lasts 1 day, then 7 days. When 3 addresses of the same /24 network are blocked within 24 hours, the whole network is blocked. IPv6 addresses are blocked with their /64.
+5. **Escalate.** A first block lasts 4 hours. If the same address is blocked again within 30 days, the next block lasts 1 day, then 7 days. When 3 addresses of the same /24 network are blocked within 24 hours, the whole network is blocked. IPv6 addresses are blocked with their /64. 3 blocked /64s of one /56 block the /56; only 9 of them, spread over at least 3 different /56s, block the /48 around them.
 6. **Check the safety valves first.** Before any automatic block, the app checks whether the address is shared by many people, belongs to an administrator or is on the brute-force allowlist (see [Safe by default](#-safe-by-default)).
 7. **Explain and tell.** The detection is stored with its numbers, so the Overview, notifications, emails and `occ` can say exactly why it happened. Blocked visitors see a short reference such as `K7Q2-MPXA` that the admin can look up.
 
@@ -149,14 +152,14 @@ An app that blocks people has to be careful about *whom* it blocks.
 
 - **Off, Observe, Protect for every check.** Observe shows exactly what Protect would have done, so you can try a check before you trust it.
 - **Learning mode first.** When you first enable the app, it observes for 7 days. Checks set to Protect only record what they would block; earlier blocks, blocks you add by hand, a user's "No, it was not me", decoys and reserved names still act. You can end, extend or restart learning at any time.
-- **A recap when learning ends.** The Overview then shows what the checks saw and would have done: the attempts and their addresses, the top attack in plain words, how many addresses would have been blocked, and whether any of your own people would have been among them, with their account names. "Your own people" are accounts that logged in successfully during the learning period from an address that would have been blocked. This is the worst case: when protecting, the app spares shared addresses and, for most checks, the addresses administrators logged in from.
+- **A recap while learning and when it ends.** The Overview shows what the checks saw and would have done, updated as detections arrive: the attempts and their addresses, the top attack in plain words, how many addresses would have been blocked, and whether any of your own people would have been among them, with their account names, the address and the check. For each you can choose "Never block this address", which adds it to Nextcloud's brute-force allowlist (with the app "Brute-force settings"), or "Only observe this check", which lasts after learning ends. The notification "The learning period of intrusion detection ends tomorrow" counts those nobody took care of yet and opens the recap. "Your own people" are accounts that logged in successfully during the learning period from an address that would have been blocked. This is the worst case: when protecting, the app spares shared addresses and, for most checks, the addresses administrators logged in from.
 - **Protection levels.** *Relaxed*, *Recommended* (the default) or *Strict* sets the limits of every check at once: Strict fires at half the usual counts with blocks twice as long, Relaxed the other way round. Modes and responses stay as they are, and every number can still be changed by hand.
 - **Shared addresses are never blocked automatically.** An address from which at least 5 different people with established accounts (at least 3 days old, or administrators) logged in successfully in the last 24 hours, such as an office network or a reverse proxy, is not blocked. You are told instead.
 - **Admins' own addresses are spared.** Checks never block an address an administrator logged in from in the last 7 days, except for trap URLs and injection probes. The admin page refuses to block your own address. Addresses on the brute-force allowlist and the server's own addresses are never blocked.
 - **Other sites can't get your visitors blocked.** When the browser says that another site's page or an email started a request (an image, a link, or a form that submits itself), a trap URL, an injection probe or an unknown share link in it is recorded, but its address is not blocked. This covers only what a page can send without the server's consent, and never a request that names an attack tool as its user agent. See [Browser security](docs/browser-security.md#requests-other-sites-start).
 - **People who mistype are not attackers.** Limits count different accounts, not single typos. When a password spray is caught, addresses that tried the password for only one account are not blocked, and blocking for an attacked account needs at least 4 different passwords from one address, so a device with an old saved password is left alone.
 - **Blocks end on their own.** Every automatic block expires, and you can lift one early from its reference in seconds.
-- **Every decision is explained**, in the admin page, in emails and with `occ intrusion:detections:explain`, so a wrong one is easy to recognise and undo.
+- **Every decision is explained**, in the admin page, in emails and with `occ intrusion:detections:explain`, so a wrong one is easy to recognise and undo. One line says what you can do about it, such as whom to call, or that there is nothing to do.
 
 <img src="screenshots/protection-level.gif" alt="Animation: on the Protection tab, the admin switches the protection level from Recommended to Strict, opens Customise for credential stuffing, and changes the failed-logins limit; the 'How it decides' sentence updates with the new number while the admin types." width="960">
 
@@ -190,6 +193,7 @@ Apps that log in with an app password are never interrupted. After a correct ema
 **"Was this you?"** When Nextcloud sees something it cannot check by itself, such as a login that was not confirmed, a device connected from another network or a credential used in two places, it asks the account owner. The question appears on the personal page and as a notification. On the personal page it is put next to the user's habit: "Firefox on Windows, new network, 3:12 AM, an unusual hour for you" and "You usually log in with Chrome on macOS from your usual network" ([how](docs/logins.md#was-this-you-next-to-the-habit)).
 
 - **"No, it was not me"** ends the sessions and app passwords that came with the event, blocks the address it came from, requires a new password if the password was involved, and tells the admins. It only does all that from a login that proved more than the password, so an intruder who knows only the password cannot use it. Afterwards the page lists what Nextcloud actually did, and only that (the session ended, the address blocked, the admins told), next to a "Secure my account" button. From the Nextcloud desktop and mobile apps, or after a login with just the password, it tells the admins, and the question stays open.
+- **Answered by mistake?** For 15 minutes, "I answered by mistake" takes a "No" back and asks the question again. It lifts the block, removes the mark on the network and drops the new password, if only that answer was the reason. Ended sessions, removed app passwords and forgotten devices do not come back, and the page says so. It needs what "Yes" needs: the password, and a login that proved more than it, but never the session the question is about. The admins are told ([how](docs/logins.md#taking-no-it-was-not-me-back)).
 - **"Yes, it was me"**, from a login that proved more than the password, trusts that network for the user for 30 days.
 
 <img src="screenshots/was-this-you.gif" alt="Animation: on her Account protection page, Mia sees 'A login to your account was not confirmed' from 203.0.113.77 with the buttons 'Yes, it was me' and 'No, it was not me'. She clicks No and confirms 'It was not me'. The page then says she will be asked to choose a new password, and her recent activity shows 'You said it was not you'." width="960">
@@ -208,15 +212,17 @@ Apps that log in with an app password are never interrupted. After a correct ema
 
 Everything lives under **Administration settings → Intrusion detection**, in five tabs: Overview, Protection, Blocks, Settings and Incidents.
 
-**Overview.** What happened in the last 24 hours, what needs your attention, and every detection with its explanation. Filter by check, severity, outcome, address or account. When learning mode ends, by itself or by an administrator, a recap of the learning period comes first; the notice "Intrusion detection is now protecting this server" links to it. Each administrator sees it until they close it with "Got it", for at most 14 days. Starting learning mode again replaces it with the recap of the new period.
+**Overview.** What happened in the last 24 hours, what needs your attention, and every detection with its explanation. Filter by check, severity, outcome, status, period, address or account, and download the result as CSV (up to 5000 rows). The account filter and the lookup also find the attacks that name an account as one of several targets. Mark a detection as reviewed or as a false alarm, with a note: the other administrators see it, and the status "Open" lists what nobody looked at yet. This is only a record; blocks and checks stay as they are. The outcome says what Nextcloud did: "Acted on" (it blocked, ended a session and so on), "Notified", "Recorded", or "Observed" when the check is set to Observe or learning mode was on. While the page is open it looks for new detections once a minute and offers them as a link. While learning, a recap of what would have been blocked so far follows the figures. When learning mode ends, by itself or by an administrator, the recap of the learning period comes first; the notice "Intrusion detection is now protecting this server" links to it. Each administrator sees it until they close it with "Got it", for at most 14 days. Starting learning mode again replaces it with the recap of the new period.
 
-**Block references.** A blocked visitor sees a reference such as `K7Q2-MPXA`. Paste it into the lookup box to see the block, why it happened, and lift it with a note.
+**Block references.** A blocked visitor sees a reference such as `K7Q2-MPXA`. Paste it into the lookup box to see the block, why it happened, and lift it with a note. Look up an account to see what applies to it, such as a required new password or the extra confirmation of its logins, and end it.
+
+In a browser, the visitor sees a short page with the reference and how long the block lasts: the time it ends when `default_timezone` in `config.php` names your time zone, otherwise about how long. Under **Blocks → What blocked visitors see** you can add a contact, such as the email address of your help desk; everyone who is blocked sees it, attackers too. Apps, sync clients and scripts get plain text or JSON.
 
 <img src="screenshots/block-lookup.gif" alt="Animation: the admin types the reference WVJB-7UVD into 'Look up an address or account'. The result shows the blocked address 203.0.113.150, blocked by the 'Decoy admin account' check. The admin clicks 'Lift block', enters a reason, and the block is shown as lifted by admin." width="960">
 
 *A blocked visitor sends a reference. The admin sees what was blocked and why, and lifts it with a reason.*
 
-**Blocks, blocklists and traps.** All active blocks with their level and expiry, block by hand, and manage blocklists, decoy credentials, reserved names and trap paths.
+**Blocks, blocklists and traps.** All active blocks with their level and expiry. Search them by address, reference or check, lift one or several (up to 100 at once, with one reason), download them as CSV, block by hand, and manage blocklists, decoy credentials, reserved names and trap paths.
 
 <details>
 <summary><strong>Blocks tab</strong> (screenshot)</summary>
@@ -234,13 +240,17 @@ Everything lives under **Administration settings → Intrusion detection**, in f
 
 **Blocklists.** Spamhaus DROP (IPv4 and IPv6) and FireHOL level 1, plus network lists for Amazon Web Services, Google Cloud, Oracle Cloud, DigitalOcean and Tor exit nodes. All are off until you switch them on; you can add your own `https://` lists and pin the SHA-256 of their file. See [Blocklists and the firewall export](docs/blocklists.md) for the formats, the limits and what you trust.
 
-**Firewall export.** Write the active blocks to files your firewall reads, so blocked addresses are dropped before they reach the web server: `bans.txt`, an nftables script (`bans.nft`), an `ipset restore` script (`bans.ipset`) and an append-only `bans.log` for fail2ban. The admin page shows ready-made nftables, ipset, fail2ban and systemd snippets. The export directory can only be set in `config.php` (`intrusion_detection.export_dir`) and must be outside every web root, and the app never runs a firewall command itself.
+**Firewall export.** Write the active blocks to files your firewall reads, so blocked addresses are dropped before they reach the web server: `bans.txt`, an nftables script (`bans.nft`), an `ipset restore` script (`bans.ipset`) and an append-only `bans.log` for fail2ban. The admin page shows ready-made nftables, ipset, fail2ban and systemd snippets. The export directory can only be set in `config.php` (`intrusion_detection.export_dir`) and must be outside every web root, and the app never runs a firewall command itself. In a cluster, each server [writes its own files](docs/blocklists.md#in-a-cluster).
 
-**Administrators from trusted networks only.** One switch in the login confirmation settings: a password login of an administrator from outside your trusted networks (office, VPN) then needs the second factor or, if you switched it on, another admin's approval, and an email code only without both. A remembered device is not enough, because the point is the network. A browser session let in from a trusted network ends when it is used elsewhere, and an account made administrator logs in again. Apps with app passwords and single sign-on are not affected. "Needs attention" warns you when the list of trusted networks is empty, or when an administrator has neither an email address nor a second factor, so nobody is locked out by surprise. `occ` keeps working from the server.
+**Administrators from trusted networks only.** One switch in the login confirmation settings: a password login of an administrator from outside your trusted networks (office, VPN) then needs the second factor or, if you switched it on, another admin's approval, and an email code only without both. A remembered device is not enough, because the point is the network. A browser session let in from a trusted network ends when it is used elsewhere, and an account made administrator logs in again. Single sign-on is not affected, and app passwords have their own switch. "Needs attention" warns you when the list of trusted networks is empty, or when an administrator has neither an email address nor a second factor, so nobody is locked out by surprise. `occ` keeps working from the server.
 
-**Four-eyes approval.** With "A second administrator approves new administrators" on, someone added to the admin group, or to a group with delegated administration settings, from the web or the API waits until another administrator approves. Switching that approval or intrusion detection off from the admin page, lowering the admin change alerts below Protect and "Reset all settings" wait for another administrator the same way. `occ` is not held back, and is reported. To make these settings unchangeable even with `occ`, set `'intrusion_detection.locked' => true` in `config.php`; see [Who may do what](docs/authorization.md).
+**App passwords of administrators from known networks only.** App passwords need no confirmation, so a stolen one works from anywhere. With this switch on (off by default), an administrator's app passwords are refused outside your trusted networks and the networks the administrator allowed for their own account. The administrator is told and can allow the network by answering "Yes, it was me"; the browser login is never affected. Before you switch it on, the settings show where app passwords would be refused; see [Logins](docs/logins.md#app-passwords-of-administrators).
 
-**Notifications and digest.** Admins in the chosen groups get a notification at most once per check, address and hour, and an email for severity High and above. A weekly digest (Monday 08:00, or daily, or off) sums up how each check did and what is still open.
+**Read-only access.** Security staff need not be administrators to investigate. Under **Administration privileges**, give a group "View detections and incident reports (read-only)": its members see the Overview and the Incidents tab, and can change, approve and export nothing else. See [Who may do what](docs/authorization.md#read-only-access).
+
+**Four-eyes approval.** With "A second administrator approves new administrators" on, someone added to the admin group, or to a group with delegated administration settings, from the web or the API waits until another administrator approves. Switching that approval or intrusion detection off from the admin page, lowering the admin change alerts below Protect or taking away their notification, and "Reset all settings" wait for another administrator the same way. `occ` is not held back, and is reported. To make these settings unchangeable even with `occ`, set `'intrusion_detection.locked' => true` in `config.php`; see [Who may do what](docs/authorization.md).
+
+**Notifications and digest.** Admins in the chosen groups get a notification at most once per check, address and hour (after 5 addresses in an hour the rest share one that counts them; after 50 where an account may be compromised), and an email for severity High and above. A weekly digest (Monday 08:00, or daily, or off) sums up how each check did and what is still open.
 
 <details>
 <summary><strong>Notification and digest settings</strong> (screenshot)</summary>
@@ -295,7 +305,7 @@ occ intrusion:benchmark                       # measure the cost per request
 | `intrusion:bans:lift` | Lift a block by its id, its reference or an address it covers |
 | `intrusion:detections:list` | List recent detections |
 | `intrusion:detections:explain` | Explain why a detection happened and what Nextcloud did |
-| `intrusion:export:write` | Write the firewall export files now |
+| `intrusion:export:write` | Write the firewall export files on this server now; with `--if-changed` for the cron of each server of a cluster |
 | `intrusion:blocklists:list` | List the blocklists and network lists with their sync status |
 | `intrusion:blocklists:sync` | Download one list, or every enabled list, now |
 | `intrusion:blocklists:set` | Switch a list on or off, change its mode or interval, or add your own |
@@ -326,6 +336,7 @@ occ intrusion:benchmark                       # measure the cost per request
 - **Secrets are never stored.** Passwords and account names in failed attempts, decoy secrets, email codes, lock links and remembered-device cookies are kept only as keyed fingerprints or hashes.
 - **Everything has an expiry.** Failed attempts are kept 1 hour, successful logins 24 hours, detections, login history and security changes 90 days (configurable from 7 to 730), remembered devices 180 days after last use. A background job deletes them on time. Deleting an account deletes or anonymises its data.
 - **The admin page lists all of it.** Settings → Data and privacy shows every kind of data the app keeps, why, for how long and who sees it. IP addresses are stored as they are, because the admin needs them to recognise and lift blocks.
+- **Removing the app removes its data.** `occ app:remove intrusion_detection` also deletes everything the app stored: its tables, settings, background jobs and notifications. Switching the app off, updating it or `occ app:remove --keep-data` deletes nothing, and neither does the Remove button of the app store, because Nextcloud runs no code of a switched-off app.
 - **Users can take their data with them.** With the User migration app, a user's export contains their logins, remembered devices, trusted networks, security changes and security events.
 
 <details>
@@ -378,6 +389,20 @@ Don't run the app from a git checkout in the apps folder of a production
 server: that puts `.git`, the sources, the tests and the build tools where
 the web server can reach them.
 
+<details>
+<summary><strong>Updating an early test installation</strong></summary>
+<br>
+
+Until 23 October 2026 the app's first migration was rewritten in place, so older test installations can have outdated tables. Since then it stays as it is, and every change comes with a migration of its own.
+
+Update the app and run `occ db:schema:check`. If it lists tables named `oc_ids_…`, start over; this deletes what the app recorded but keeps its settings, and learning mode starts again:
+
+1. `occ app:disable intrusion_detection`
+2. In the database, drop every table named `oc_ids_…` and run `DELETE FROM oc_migrations WHERE app = 'intrusion_detection';` (use your own table prefix if it is not `oc_`).
+3. `occ config:app:delete intrusion_detection installed_version`
+4. `occ app:enable intrusion_detection`
+</details>
+
 Then:
 
 1. **Let it learn.** The app starts in learning mode for 7 days and records what it would have done. Look at the Overview now and then. To act at once, run `occ intrusion:learning --stop`. When learning ends, the Overview sums up the period, including whether it would have blocked any of your own people.
@@ -394,6 +419,17 @@ Then:
 - **Background jobs**, ideally with system cron: they clean up old data, end learning mode, sync blocklists, write the firewall export, watch `config.php` and send the digest.
 - **Correct reverse proxy settings** (`trusted_proxies`) if Nextcloud runs behind one, so that the app sees your visitors' real addresses.
 
+## Locked out?
+
+Everything here works on the server, without the web interface. `occ` is never blocked.
+
+- **"Access from your network is temporarily blocked":** lift the block with your address or with the reference on that page: `occ intrusion:bans:lift 203.0.113.150` or `occ intrusion:bans:lift K7Q2-MPXA`.
+- **Without `occ`, or when the block comes back:** add `'intrusion_detection.disable_guards' => true,` to `config.php`. Every request then passes, also those of attackers. Lift the block and remove the line as soon as you are in.
+- **"This login needs extra confirmation":** that switch does not help here, as the login checks stay on. Log in from another network, end the extra protection of the account with `occ intrusion:user <account> --end-protection`, or let another administrator approve the login.
+- **Administrators may log in from trusted networks only:** turn the rule off with `occ config:app:set intrusion_detection admin_trusted_networks_only --value=false`.
+
+[Locked out?](docs/locked-out.md) has every step, what the switch leaves on, and how to undo it.
+
 ## ❓ FAQ
 
 <details>
@@ -407,7 +443,7 @@ It is built not to. An address from which at least 5 different people with accou
 <summary><strong>I made administrators log in from trusted networks only and locked myself out. Now what?</strong></summary>
 <br>
 
-Log in from a trusted network, or turn the switch off on the server with `occ config:app:set intrusion_detection admin_trusted_networks_only --value=false`. `occ` is never asked for a confirmation.
+Log in from a trusted network, or turn the switch off on the server with `occ config:app:set intrusion_detection admin_trusted_networks_only --value=false`. `occ` is never asked for a confirmation. More under [Locked out?](#locked-out)
 </details>
 
 <details>
@@ -440,6 +476,7 @@ With a memory cache, a few microseconds; see [Light on resources](#-light-on-res
 
 ## Documentation
 
+- [Locked out?](docs/locked-out.md): how an administrator gets back in with `occ` or `config.php`
 - [Security policy](SECURITY.md): reporting, supported versions, dependency updates
 - [Browser security](docs/browser-security.md)
 - [Resource limits](docs/limits.md)
@@ -455,6 +492,16 @@ With a memory cache, a few microseconds; see [Light on resources](#-light-on-res
 
 - **Bugs and ideas:** please open an issue at [github.com/nextcloud/intrusion_detection/issues](https://github.com/nextcloud/intrusion_detection/issues). Pull requests are welcome; see the [Nextcloud contribution guidelines](https://github.com/nextcloud/.github/blob/master/CONTRIBUTING.md).
 - **Security issues:** please do **not** open an issue. Report them through [HackerOne](https://hackerone.com/nextcloud), as described in [SECURITY.md](SECURITY.md).
+
+Every pull request is checked by PHPUnit, vitest, ESLint, Psalm, the Nextcloud coding standard and a few browser tests. To run the PHP tools and the browser tests from a server checkout, in `apps/intrusion_detection`:
+
+```sh
+composer install --working-dir=vendor-bin/psalm && vendor-bin/psalm/vendor/bin/psalm
+composer install --working-dir=vendor-bin/cs-fixer && vendor-bin/cs-fixer/vendor/bin/php-cs-fixer fix
+npx playwright install chromium && npm run test:e2e
+```
+
+The browser tests need a test server you can throw away; [`tests/e2e/prepare.sh`](tests/e2e/prepare.sh) says how to set it up.
 
 ## License
 

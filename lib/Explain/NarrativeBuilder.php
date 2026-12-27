@@ -57,7 +57,19 @@ class NarrativeBuilder {
 			: $this->genericHappened($detection, $l, $texts?->summary ?? '');
 		array_push($happened, ...$this->risk->sentences($detection, $l, $texts));
 
-		return new Narrative($title, $happened, $this->done($detection, $l), $this->observedBecause($detection, $explanation, $l));
+		return new Narrative($title, $happened, $this->done($detection, $l), $this->observedBecause($detection, $explanation, $l), $this->advice($check, $detection, $l));
+	}
+
+	/**
+	 * What an administrator can do: the check's own advice, unless the
+	 * account holder already said whether it was them.
+	 */
+	private function advice(?object $check, Detection $detection, IL10N $l): ?string {
+		return match ($detection->getUserVerdict()) {
+			Detection::VERDICT_CONFIRMED => $l->t('The answer of %s was "Yes, it was me". Ask them another way only if you doubt it.', [AdminAdvice::account($detection, $l)]),
+			Detection::VERDICT_DENIED => $l->t('The answer of %s was "No, it was not me". Help them to go through "Secure my account".', [AdminAdvice::account($detection, $l)]),
+			default => $check instanceof IAdvisesAdmin ? $check->adminAdvice($detection, $l) : null,
+		};
 	}
 
 	/**

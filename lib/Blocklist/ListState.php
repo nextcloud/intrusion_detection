@@ -21,6 +21,8 @@ final class ListState {
 	 * @param int $failures failed attempts since the last success
 	 * @param ?string $url the address the conditional request headers belong to
 	 * @param ?int $errorStatus the HTTP status of the last failure, if the server answered with one
+	 * @param ?string $contentHash a hash of the ranges of the version in use, to tell whether a download changes them
+	 * @param ?string $format the format the last file was read in
 	 */
 	public function __construct(
 		public ?int $version = null,
@@ -40,6 +42,8 @@ final class ListState {
 		public ?string $lastModified = null,
 		public ?string $etag = null,
 		public ?int $errorStatus = null,
+		public ?string $contentHash = null,
+		public ?string $format = null,
 	) {
 	}
 
@@ -82,6 +86,8 @@ final class ListState {
 			'url' => $this->url,
 			'last_modified' => $this->lastModified,
 			'etag' => $this->etag,
+			'content_hash' => $this->contentHash,
+			'format' => $this->format,
 		];
 	}
 
@@ -109,6 +115,8 @@ final class ListState {
 			$string('last_modified'),
 			$string('etag'),
 			$int('error_status'),
+			$string('content_hash'),
+			$string('format'),
 		);
 	}
 }

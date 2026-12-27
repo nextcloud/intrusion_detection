@@ -44,7 +44,7 @@ abstract class StoredSettings {
 			ParamType::Int, ParamType::Duration => $this->appConfig->getValueInt($app, $key, (int)$definition->default),
 			ParamType::Float => $this->appConfig->getValueFloat($app, $key, (float)$definition->default),
 			ParamType::Bool => $this->appConfig->getValueBool($app, $key, (bool)$definition->default),
-			ParamType::Choice, ParamType::Json => $this->appConfig->getValueString($app, $key, (string)$definition->default),
+			ParamType::Choice, ParamType::Text, ParamType::Json => $this->appConfig->getValueString($app, $key, (string)$definition->default),
 			ParamType::StringList, ParamType::CidrList => array_values($this->appConfig->getValueArray($app, $key, (array)$definition->default)),
 		};
 		try {

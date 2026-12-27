@@ -67,6 +67,18 @@ class SessionGate {
 	}
 
 	/**
+	 * @return ?SessionBlock why the app password of the session may not be used for the remote.php request, or null
+	 */
+	public function decideAppPasswordDav(string $method, string $uri): ?SessionBlock {
+		try {
+			return $this->userSession->isLoggedIn() ? $this->rules->checkAppPassword($this->markers, RequestTarget::dav($method, $uri)) : null;
+		} catch (\Throwable $e) {
+			$this->logger->error('Intrusion detection could not check the app password of a remote.php request', ['exception' => $e]);
+			return null;
+		}
+	}
+
+	/**
 	 * @return ?SessionBlock why the step-up of the session keeps the WebDAV request out, or null
 	 */
 	public function decideStepUpDav(string $method, string $uri): ?SessionBlock {

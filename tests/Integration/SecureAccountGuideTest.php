@@ -28,12 +28,12 @@ use OCA\IntrusionDetection\Guide\SecureAccountNotifier;
 use OCA\IntrusionDetection\Guide\SecureAccountOverview;
 use OCA\IntrusionDetection\KnownDevice\KnownDevices;
 use OCA\IntrusionDetection\Net\SourceKey;
-use OCA\IntrusionDetection\Notification\AdminLinks;
 use OCA\IntrusionDetection\Personal\LogOutElsewhere;
 use OCA\IntrusionDetection\Personal\PersonalActivity;
 use OCA\IntrusionDetection\Personal\PersonalOverview;
 use OCA\IntrusionDetection\Takeover\Db\SecurityChangeMapper;
 use OCA\IntrusionDetection\TrustedNetwork\TrustedNetworks;
+use OCA\IntrusionDetection\WasThisYou\AnswerUndo;
 use OCA\IntrusionDetection\WasThisYou\PersonalDetections;
 use OCA\IntrusionDetection\WasThisYou\WasThisYouService;
 use OCA\Settings\Sections\Personal\ProfileContact as ProfileContactSection;
@@ -179,7 +179,7 @@ class SecureAccountGuideTest extends AccountTestCase {
 	public function testDismissing(): void {
 		$user = $this->newUser('ids-guide');
 		$this->guide->start($user->getUID(), SecureAccountGuide::REASON_DENIED);
-		$notifier = new SecureAccountNotifier(Server::get(IFactory::class), $this->guide, Server::get(IURLGenerator::class), Server::get(AdminLinks::class));
+		$notifier = Server::get(SecureAccountNotifier::class);
 		$notification = $this->notificationsFor($user->getUID(), SecureAccountGuide::NOTIFICATION_SUBJECT)[0];
 		$prepared = $notifier->prepare($notification, 'en');
 		$this->assertSame('Secure your account', $prepared->getParsedSubject());
@@ -275,6 +275,7 @@ class SecureAccountGuideTest extends AccountTestCase {
 			Server::get(PersonalOverview::class),
 			Server::get(LogOutElsewhere::class),
 			Server::get(PersonalActivity::class),
+			Server::get(AnswerUndo::class),
 		);
 	}
 }

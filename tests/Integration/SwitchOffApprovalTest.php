@@ -21,11 +21,13 @@ use OCA\IntrusionDetection\Controller\CheckApiController;
 use OCA\IntrusionDetection\Controller\SettingsApiController;
 use OCA\IntrusionDetection\Db\Approval;
 use OCA\IntrusionDetection\Definition\Mode;
+use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Notification\Notifier;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\IAppContainer;
 use OCP\IUserSession;
+use OCP\L10N\IFactory;
 use OCP\Notification\INotification;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
@@ -103,6 +105,28 @@ class SwitchOffApprovalTest extends AdminChangeTestCase {
 
 		$this->approvals->approve((string)$this->pendingChange()->getId(), $this->carol, ApprovalService::VIA_WEB);
 		$this->assertSame(Mode::Observe, $this->checkSettings()->configuredMode(AdminChange::ID));
+	}
+
+	public function testSilencingTheAdminChangeAlertsWaitsForASecondAdministrator(): void {
+		$answer = $this->ocs($this->container->get(CheckApiController::class), 'updateCheck', [AdminChange::ID, null, []]);
+		$this->assertSame(Http::STATUS_FORBIDDEN, $answer['status']);
+		$this->assertSame(ApprovalException::HELD, $answer['data']['reason']);
+		$this->assertTrue($this->checkSettings()->hasResponse(AdminChange::ID, ResponseType::NotifyAdmin), 'Nothing is saved yet');
+
+		$request = $this->pendingChange();
+		$this->assertSame('Stop telling the administrators about administration changes.', Server::get(AdminChange::class)->heldChange($request->heldChange(), Server::get(IFactory::class)->get(Application::APP_ID, 'en')));
+		$this->approvals->approve((string)$request->getId(), $this->carol, ApprovalService::VIA_WEB);
+		$this->assertSame([], $this->checkSettings()->responses(AdminChange::ID));
+
+		$answer = $this->ocs($this->container->get(CheckApiController::class), 'updateCheck', [AdminChange::ID, null, []]);
+		$this->assertSame(Http::STATUS_OK, $answer['status'], 'Nothing is taken away any more');
+	}
+
+	public function testSettingTheSameAlertsIsNotHeld(): void {
+		$answer = $this->ocs($this->container->get(CheckApiController::class), 'updateCheck', [AdminChange::ID, null, [ResponseType::NotifyAdmin->value]]);
+		$this->assertSame(Http::STATUS_OK, $answer['status']);
+		$answer = $this->ocs($this->container->get(CheckApiController::class), 'updateCheck', ['credential_stuffing', null, []]);
+		$this->assertSame(Http::STATUS_OK, $answer['status'], 'Only the admin change alerts are held');
 	}
 
 	public function testResettingAllSettingsWaitsForASecondAdministrator(): void {

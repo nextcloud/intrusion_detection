@@ -10,10 +10,7 @@ declare(strict_types=1);
 namespace OCA\IntrusionDetection\Command;
 
 use OC\Core\Command\Base;
-use OCA\IntrusionDetection\Check\Checks\BreachedPassword\BreachedPasswordDetector;
-use OCA\IntrusionDetection\KnownDevice\KnownDevices;
-use OCA\IntrusionDetection\Response\AccountProtection;
-use OCA\IntrusionDetection\Response\PasswordChangeService;
+use OCA\IntrusionDetection\Admin\AccountRestrictions;
 use OCP\IL10N;
 use OCP\IUserManager;
 use Symfony\Component\Console\Input\InputArgument;
@@ -28,10 +25,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 class User extends Base {
 	public function __construct(
 		private readonly IUserManager $userManager,
-		private readonly AccountProtection $protection,
-		private readonly BreachedPasswordDetector $breach,
-		private readonly PasswordChangeService $passwords,
-		private readonly KnownDevices $knownDevices,
+		private readonly AccountRestrictions $restrictions,
 		private readonly IL10N $l,
 	) {
 		parent::__construct();
@@ -58,39 +52,40 @@ class User extends Base {
 		}
 
 		if ($input->getOption('end-protection')) {
-			$output->writeln($this->protection->end($uid, 'occ')
+			$output->writeln($this->restrictions->end($uid, AccountRestrictions::PROTECTION, 'occ') > 0
 				? 'The protection of ' . $uid . ' has ended.'
 				: $uid . ' was not under protection.');
 		}
 
 		if ($input->getOption('reset-breach-check')) {
-			$this->breach->reset($uid);
+			$this->restrictions->end($uid, AccountRestrictions::BREACHED_PASSWORD, 'occ');
 			$output->writeln('The breached password check of ' . $uid . ' was reset; the password is checked at the next login.');
 		}
 
 		if ($input->getOption('clear-forced-change')) {
-			$output->writeln($this->passwords->clear($uid, 'occ')
+			$output->writeln($this->restrictions->end($uid, AccountRestrictions::PASSWORD_CHANGE, 'occ') > 0
 				? $uid . ' no longer needs to choose a new password.'
 				: $uid . ' did not need to choose a new password.');
 		}
 
 		if ($input->getOption('forget-devices')) {
-			$forgotten = $this->knownDevices->forgetAll($uid, 'occ');
+			$forgotten = $this->restrictions->end($uid, AccountRestrictions::REMEMBERED_DEVICES, 'occ');
 			$output->writeln($forgotten === 1 ? '1 remembered device of ' . $uid . ' was forgotten.' : $forgotten . ' remembered devices of ' . $uid . ' were forgotten.');
 		}
 
-		$protection = $this->protection->get($uid);
-		$checkedAt = $this->breach->checkedAt($uid);
-		$passwordRequired = $this->passwords->requiredSince($uid);
+		$applies = $this->restrictions->state($uid, $this->l);
+		$protection = $applies['protection'];
+		$checkedAt = $applies['breachCheckedAt'];
+		$passwordRequired = $applies['passwordRequiredSince'];
 		$state = [
 			'uid' => $uid,
 			'protected_until' => $protection === null ? null : date('c', $protection['expires_at']),
 			'protection_reason' => $protection['reason'] ?? null,
 			'protection_detection' => $protection['detection_id'] ?? null,
 			'breach_checked_at' => $checkedAt === null ? null : date('c', $checkedAt),
-			'breached' => $this->breach->isBreached($uid),
+			'breached' => $applies['breached'],
 			'new_password_required_since' => $passwordRequired === null ? null : date('c', $passwordRequired),
-			'known_devices' => count($this->knownDevices->forUser($uid, $this->l)),
+			'known_devices' => $applies['devices'],
 		];
 		if ($input->getOption('output') !== self::OUTPUT_FORMAT_PLAIN) {
 			$this->writeArrayInOutputFormat($input, $output, $state);

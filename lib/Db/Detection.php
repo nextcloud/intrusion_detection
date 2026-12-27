@@ -43,6 +43,14 @@ use OCP\DB\Types;
  * @method void setUserVerdict(?string $userVerdict)
  * @method ?int getVerdictAt()
  * @method void setVerdictAt(?int $verdictAt)
+ * @method ?string getReview() one of REVIEW_*, null while nobody looked at it
+ * @method void setReview(?string $review)
+ * @method ?string getReviewNote()
+ * @method void setReviewNote(?string $reviewNote)
+ * @method ?string getReviewedBy()
+ * @method void setReviewedBy(?string $reviewedBy)
+ * @method ?int getReviewedAt()
+ * @method void setReviewedAt(?int $reviewedAt)
  * @method int getCreatedTime() when it was created, as a Unix time
  * @method void setCreatedTime(int $createdTime)
  * @method int getLastSeenAt()
@@ -55,6 +63,9 @@ class Detection extends SnowflakeAwareEntity implements \JsonSerializable {
 
 	public const VERDICT_CONFIRMED = 'confirmed';
 	public const VERDICT_DENIED = 'denied';
+
+	public const REVIEW_REVIEWED = 'reviewed';
+	public const REVIEW_FALSE_ALARM = 'false_alarm';
 
 	protected ?string $checkId = null;
 	protected ?string $severity = null;
@@ -71,6 +82,10 @@ class Detection extends SnowflakeAwareEntity implements \JsonSerializable {
 	protected ?int $createdTime = null;
 	protected ?int $lastSeenAt = null;
 	protected ?int $hits = null;
+	protected ?string $review = null;
+	protected ?string $reviewNote = null;
+	protected ?string $reviewedBy = null;
+	protected ?int $reviewedAt = null;
 
 	public function __construct() {
 		$this->addType('checkId', Types::STRING);
@@ -88,6 +103,10 @@ class Detection extends SnowflakeAwareEntity implements \JsonSerializable {
 		$this->addType('createdTime', Types::BIGINT);
 		$this->addType('lastSeenAt', Types::BIGINT);
 		$this->addType('hits', Types::INTEGER);
+		$this->addType('review', Types::STRING);
+		$this->addType('reviewNote', Types::STRING);
+		$this->addType('reviewedBy', Types::STRING);
+		$this->addType('reviewedAt', Types::BIGINT);
 	}
 
 	/**

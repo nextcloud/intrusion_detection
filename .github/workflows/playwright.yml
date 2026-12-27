@@ -1,0 +1,130 @@
+# SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: MIT
+
+name: Playwright
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+      - stable*
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playwright-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    name: playwright
+
+    env:
+      E2E_BASE_URL: http://127.0.0.1:8080
+
+    steps:
+      - name: Set app env
+        run: |
+          # Split and keep last
+          echo "APP_NAME=${GITHUB_REPOSITORY##*/}" >> "$GITHUB_ENV"
+
+      - name: Checkout app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get version matrix
+        id: versions
+        uses: nextcloud-libraries/nextcloud-version-matrix@d96fc6d3fd6cb9fc67f92d72aed808e802a5e65b # v1.3.6
+
+      - name: Read package.json node and npm engines version
+        uses: skjnldsv/read-package-engines-version-actions@06d6db44aa62f4609ba070f556ec24bc99fb85cb # v4
+        id: engines
+        with:
+          fallbackNode: '^24'
+          fallbackNpm: '^11.3'
+
+      # The repository variables SERVER_REPOSITORY and SERVER_REF name a
+      # server that already has core changes still in review, see phpunit-sqlite.yml.
+      - name: Checkout server
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+          repository: ${{ vars.SERVER_REPOSITORY || 'nextcloud/server' }}
+          ref: ${{ vars.SERVER_REF || fromJson(steps.versions.outputs.branches-max-list)[0] }}
+
+      - name: Checkout app into the server
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: apps/${{ env.APP_NAME }}
+
+      - name: Set up php 8.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        timeout-minutes: 5
+        with:
+          php-version: '8.5'
+          # https://docs.nextcloud.com/server/stable/admin_manual/installation/source_installation.html#prerequisites-for-manual-installation
+          extensions: bz2, ctype, curl, dom, fileinfo, gd, iconv, intl, json, libxml, mbstring, openssl, pcntl, posix, session, simplexml, xmlreader, xmlwriter, zip, zlib, sqlite, pdo_sqlite
+          coverage: none
+          ini-file: development
+          ini-values: disable_functions=
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up node ${{ steps.engines.outputs.nodeVersion }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ steps.engines.outputs.nodeVersion }}
+
+      - name: Set up npm ${{ steps.engines.outputs.npmVersion }}
+        run: npm i -g 'npm@${{ steps.engines.outputs.npmVersion }}'
+
+      - name: Build the app
+        working-directory: apps/${{ env.APP_NAME }}
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install Chromium
+        working-directory: apps/${{ env.APP_NAME }}
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Set up Nextcloud
+        run: |
+          mkdir data
+          ./occ maintenance:install --verbose --database=sqlite --database-name=nextcloud --database-user=root --database-pass=rootpassword --admin-user admin --admin-pass admin
+          ./occ app:enable --force "$APP_NAME"
+          ./occ config:system:set trusted_domains 1 --value=127.0.0.1
+          "apps/$APP_NAME/tests/e2e/prepare.sh"
+
+      - name: Start the server
+        run: |
+          PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8080 > data/server.log 2>&1 &
+          curl --silent --show-error --fail --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused "$E2E_BASE_URL/status.php"
+
+      - name: Browser tests
+        working-directory: apps/${{ env.APP_NAME }}
+        run: npm run test:e2e
+
+      # A picture of the page, what was on it as text, and a trace to open
+      # with `npx playwright show-trace`
+      - name: Keep what the failed tests saw
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: playwright
+          path: apps/${{ env.APP_NAME }}/build/e2e/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Print logs
+        if: always()
+        run: cat data/nextcloud.log

@@ -24,6 +24,28 @@ updates:
   labels:
   - 3. to review
   - dependencies
+- package-ecosystem: composer
+  directories:
+  - "/vendor-bin/*"
+  schedule:
+    interval: weekly
+    day: saturday
+    time: "03:00"
+    timezone: Europe/Paris
+  cooldown:
+    default-days: 10
+  commit-message:
+    prefix: "build"
+    include: "scope"
+  open-pull-requests-limit: 5
+  groups:
+    patch-and-minor:
+      update-types:
+      - minor
+      - patch
+  labels:
+  - 3. to review
+  - dependencies
 - package-ecosystem: github-actions
   directory: "/"
   schedule:

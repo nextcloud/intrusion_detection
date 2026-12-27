@@ -13,7 +13,6 @@ use OCA\IntrusionDetection\Config\AppSettings;
 use OCA\IntrusionDetection\Db\Ban;
 use OCA\IntrusionDetection\Db\BanMapper;
 use OCA\IntrusionDetection\Net\ProtectedRanges;
-use OCA\IntrusionDetection\State\AppState;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ISecureRandom;
 use Psr\Log\LoggerInterface;
@@ -37,7 +36,11 @@ use Psr\Log\LoggerInterface;
  *   address. Each file is written to a new temporary file and renamed into
  *   place, so a reader never sees half a file.
  * - `bans.log` is appended to at once, one line per block and lift, and
- *   rotated to `bans.log.1` at 10 MB.
+ *   rotated to `bans.log.1` at 10 MB. In a cluster that is on the server that
+ *   handled the request, so each server has the lines of its own requests only.
+ * - The folder is local, and so is what was last written ({@see ExportNodes}).
+ *   In a cluster the background job runs on one server at a time; each other
+ *   one runs `occ intrusion:export:write --if-changed` from its own cron.
  * - The files never block loopback, the server itself or the brute-force
  *   allowlist ({@see ProtectedRanges}), and are empty while protection is off.
  *   With more than MAX_ENTRIES blocks, those that last longest are kept.
@@ -47,8 +50,6 @@ use Psr\Log\LoggerInterface;
  * at the request that changed a block.
  */
 class FirewallExporter {
-	/** The ids_state row of the last write */
-	public const STATE = 'firewall_export';
 	public const LOG_ROTATE_BYTES = 10 * 1024 * 1024;
 	/** At most this many blocks are exported */
 	public const MAX_ENTRIES = 50000;
@@ -58,7 +59,7 @@ class FirewallExporter {
 		private readonly ExportDirectory $directory,
 		private readonly AppSettings $settings,
 		private readonly BanMapper $bans,
-		private readonly AppState $state,
+		private readonly ExportNodes $nodes,
 		private readonly ProtectedRanges $protected,
 		private readonly ITimeFactory $timeFactory,
 		private readonly ISecureRandom $random,
@@ -85,19 +86,29 @@ class FirewallExporter {
 		return $this->directory->configured() !== null && $this->formats() !== [];
 	}
 
+	/**
+	 * The export on all servers: the latest write, the latest error, and each server.
+	 */
 	public function status(): ExportStatus {
-		$state = $this->state->getJson(self::STATE);
-		$error = is_string($state['error'] ?? null) ? $state['error'] : null;
-		if ($this->directory->configured() === null) {
-			$error = ExportException::NOT_CONFIGURED;
+		$written = null;
+		$failed = null;
+		$nodes = $this->nodes->all($this->timeFactory->getTime());
+		foreach ($nodes as $node) {
+			if ($node->lastWriteAt !== null && $node->lastWriteAt > ($written?->lastWriteAt ?? -1)) {
+				$written = $node;
+			}
+			if ($node->error !== null && ($node->errorAt ?? 0) > ($failed?->errorAt ?? -1)) {
+				$failed = $node;
+			}
 		}
 		return new ExportStatus(
 			$this->directory->configured(),
 			$this->formats(),
-			is_int($state['last_write_at'] ?? null) ? $state['last_write_at'] : null,
-			$error,
-			is_int($state['error_at'] ?? null) ? $state['error_at'] : null,
-			is_int($state['entries'] ?? null) ? $state['entries'] : 0,
+			$written?->lastWriteAt,
+			$this->directory->configured() === null ? ExportException::NOT_CONFIGURED : $failed?->error,
+			$failed?->errorAt,
+			$written === null ? 0 : $written->entries,
+			$nodes,
 		);
 	}
 
@@ -106,14 +117,23 @@ class FirewallExporter {
 	 * at the next run of the background job. Never throws.
 	 */
 	public function banChanged(Ban $ban, bool $lifted): void {
-		if (!$this->isActive() || !$this->settings->isEnabled() || !in_array(ExportFormat::Log, $this->formats(), true)) {
+		if (!$this->isActive() || !$this->settings->isEnabled()) {
 			return;
 		}
 		$now = $this->timeFactory->getTime();
 		try {
+			$this->nodes->seen($now);
+		} catch (\Throwable $e) {
+			// Only the list of servers misses this one; the log line does not need the database. Tried once per request.
+			$this->logger->error('Intrusion detection could not record which server writes the firewall export', ['exception' => $e]);
+		}
+		if (!in_array(ExportFormat::Log, $this->formats(), true)) {
+			return;
+		}
+		try {
 			$this->appendLog($this->directory->resolve(), $lifted ? ExportRenderer::liftLine($ban, $now) : ExportRenderer::banLine($ban, $now));
 		} catch (ExportException $e) {
-			$this->recordError($e->reason, $now);
+			$this->recordError($e->reason, $now, false);
 		}
 	}
 
@@ -134,35 +154,75 @@ class FirewallExporter {
 				}
 			}
 		} catch (ExportException $e) {
-			$this->recordError($e->reason, $now);
+			$this->recordError($e->reason, $now, true);
 			throw $e;
 		}
-		$this->state->setJson(self::STATE, [
+		$this->nodes->save([
 			'last_write_at' => $now,
+			'run_at' => $now,
 			'error' => null,
 			'error_at' => null,
 			'entries' => count($entries),
 			'next_expiry' => self::nextChange($entries, $now),
 			'signature' => $this->signature(),
 			'bans' => $changes,
-		]);
+		], $now);
+		$this->nodes->forget($now);
 		return $this->status();
 	}
 
 	/**
-	 * For the background job: rewrite only when a block was created, raised
-	 * or lifted, the first block in the files ended (or an ipset timeout ran
-	 * out), or the directory, the formats, the protection switch or the
-	 * protected ranges changed. Otherwise one aggregate query is all it
-	 * costs.
+	 * Before the app is removed: empty the files, so that the firewall drops
+	 * the blocks and no addresses stay behind. They are kept as empty files,
+	 * as the firewall and fail2ban may insist on finding them.
+	 */
+	public function clear(): void {
+		if ($this->directory->configured() === null) {
+			return;
+		}
+		$now = $this->timeFactory->getTime();
+		try {
+			$dir = $this->directory->resolve();
+			foreach (ExportFormat::cases() as $format) {
+				if (is_file($dir . '/' . $format->fileName())) {
+					$this->writeAtomically($dir . '/' . $format->fileName(), ExportRenderer::render($format, [], $now));
+				}
+			}
+			@unlink($dir . '/' . ExportFormat::Log->fileName() . '.1');
+		} catch (ExportException $e) {
+			$this->logger->warning('Intrusion detection could not empty the firewall export: {reason}', ['reason' => $e->reason]);
+		}
+	}
+
+	/**
+	 * For the background job: {@see writeIfChanged()}, with a failure only
+	 * recorded in the status.
 	 *
-	 * @return bool whether the files were written
+	 * @return bool whether the files were due
 	 */
 	public function writeIfDue(): bool {
 		if (!$this->isActive()) {
 			return false;
 		}
-		$state = $this->state->getJson(self::STATE);
+		try {
+			return $this->writeIfChanged() !== null;
+		} catch (ExportException) {
+			return true;
+		}
+	}
+
+	/**
+	 * Rewrite the files of this server only when a block was created, raised
+	 * or lifted, the first block in the files ended (or an ipset timeout ran
+	 * out), or the directory, the formats, the protection switch or the
+	 * protected ranges changed. Otherwise one aggregate query is all it
+	 * costs, and once an hour a write that the export still runs here.
+	 *
+	 * @return ?ExportStatus null when nothing changed
+	 * @throws ExportException when the files are due and cannot be written
+	 */
+	public function writeIfChanged(): ?ExportStatus {
+		$state = $this->nodes->own();
 		$lastWrite = $state['last_write_at'] ?? null;
 		$nextExpiry = is_int($state['next_expiry'] ?? null) ? $state['next_expiry'] : 0;
 		$now = $this->timeFactory->getTime();
@@ -170,15 +230,14 @@ class FirewallExporter {
 			|| ($state['signature'] ?? null) !== $this->signature()
 			|| ($nextExpiry > 0 && $now >= $nextExpiry)
 			|| ($state['bans'] ?? null) !== $this->bans->changeSignature($lastWrite);
-		if (!$due) {
-			return false;
+		if ($due) {
+			return $this->write();
 		}
-		try {
-			$this->write();
-		} catch (ExportException) {
-			// Recorded in the status.
+		if (!is_int($state['run_at'] ?? null) || $state['run_at'] <= $now - ExportNodes::REFRESH) {
+			$state['run_at'] = $now;
+			$this->nodes->save($state, $now);
 		}
-		return true;
+		return null;
 	}
 
 	/**
@@ -276,15 +335,24 @@ class FirewallExporter {
 		throw new ExportException(ExportException::WRITE_FAILED);
 	}
 
-	private function recordError(string $reason, int $now): void {
-		$state = $this->state->getJson(self::STATE);
-		if (($state['error'] ?? null) === $reason) {
+	/**
+	 * @param bool $ran whether the export ran, not only a log line failed
+	 */
+	private function recordError(string $reason, int $now, bool $ran): void {
+		$state = $this->nodes->own();
+		$new = ($state['error'] ?? null) !== $reason;
+		if (!$new && is_int($state['seen_at'] ?? null) && $state['seen_at'] > $now - ExportNodes::REFRESH) {
 			return;
 		}
-		$state['error'] = $reason;
-		$state['error_at'] = $now;
-		$this->state->setJson(self::STATE, $state);
-		$this->logger->warning('Intrusion detection could not write the firewall export: {reason}', ['reason' => $reason]);
+		if ($new) {
+			$state['error'] = $reason;
+			$state['error_at'] = $now;
+			$this->logger->warning('Intrusion detection could not write the firewall export: {reason}', ['reason' => $reason]);
+		}
+		if ($ran) {
+			$state['run_at'] = $now;
+		}
+		$this->nodes->save($state, $now);
 	}
 
 	/**

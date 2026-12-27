@@ -10,9 +10,11 @@ declare(strict_types=1);
 namespace OCA\IntrusionDetection\Tests\Unit\Controller;
 
 use OCA\IntrusionDetection\Admin\BanPresenter;
+use OCA\IntrusionDetection\Admin\BanSearch;
 use OCA\IntrusionDetection\Admin\CheckList;
 use OCA\IntrusionDetection\Admin\DailyStats;
 use OCA\IntrusionDetection\Admin\DetectionPresenter;
+use OCA\IntrusionDetection\Admin\DetectionReviews;
 use OCA\IntrusionDetection\Admin\GlobalSettingsPresenter;
 use OCA\IntrusionDetection\Admin\LearningRecap;
 use OCA\IntrusionDetection\Admin\LookupService;
@@ -56,6 +58,7 @@ use OCP\IUserSession;
 use OCP\L10N\IFactory;
 use OCP\Server;
 use PHPUnit\Framework\MockObject\MockObject;
+use Psr\Log\LoggerInterface;
 use Test\TestCase;
 
 /**
@@ -125,8 +128,8 @@ class ResourceControllersTest extends TestCase {
 		$actors = new ActorResolver($session);
 		$request = $this->createMock(IRequest::class);
 		$this->checkApi = new CheckApiController($request, $l, $actors, $this->registry, $this->settings, $this->status, $this->checks, $this->levels, $this->createMock(ApprovalService::class));
-		$this->detectionApi = new DetectionApiController($request, $l, $actors, $this->detectionMapper, $this->detections, $this->createMock(DailyStats::class), $this->createMock(LookupService::class));
-		$this->banApi = new BanApiController($request, $l, $actors, $time, $this->banMapper, $this->banService, $this->bans);
+		$this->detectionApi = new DetectionApiController($request, $l, $actors, $this->detectionMapper, $this->detections, $this->createMock(DailyStats::class), $this->createMock(LookupService::class), $this->createMock(DetectionReviews::class));
+		$this->banApi = new BanApiController($request, $l, $actors, $time, $this->banMapper, $this->banService, $this->bans, $this->createMock(BanSearch::class), $this->createMock(LoggerInterface::class));
 		$this->settingsApi = new SettingsApiController($request, $l, $actors, $this->status, $this->learning, $this->createMock(LearningRecap::class), $this->globalSettings, $this->transfer);
 	}
 
@@ -208,13 +211,44 @@ class ResourceControllersTest extends TestCase {
 		$this->checkApi->resetCheck('internal_one');
 	}
 
+	public function testABlockThatFailsDoesNotStopTheOthersFromBeingLifted(): void {
+		$this->bans->method('presentAll')->willReturnCallback(static fn (array $bans): array => array_map(static fn (Ban $ban): array => ['cidr' => (string)$ban->getCidr()], $bans));
+		$this->banService->method('liftById')->willReturnCallback(static function (string $id): Ban {
+			if ($id === '2') {
+				throw new \RuntimeException('deadlock');
+			}
+			if ($id === '3') {
+				throw new DoesNotExistException('gone');
+			}
+			$ban = new Ban();
+			$ban->setCidr($id);
+			return $ban;
+		});
+		$data = $this->banApi->liftBans(['1', '2', '3', '4', '1'], 'false alarm')->getData();
+		$this->assertSame(['1', '4'], array_column($data['lifted'], 'cidr'));
+		$this->assertSame(['2', '3'], array_column($data['failed'], 'id'));
+		$this->assertStringNotContainsString('deadlock', $data['failed'][0]['message']);
+	}
+
+	public function testLiftingSeveralBlocksNeedsAReasonAndASensibleNumber(): void {
+		$this->banService->expects($this->never())->method('liftById');
+		$this->assertSame('note', $this->banApi->liftBans(['1'], ' ')->getData()['param']);
+		$this->assertSame('ids', $this->banApi->liftBans([], 'x')->getData()['param']);
+		$this->assertSame('ids', $this->banApi->liftBans(['1; DROP'], 'x')->getData()['param']);
+		$this->assertSame('ids', $this->banApi->liftBans(array_map('strval', range(1, 101)), 'x')->getData()['param']);
+	}
+
 	public function testDetectionFiltersAreValidatedAndPassedOn(): void {
 		$this->assertSame('severity', $this->answer(fn () => $this->detectionApi->detections(severity: 'huge'))->getData()['param']);
 		$this->assertSame('address', $this->answer(fn () => $this->detectionApi->detections(address: 'not-an-ip'))->getData()['param']);
 		$this->assertSame('mode', $this->answer(fn () => $this->detectionApi->detections(mode: 'maybe'))->getData()['param']);
 		$this->assertSame('limit', $this->answer(fn () => $this->detectionApi->detections(limit: 101))->getData()['param']);
 		$this->assertSame('check', $this->answer(fn () => $this->detectionApi->detections(check: 'Bad Id'))->getData()['param']);
+		$tooMany = implode(',', array_map(static fn (int $i): string => 'check_' . $i, range(0, DetectionApiController::MAX_CHECKS)));
+		$this->assertSame('check', $this->answer(fn () => $this->detectionApi->detections(check: $tooMany))->getData()['param']);
 		$this->assertSame('offset', $this->answer(fn () => $this->detectionApi->detections(offset: -1))->getData()['param']);
+
+		$this->assertSame('review', $this->answer(fn () => $this->detectionApi->detections(review: 'maybe'))->getData()['param']);
 
 		$captured = null;
 		$this->detectionMapper->method('findList')->willReturnCallback(function (DetectionFilter $filter) use (&$captured): array {
@@ -224,18 +258,21 @@ class ResourceControllersTest extends TestCase {
 		$this->detectionMapper->expects($this->never())->method('count');
 		$this->detections->method('rows')->willReturn([]);
 
-		$response = $this->detectionApi->detections('a_check, other_check', 'high,critical', ' bob ', '2001:DB8::1', 'observed', 1_789_000_000, 10, 20);
+		$this->detectionMapper->method('lastId')->willReturn('99');
+		$response = $this->detectionApi->detections('a_check, other_check,a_check', 'high,critical', ' bob ', '2001:DB8::1', 'observed', 1_789_000_000, 10, 20, '42', 'open');
 
-		$this->assertSame(['detections' => [], 'hasMore' => false], $response->getData());
+		$this->assertSame(['detections' => [], 'hasMore' => false, 'latest' => '99'], $response->getData());
 		$this->assertInstanceOf(DetectionFilter::class, $captured);
 		$this->assertSame(['a_check', 'other_check'], $captured->checkIds);
 		$this->assertSame(['high', 'critical'], $captured->severities);
-		$this->assertSame('bob', $captured->uid);
+		$this->assertSame('bob', $captured->account);
 		$this->assertSame('2001:db8::1', $captured->ip);
 		$this->assertFalse($captured->enforced);
 		$this->assertSame(1_789_000_000, $captured->since);
 		$this->assertSame(11, $captured->limit, 'one more, to tell whether there are more');
 		$this->assertSame(20, $captured->offset);
+		$this->assertSame('42', $captured->afterId);
+		$this->assertSame('open', $captured->review);
 	}
 
 	public function testAMissingDetectionIsNotFound(): void {

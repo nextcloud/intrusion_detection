@@ -24,7 +24,9 @@ use OCA\IntrusionDetection\Definition\ParamType;
 use OCA\IntrusionDetection\Definition\Requirement;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IAsksWasThisYou;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
@@ -41,7 +43,7 @@ use OCP\IL10N;
  * the switching rule {@see \OCA\IntrusionDetection\Check\Checks\TokenConcurrentUse\CredentialHistory},
  * the recording {@see TokenConcurrentUseDetector}.
  */
-final class TokenConcurrentUse implements ICheck, IExplainsDetection, IExplainsToUser, IAsksWasThisYou {
+final class TokenConcurrentUse implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser, IAsksWasThisYou {
 	public const ID = 'token_concurrent_use';
 	/** Read by the guard without building the definition */
 	public const DEFAULT_MODE = Mode::Protect;
@@ -86,6 +88,7 @@ final class TokenConcurrentUse implements ICheck, IExplainsDetection, IExplainsT
 				cost: $l->t('A cache write only when the network changes, or every five minutes. With APCu only, each web server sees only its own requests, so uses on two different web servers are not noticed.'),
 			),
 			requirements: [Requirement::MemoryCache, Requirement::RequestGuards],
+			adminAlerts: CheckDefinition::VICTIM_ALERTS,
 		);
 	}
 
@@ -127,6 +130,13 @@ final class TokenConcurrentUse implements ICheck, IExplainsDetection, IExplainsT
 			$sentences[] = $l->n('It happened again %n more time within the hour.', 'It happened again %n more times within the hour.', $detection->getHits() - 1);
 		}
 		return $sentences;
+	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		$account = AdminAdvice::account($detection, $l);
+		return AdminAdvice::did($detection, ResponseType::RevokeToken)
+			? $l->t('It was revoked. Ask %s whether they used it in both places. If not, someone copied it, and they should check their devices.', [$account])
+			: $l->t('It still works. Ask %s whether they used it in both places. If not, they should remove it and choose a new password.', [$account]);
 	}
 
 	#[\Override]

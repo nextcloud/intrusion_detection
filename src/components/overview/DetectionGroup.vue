@@ -13,6 +13,7 @@ import OutcomeBadge from '../common/OutcomeBadge.vue'
 import SeverityPill from '../common/SeverityPill.vue'
 import TimeStamp from '../common/TimeStamp.vue'
 import DetectionRow from './DetectionRow.vue'
+import { detectionSubject } from '../../utils/facts.ts'
 import { APP_ID, formatNumber } from '../../utils/format.ts'
 import { commonSummary, groupSpan, highestSeverity } from '../../utils/groups.ts'
 import { n, t } from '../../utils/l10n.ts'
@@ -42,6 +43,12 @@ const shared = computed(() => commonSummary(props.detections))
 /** The sentence every detection of the group shares, else "17 × Admin change alerts" */
 const title = computed(() => shared.value
 	?? t(APP_ID, '{count} × {check}', { count: formatNumber(props.detections.length), check: first.value.checkName }))
+/** What the title does not say: the address and the account, how often, and in what time */
+const facts = computed(() => [
+	...detectionSubject(first.value, title.value),
+	...(shared.value ? [n(APP_ID, '%n time', '%n times', props.detections.length)] : []),
+	groupSpan(props.detections),
+])
 </script>
 
 <template>
@@ -56,9 +63,7 @@ const title = computed(() => shared.value
 			<span :class="$style.group__main">
 				<span :class="$style.group__title" data-test="detection-summary">{{ title }}</span>
 				<span :class="$style.group__facts">
-					<span v-if="first.ip" :class="$style.group__address">{{ first.ip }}</span>
-					<span v-if="first.uid">{{ t(APP_ID, 'account {account}', { account: first.uid }) }}</span>
-					<span>{{ shared ? n(APP_ID, '%n time', '%n times', detections.length) + ' ' : '' }}{{ groupSpan(detections) }}</span>
+					<span v-for="fact in facts" :key="fact">{{ fact }}</span>
 				</span>
 			</span>
 			<OutcomeBadge :class="$style.group__outcome" :outcome="first.outcome" />
@@ -140,10 +145,6 @@ const title = computed(() => shared.value
 	flex-wrap: wrap;
 	gap: 0 var(--ids-space-3);
 	font-size: 0.9em;
-}
-
-.group__address {
-	font-family: var(--font-face-monospace, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
 }
 
 .group__outcome {

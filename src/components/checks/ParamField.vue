@@ -13,7 +13,7 @@ import NcTextField from '@nextcloud/vue/components/NcTextField'
 import SelectField from '../common/SelectField.vue'
 import DurationInput from './DurationInput.vue'
 import { APP_ID, formatDuration, formatNumber, formatValue } from '../../utils/format.ts'
-import { t } from '../../utils/l10n.ts'
+import { n, t } from '../../utils/l10n.ts'
 
 /** The field's raw value: what the admin typed, validated by the parent */
 const model = defineModel<unknown>({ required: true })
@@ -31,6 +31,7 @@ const hintId = `${id}-hint`
 /** Fields with a description of a few lines, switches with one, and lists take a whole row of a settings grid, so their text is not squeezed into a narrow column */
 const wide = computed(() => (props.param.type === 'bool' && props.param.help !== '')
 	|| props.param.help.length > 120
+	|| props.param.type === 'text'
 	|| props.param.type === 'string_list'
 	|| props.param.type === 'cidr_list')
 
@@ -38,6 +39,9 @@ const show = (value: number) => props.param.type === 'duration' ? formatDuration
 
 const range = computed(() => {
 	const { min, max } = props.param
+	if (props.param.type === 'text') {
+		return max === null ? '' : n(APP_ID, 'At most %n character', 'At most %n characters', max)
+	}
 	if (min !== null && max !== null) {
 		return t(APP_ID, 'From {min} to {max}', { min: show(min), max: show(max) })
 	}
@@ -52,7 +56,7 @@ const range = computed(() => {
 
 const hint = computed(() => [
 	range.value,
-	t(APP_ID, 'default {value}', { value: typeof props.param.default === 'number' && props.param.type === 'int' ? formatNumber(props.param.default) : formatValue(props.param.default, props.param.type, props.param.choices) }),
+	props.param.default === '' ? '' : t(APP_ID, 'default {value}', { value: typeof props.param.default === 'number' && props.param.type === 'int' ? formatNumber(props.param.default) : formatValue(props.param.default, props.param.type, props.param.choices) }),
 ].filter(Boolean).join(' · '))
 
 const listText = computed({
@@ -122,9 +126,9 @@ const textValue = computed({
 					<NcTextField
 						:id="id"
 						v-model="textValue"
-						:class="$style.field__number"
+						:class="param.type === 'text' ? $style.field__text : $style.field__number"
 						labelOutside
-						:inputmode="param.type === 'float' ? 'decimal' : 'numeric'"
+						:inputmode="param.type === 'text' ? 'text' : (param.type === 'float' ? 'decimal' : 'numeric')"
 						autocomplete="off"
 						:disabled="disabled"
 						:error="!!error"
@@ -174,6 +178,12 @@ const textValue = computed({
 	flex: 0 1 12em;
 	min-width: 0;
 	font-variant-numeric: tabular-nums;
+}
+
+.field__text {
+	flex: 1 1 auto;
+	min-width: 0;
+	max-width: 480px;
 }
 
 .field__unit {

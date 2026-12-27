@@ -6,16 +6,20 @@
 <script setup lang="ts">
 import type { Ban, DetectionDetail } from '../../types.ts'
 
-import { mdiChevronDown, mdiContentCopy, mdiFileDocumentAlertOutline, mdiFormatListBulleted, mdiLockOpenVariantOutline } from '@mdi/js'
+import { mdiCheck, mdiContentCopy, mdiFileDocumentAlertOutline, mdiFormatListBulleted, mdiGauge, mdiLockOpenVariantOutline } from '@mdi/js'
 import { computed, ref, useId } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import BlockEnd from '../common/BlockEnd.vue'
 import ReferencePill from '../common/ReferencePill.vue'
 import TimeStamp from '../common/TimeStamp.vue'
+import AdviceLine from './AdviceLine.vue'
+import DetectionReview from './DetectionReview.vue'
 import RiskBreakdown from './RiskBreakdown.vue'
-import { useAnnouncer } from '../../composables/useAnnouncer.ts'
+import { useCopy } from '../../composables/useCopy.ts'
 import { useIncidentReport } from '../../composables/useIncidentReport.ts'
 import { detectionSections } from '../../extensions.ts'
+import { state } from '../../store.ts'
 import { APP_ID, formatAddress } from '../../utils/format.ts'
 import { t } from '../../utils/l10n.ts'
 
@@ -29,33 +33,68 @@ const emit = defineEmits<{
 
 const id = useId()
 const showAttempts = ref(false)
-const { announce } = useAnnouncer()
+const showRisk = ref(false)
+const { copied, failed: copyFailed, copy } = useCopy()
 
 const enforced = computed(() => props.detail.detection.enforced)
 const activeBans = computed(() => props.detail.bans.filter((ban) => ban.active))
-const sections = computed(() => detectionSections.filter((section) => section.applies(props.detail)))
+const liftableBans = computed(() => state.readOnly ? [] : activeBans.value)
+const sections = computed(() => detectionSections.filter((section) => (!state.readOnly || section.readOnly) && section.applies(props.detail)))
 
-const showDetails = ref(false)
 const { createReport } = useIncidentReport()
-
-/**
- * "Copy as text": the narrative as plain text, e.g. for a ticket.
- */
-async function copyText() {
-	try {
-		await navigator.clipboard.writeText(props.detail.text)
-		announce(t(APP_ID, 'The explanation was copied.'))
-	} catch {
-		announce(t(APP_ID, 'Could not copy. Select the text and copy it by hand.'))
-	}
-}
 </script>
 
 <template>
 	<div :class="$style.narrative">
+		<AdviceLine v-if="detail.narrative.advice" :advice="detail.narrative.advice" />
+
+		<section :class="$style.narrative__section">
+			<h5 :class="$style.narrative__heading">
+				{{ t(APP_ID, 'Why did this happen?') }}
+			</h5>
+			<p v-for="(sentence, index) in detail.narrative.happened" :key="index" :class="$style.narrative__text">
+				{{ sentence }}
+			</p>
+		</section>
+
+		<section :class="$style.narrative__section">
+			<h5 :class="$style.narrative__heading">
+				{{ enforced ? t(APP_ID, 'What Nextcloud did') : t(APP_ID, 'What Nextcloud would have done') }}
+			</h5>
+			<ul :class="$style.narrative__done">
+				<li v-for="(sentence, index) in detail.narrative.done" :key="index">
+					{{ sentence }}
+				</li>
+			</ul>
+			<p v-if="detail.narrative.observedBecause" :class="$style.narrative__muted" data-test="observed-because">
+				{{ detail.narrative.observedBecause }}
+			</p>
+		</section>
+
+		<section v-if="activeBans.length > 0" :class="$style.narrative__section">
+			<h5 :class="$style.narrative__heading">
+				{{ t(APP_ID, 'Blocked right now') }}
+			</h5>
+			<ul :class="$style.narrative__bans">
+				<li v-for="ban in activeBans" :key="ban.id" :class="$style.narrative__ban">
+					<code>{{ formatAddress(ban.cidr) }}</code>
+					<ReferencePill :reference="ban.reference" />
+					<BlockEnd :class="$style.narrative__muted" :timestamp="ban.expiresAt" />
+				</li>
+			</ul>
+		</section>
+
+		<component
+			:is="section.component"
+			v-for="section in sections"
+			:key="section.id"
+			:detail="detail" />
+
+		<DetectionReview :detection="detail.detection" />
+
 		<div :class="$style.narrative__actions">
 			<NcButton
-				v-for="ban in activeBans"
+				v-for="ban in liftableBans"
 				:key="ban.id"
 				variant="secondary"
 				@click="emit('lift', ban)">
@@ -84,124 +123,75 @@ async function copyText() {
 				</template>
 				{{ t(APP_ID, 'Incident report for this address') }}
 			</NcButton>
-			<NcButton
-				variant="tertiary"
-				data-test="show-details"
-				:aria-expanded="showDetails ? 'true' : 'false'"
-				:aria-controls="`${id}-details`"
-				@click="showDetails = !showDetails">
+			<NcButton variant="tertiary" data-test="copy-text" @click="copy(detail.text, t(APP_ID, 'The explanation was copied.'))">
 				<template #icon>
-					<NcIconSvgWrapper :class="{ [$style.narrative__chevron_open]: showDetails }" :path="mdiChevronDown" />
+					<NcIconSvgWrapper :path="copied ? mdiCheck : mdiContentCopy" />
 				</template>
-				{{ t(APP_ID, 'Details') }}
+				{{ copied ? t(APP_ID, 'Copied') : t(APP_ID, 'Copy as text') }}
+			</NcButton>
+			<NcButton
+				v-if="detail.risk"
+				variant="tertiary"
+				data-test="show-risk"
+				:aria-expanded="showRisk ? 'true' : 'false'"
+				:aria-controls="`${id}-risk`"
+				@click="showRisk = !showRisk">
+				<template #icon>
+					<NcIconSvgWrapper :path="mdiGauge" />
+				</template>
+				{{ showRisk ? t(APP_ID, 'Hide risk score') : t(APP_ID, 'Show risk score') }}
+			</NcButton>
+			<NcButton
+				v-if="detail.detection.ip"
+				variant="tertiary"
+				data-test="show-attempts"
+				:aria-expanded="showAttempts ? 'true' : 'false'"
+				:aria-controls="`${id}-attempts`"
+				@click="showAttempts = !showAttempts">
+				<template #icon>
+					<NcIconSvgWrapper :path="mdiFormatListBulleted" />
+				</template>
+				{{ showAttempts ? t(APP_ID, 'Hide attempts') : t(APP_ID, 'Show attempts') }}
 			</NcButton>
 		</div>
+		<p v-if="copyFailed" :class="$style.narrative__muted" data-test="copy-failed">
+			{{ t(APP_ID, 'Could not copy. Select the text and copy it by hand.') }}
+		</p>
 
-		<component
-			:is="section.component"
-			v-for="section in sections"
-			:key="section.id"
-			:detail="detail" />
+		<RiskBreakdown v-if="detail.risk && showRisk" :id="`${id}-risk`" :risk="detail.risk" />
 
-		<div
-			v-if="showDetails"
-			:id="`${id}-details`"
-			:class="$style.narrative__details"
-			data-test="detection-details">
-			<section :class="$style.narrative__section">
-				<h5 :class="$style.narrative__heading">
-					{{ t(APP_ID, 'Why did this happen?') }}
-				</h5>
-				<p v-for="(sentence, index) in detail.narrative.happened" :key="index" :class="$style.narrative__text">
-					{{ sentence }}
-				</p>
-			</section>
-
-			<RiskBreakdown v-if="detail.risk" :risk="detail.risk" />
-
-			<section :class="$style.narrative__section">
-				<h5 :class="$style.narrative__heading">
-					{{ enforced ? t(APP_ID, 'What Nextcloud did') : t(APP_ID, 'What Nextcloud would have done') }}
-				</h5>
-				<ul :class="$style.narrative__done">
-					<li v-for="(sentence, index) in detail.narrative.done" :key="index">
-						{{ sentence }}
-					</li>
-				</ul>
-				<p v-if="detail.narrative.observedBecause" :class="$style.narrative__muted" data-test="observed-because">
-					{{ detail.narrative.observedBecause }}
-				</p>
-			</section>
-
-			<section v-if="activeBans.length > 0" :class="$style.narrative__section">
-				<h5 :class="$style.narrative__heading">
-					{{ t(APP_ID, 'Blocked right now') }}
-				</h5>
-				<ul :class="$style.narrative__bans">
-					<li v-for="ban in activeBans" :key="ban.id" :class="$style.narrative__ban">
-						<code>{{ formatAddress(ban.cidr) }}</code>
-						<ReferencePill :reference="ban.reference" />
-						<span :class="$style.narrative__muted">
-							{{ t(APP_ID, 'until') }} <TimeStamp :timestamp="ban.expiresAt" />
-						</span>
-					</li>
-				</ul>
-			</section>
-
-			<div :class="$style.narrative__actions">
-				<NcButton
-					v-if="detail.detection.ip"
-					variant="tertiary"
-					data-test="show-attempts"
-					:aria-expanded="showAttempts ? 'true' : 'false'"
-					:aria-controls="`${id}-attempts`"
-					@click="showAttempts = !showAttempts">
-					<template #icon>
-						<NcIconSvgWrapper :path="mdiFormatListBulleted" />
-					</template>
-					{{ showAttempts ? t(APP_ID, 'Hide attempts') : t(APP_ID, 'Show attempts') }}
-				</NcButton>
-				<NcButton variant="tertiary" @click="copyText">
-					<template #icon>
-						<NcIconSvgWrapper :path="mdiContentCopy" />
-					</template>
-					{{ t(APP_ID, 'Copy as text') }}
-				</NcButton>
-			</div>
-
-			<div v-if="showAttempts" :id="`${id}-attempts`" :class="$style.narrative__attempts">
-				<p v-if="!detail.attemptsAvailable" :class="$style.narrative__muted">
-					{{ t(APP_ID, 'Details older than 1 hour are not kept; the counts above were saved when the detection was made.') }}
-				</p>
-				<p v-else-if="detail.attempts.length === 0" :class="$style.narrative__muted">
-					{{ t(APP_ID, 'No failed attempts from this address in the last hour.') }}
-				</p>
-				<table v-else :class="$style.table">
-					<caption class="hidden-visually">
-						{{ t(APP_ID, 'Failed attempts from this address in the last hour') }}
-					</caption>
-					<thead>
-						<tr>
-							<th scope="col">
-								{{ t(APP_ID, 'When') }}
-							</th>
-							<th scope="col">
-								{{ t(APP_ID, 'What') }}
-							</th>
-							<th scope="col">
-								{{ t(APP_ID, 'Account') }}
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr v-for="(attempt, index) in detail.attempts" :key="index">
-							<td><TimeStamp :timestamp="attempt.createdAt" /></td>
-							<td>{{ attempt.label }}</td>
-							<td>{{ attempt.uid ?? t(APP_ID, 'not an existing account') }}</td>
-						</tr>
-					</tbody>
-				</table>
-			</div>
+		<div v-if="showAttempts" :id="`${id}-attempts`" :class="$style.narrative__attempts">
+			<p v-if="!detail.attemptsAvailable" :class="$style.narrative__muted">
+				{{ t(APP_ID, 'Details older than 1 hour are not kept; the counts above were saved when the detection was made.') }}
+			</p>
+			<p v-else-if="detail.attempts.length === 0" :class="$style.narrative__muted">
+				{{ t(APP_ID, 'No failed attempts from this address in the last hour.') }}
+			</p>
+			<table v-else :class="$style.table">
+				<caption class="hidden-visually">
+					{{ t(APP_ID, 'Failed attempts from this address in the last hour') }}
+				</caption>
+				<thead>
+					<tr>
+						<th scope="col">
+							{{ t(APP_ID, 'When') }}
+						</th>
+						<th scope="col">
+							{{ t(APP_ID, 'What') }}
+						</th>
+						<th scope="col">
+							{{ t(APP_ID, 'Account') }}
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr v-for="(attempt, index) in detail.attempts" :key="index">
+						<td><TimeStamp :timestamp="attempt.createdAt" /></td>
+						<td>{{ attempt.label }}</td>
+						<td>{{ attempt.uid ?? t(APP_ID, 'not an existing account') }}</td>
+					</tr>
+				</tbody>
+			</table>
 		</div>
 	</div>
 </template>
@@ -211,18 +201,6 @@ async function copyText() {
 	display: flex;
 	flex-direction: column;
 	gap: var(--ids-space-4);
-}
-
-.narrative__details {
-	display: flex;
-	flex-direction: column;
-	gap: var(--ids-space-4);
-	padding-inline-start: var(--ids-space-4);
-	border-inline-start: 2px solid var(--color-border);
-}
-
-.narrative__chevron_open {
-	transform: rotate(180deg);
 }
 
 .narrative__section {

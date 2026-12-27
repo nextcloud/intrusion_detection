@@ -54,6 +54,7 @@ class CheckRegistry {
 		Checks\StepUpFailed\StepUpFailed::class,
 		Checks\StepUpRefused\StepUpRefused::class,
 		Checks\StepUpRefusedClient\StepUpRefusedClient::class,
+		Checks\AdminAppPassword\AdminAppPassword::class,
 		Checks\StepUpUnconfirmed\StepUpUnconfirmed::class,
 		Checks\UserDenied\UserDenied::class,
 		Checks\RiskyNetwork\RiskyNetwork::class,

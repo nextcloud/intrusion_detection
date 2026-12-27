@@ -52,7 +52,7 @@ class PasswordChangeService {
 			$this->external($user, $detectionId, $checkId);
 			return self::STATE_EXTERNAL;
 		}
-		$this->flag->set($uid);
+		$this->flag->set($uid, $detectionId);
 		$this->audit->log('new password required for %s (detection %s)', ['uid' => $uid, 'detection' => $detectionId]);
 		return self::STATE_REQUIRED;
 	}
@@ -74,6 +74,16 @@ class PasswordChangeService {
 			$this->audit->log('new password no longer required for %s (%s)', ['uid' => $uid, 'actor' => $actor]);
 		}
 		return $cleared;
+	}
+
+	/**
+	 * Clear the requirement only when a detection is its single reason, for
+	 * an answer that is taken back.
+	 *
+	 * @return bool whether the new password is no longer required because of this
+	 */
+	public function clearFor(string $uid, string $detectionId, string $actor): bool {
+		return $this->flag->requiredBy($uid) === $detectionId && $this->clear($uid, $actor);
 	}
 
 	/**

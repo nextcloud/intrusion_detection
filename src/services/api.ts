@@ -5,6 +5,7 @@
 
 import type { OCSResponse } from '@nextcloud/typings/ocs'
 import type {
+	AccountRestriction,
 	AdminGrantRequest,
 	Ban,
 	BanList,
@@ -18,6 +19,7 @@ import type {
 	CustomSignature,
 	DailyStats,
 	DecoyFormat,
+	Detection,
 	DetectionDetail,
 	DetectionFilters,
 	DetectionList,
@@ -27,6 +29,7 @@ import type {
 	IncidentRequest,
 	Learning,
 	LearningRecap,
+	LiftedBans,
 	LoginApproval,
 	LookupResult,
 	Mode,
@@ -37,6 +40,7 @@ import type {
 	Privacy,
 	ProtectionLevel,
 	ReservedNames,
+	ReviewState,
 	SettingsPayload,
 	Signatures,
 	Simulation,
@@ -50,8 +54,8 @@ import type {
 } from '../types.ts'
 
 import axios, { isAxiosError } from '@nextcloud/axios'
-import { PasswordConfirmationCancelledError, PwdConfirmationMode } from '@nextcloud/password-confirmation'
-import { generateOcsUrl } from '@nextcloud/router'
+import { generateOcsUrl, generateUrl } from '@nextcloud/router'
+import { isConfirmationCancelled, withPassword } from './passwordConfirmation.ts'
 
 /**
  * An error the API explained: the translated message, the setting it is
@@ -74,7 +78,7 @@ export class ApiError extends Error {
  * @param error - The error a write threw
  */
 export function isCancelled(error: unknown): boolean {
-	return error instanceof PasswordConfirmationCancelledError
+	return isConfirmationCancelled(error)
 }
 
 /**
@@ -132,7 +136,7 @@ export async function call<T>(method: 'get' | 'post' | 'put' | 'delete', path: s
 			params,
 			data,
 			signal,
-			...(confirm ? { confirmPassword: PwdConfirmationMode.Lax } : {}),
+			...(confirm ? await withPassword('Lax') : {}),
 		})
 		return response.data.ocs.data
 	} catch (error) {
@@ -209,8 +213,29 @@ export function resetCheck(id: string): Promise<Check> {
  * @param since - Only detections since this Unix time
  * @param signal - Cancels the request
  */
-export function fetchDetections(filters: Partial<DetectionFilters>, limit = 25, offset = 0, since = 0, signal?: AbortSignal): Promise<DetectionList> {
+export function fetchDetections(filters: Partial<Omit<DetectionFilters, 'days'>>, limit = 25, offset = 0, since = 0, signal?: AbortSignal): Promise<DetectionList> {
 	return call<DetectionList>('get', 'detections', { params: { ...filters, limit, offset, since }, signal })
+}
+
+/**
+ * @param id - The detection id
+ * @param state - What the administrator decided; "open" takes it back
+ * @param note - An optional note
+ */
+export function reviewDetection(id: string, state: ReviewState, note: string): Promise<Detection> {
+	return call<Detection>('put', 'detections/' + id + '/review', { data: { state, note }, confirm: true })
+}
+
+/**
+ * The detections that arrived after a list was loaded.
+ *
+ * @param filters - The filters of the list
+ * @param after - `latest` of the list
+ * @param limit - At most this many
+ * @param signal - Cancels the request
+ */
+export function fetchNewDetections(filters: Partial<Omit<DetectionFilters, 'days'>>, after: string, limit: number, signal?: AbortSignal): Promise<DetectionList> {
+	return call<DetectionList>('get', 'detections', { params: { ...filters, after, limit }, signal })
 }
 
 /**
@@ -233,10 +258,19 @@ export function fetchDailyStats(days = 30, signal?: AbortSignal): Promise<DailyS
  * @param all - Also ended and lifted blocks
  * @param limit - Page size
  * @param offset - Page start
+ * @param search - Only blocks of this address, reference or check
  * @param signal - Cancels the request
  */
-export function fetchBans(all = false, limit = 50, offset = 0, signal?: AbortSignal): Promise<BanList> {
-	return call<BanList>('get', 'bans', { params: { all: all ? 1 : 0, limit, offset }, signal })
+export function fetchBans(all = false, limit = 50, offset = 0, search = '', signal?: AbortSignal): Promise<BanList> {
+	return call<BanList>('get', 'bans', { params: { all: all ? 1 : 0, limit, offset, search }, signal })
+}
+
+/**
+ * @param ids - The blocks, at most 100
+ * @param note - Why they are lifted
+ */
+export function liftBans(ids: string[], note: string): Promise<LiftedBans> {
+	return call<LiftedBans>('post', 'bans/lift', { data: { ids, note }, confirm: true })
 }
 
 /**
@@ -267,6 +301,16 @@ export function lookup(q: string, signal?: AbortSignal): Promise<LookupResult> {
 }
 
 /**
+ * End something that applies to an account.
+ *
+ * @param uid - The account
+ * @param kind - What to end
+ */
+export function endAccountRestriction(uid: string, kind: AccountRestriction['kind']): Promise<{ ended: boolean, restrictions: AccountRestriction[] }> {
+	return call<{ ended: boolean, restrictions: AccountRestriction[] }>('delete', 'account-restrictions/' + kind, { data: { uid }, confirm: true })
+}
+
+/**
  * @param action - What to do
  * @param days - For start and extend
  */
@@ -275,12 +319,29 @@ export function updateLearning(action: 'start' | 'extend' | 'stop', days = 7): P
 }
 
 /**
- * The recap of the learning period that ended last, unless the admin closed it.
+ * The recap of the running learning period, or of the one that ended last unless the admin closed it.
  *
  * @param signal - Cancels the request
  */
 export async function fetchLearningRecap(signal?: AbortSignal): Promise<LearningRecap | null> {
 	return (await call<{ recap: LearningRecap | null }>('get', 'learning/recap', { signal })).recap
+}
+
+/**
+ * Put an address on Nextcloud's brute-force allowlist, through the app that
+ * edits it. Its addresses are never blocked or slowed down.
+ *
+ * @param ip - The address, or the first one of a network
+ * @param mask - The length of the network prefix
+ * @param comment - Why it is there
+ */
+export async function addToAllowlist(ip: string, mask: number, comment: string): Promise<void> {
+	await axios.request({
+		method: 'post',
+		url: generateUrl('/apps/bruteforcesettings/ipwhitelist'),
+		data: { ip, mask, comment },
+		...await withPassword('Lax'),
+	})
 }
 
 /**
@@ -503,7 +564,7 @@ export function buildIncidentReport(request: IncidentRequest): Promise<IncidentR
  */
 export async function downloadIncidentReport(request: IncidentRequest, output: 'json' | 'html'): Promise<{ blob: Blob, filename: string }> {
 	try {
-		const response = await axios.post<Blob>(url('incidents/report/download'), { ...incidentParams(request), output }, { confirmPassword: PwdConfirmationMode.Lax, responseType: 'blob' })
+		const response = await axios.post<Blob>(url('incidents/report/download'), { ...incidentParams(request), output }, { ...await withPassword('Lax'), responseType: 'blob' })
 		const disposition = String(response.headers['content-disposition'] ?? '')
 		const match = disposition.match(/filename="?([^";]+)"?/)
 		return { blob: response.data, filename: match?.[1] ?? 'incident-report.' + output }

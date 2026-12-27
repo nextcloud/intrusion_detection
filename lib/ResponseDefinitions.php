@@ -17,7 +17,7 @@ namespace OCA\IntrusionDetection;
  *
  * @psalm-type IntrusionDetectionParam = array{
  *     name: string,
- *     type: 'int'|'duration'|'float'|'bool'|'choice'|'string_list'|'cidr_list'|'json',
+ *     type: 'int'|'duration'|'float'|'bool'|'choice'|'string_list'|'cidr_list'|'text'|'json',
  *     default: int|float|bool|string|list<string>,
  *     min: int|float|null,
  *     max: int|float|null,
@@ -129,12 +129,27 @@ namespace OCA\IntrusionDetection;
  *     attempts: int,
  * }
  *
+ * @psalm-type IntrusionDetectionRecapSource = array{
+ *     address: string,
+ *     neverBlocked: bool,
+ *     checks: list<array{
+ *         checkId: string,
+ *         name: string,
+ *         protects: bool,
+ *         canObserve: bool,
+ *     }>,
+ * }
+ *
  * @psalm-type IntrusionDetectionRecapAccount = array{
  *     uid: string,
  *     displayName: string,
+ *     handled: bool,
+ *     sources: list<IntrusionDetectionRecapSource>,
+ *     moreSources: int,
  * }
  *
  * @psalm-type IntrusionDetectionLearningRecap = array{
+ *     live: bool,
  *     startedAt: int,
  *     endedAt: int,
  *     days: int,
@@ -144,7 +159,9 @@ namespace OCA\IntrusionDetection;
  *     topAttack: ?IntrusionDetectionRecapAttack,
  *     wouldHaveBlocked: int,
  *     ownPeople: int,
+ *     handled: int,
  *     accounts: list<IntrusionDetectionRecapAccount>,
+ *     canAllowlist: bool,
  *     complete: bool,
  * }
  *
@@ -205,8 +222,11 @@ namespace OCA\IntrusionDetection;
  *     ip: ?string,
  *     netKey: ?string,
  *     uid: ?string,
+ *     accounts: int,
  *     shareId: ?int,
  *     hits: int,
+ *     counts: array{failures: ?int, accounts: ?int, addresses: ?int},
+ *     review: ?array{state: string, note: ?string, by: ?string, at: ?int},
  *     createdAt: int,
  *     lastSeenAt: int,
  *     userVerdict: ?string,
@@ -217,6 +237,7 @@ namespace OCA\IntrusionDetection;
  * @psalm-type IntrusionDetectionDetectionList = array{
  *     detections: list<IntrusionDetectionDetection>,
  *     hasMore: bool,
+ *     latest: string,
  * }
  *
  * @psalm-type IntrusionDetectionNarrative = array{
@@ -224,6 +245,7 @@ namespace OCA\IntrusionDetection;
  *     happened: list<string>,
  *     done: list<string>,
  *     observedBecause: ?string,
+ *     advice: ?string,
  * }
  *
  * @psalm-type IntrusionDetectionAttempt = array{
@@ -257,6 +279,11 @@ namespace OCA\IntrusionDetection;
  *     maxDuration: int,
  *     maxNote: int,
  *     levelDurations: list<int>,
+ * }
+ *
+ * @psalm-type IntrusionDetectionLiftedBans = array{
+ *     lifted: list<IntrusionDetectionBan>,
+ *     failed: list<array{id: string, message: string}>,
  * }
  *
  * @psalm-type IntrusionDetectionBanList = array{
@@ -307,17 +334,31 @@ namespace OCA\IntrusionDetection;
  *     risk: ?IntrusionDetectionRisk,
  * }
  *
+ * @psalm-type IntrusionDetectionAccountRestriction = array{
+ *     kind: 'password_change'|'protection'|'breached_password'|'remembered_devices',
+ *     text: string,
+ *     action: string,
+ *     question: string,
+ *     ending: string,
+ *     since: ?int,
+ *     until: ?int,
+ *     detectionId: ?string,
+ *     canEnd: bool,
+ *     refusal: ?string,
+ * }
+ *
  * @psalm-type IntrusionDetectionLookup = array{
  *     kind: 'reference'|'address'|'user'|'none',
  *     query: string,
  *     bans: list<IntrusionDetectionBan>,
  *     detections: list<IntrusionDetectionDetection>,
  *     user: ?array{uid: string, displayName: string},
+ *     restrictions: list<IntrusionDetectionAccountRestriction>,
  * }
  *
  * @psalm-type IntrusionDetectionGlobalSetting = array{
  *     name: string,
- *     type: 'int'|'duration'|'float'|'bool'|'choice'|'string_list'|'cidr_list'|'json',
+ *     type: 'int'|'duration'|'float'|'bool'|'choice'|'string_list'|'cidr_list'|'text'|'json',
  *     default: int|float|bool|string|list<string>,
  *     min: int|float|null,
  *     max: int|float|null,
@@ -422,6 +463,13 @@ namespace OCA\IntrusionDetection;
  *     content: string,
  * }
  *
+ * @psalm-type IntrusionDetectionExportNode = array{
+ *     name: string,
+ *     lastWriteAt: ?int,
+ *     errorText: ?string,
+ *     behind: bool,
+ * }
+ *
  * @psalm-type IntrusionDetectionFirewallExport = array{
  *     directory: ?string,
  *     active: bool,
@@ -432,6 +480,7 @@ namespace OCA\IntrusionDetection;
  *     errorText: ?string,
  *     errorAt: ?int,
  *     entries: int,
+ *     nodes: list<IntrusionDetectionExportNode>,
  *     configKey: string,
  *     snippetsUseDirectory: bool,
  *     exampleDirectory: string,
@@ -688,6 +737,8 @@ namespace OCA\IntrusionDetection;
  *     createdAt: int,
  *     expiresAt: int,
  *     canApprove: bool,
+ *     own: bool,
+ *     hint: ?string,
  * }
  *
  * @psalm-type IntrusionDetectionSignInComparison = array{
@@ -715,6 +766,14 @@ namespace OCA\IntrusionDetection;
  *     canConfirm: bool,
  *     comparison: ?IntrusionDetectionSignInComparison,
  *     receipt: ?list<string>,
+ *     undoUntil: ?int,
+ *     canUndo: bool,
+ * }
+ *
+ * @psalm-type IntrusionDetectionAnswerUndone = array{
+ *     event: IntrusionDetectionPersonalDetection,
+ *     restored: list<string>,
+ *     kept: list<string>,
  * }
  *
  * @psalm-type IntrusionDetectionTrustedNetwork = array{
@@ -816,6 +875,7 @@ namespace OCA\IntrusionDetection;
  *     users: array{withoutMethod: int, active: int},
  *     admins: array{total: int, withoutEmail: int, withoutSecondFactor: int, withNeither: list<string>},
  *     approvers: int,
+ *     adminAppPasswords: list<array{uid: string, displayName: string, network: string, lastUsedAt: int}>,
  * }
  *
  * @psalm-type IntrusionDetectionConfirmationPreset = array{
@@ -939,6 +999,7 @@ namespace OCA\IntrusionDetection;
  *
  * @psalm-type IntrusionDetectionPersonalActivity = array{
  *     questions: list<IntrusionDetectionPersonalDetection>,
+ *     denials: list<IntrusionDetectionPersonalDetection>,
  *     items: list<IntrusionDetectionPersonalActivityItem>,
  *     hasMore: bool,
  *     today: string,

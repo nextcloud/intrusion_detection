@@ -23,8 +23,10 @@ use OCA\IntrusionDetection\Definition\ParamText;
 use OCA\IntrusionDetection\Definition\ParamType;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IAsksWasThisYou;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
@@ -40,7 +42,7 @@ use OCP\IL10N;
  * {@see AccountTakeoverDetector}; the changes come from the security change
  * log.
  */
-final class AccountTakeover implements ICheck, IExplainsDetection, IExplainsToUser, IAsksWasThisYou {
+final class AccountTakeover implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser, IAsksWasThisYou {
 	public const ID = 'account_takeover';
 
 	public const PARAM_WINDOW = 'window';
@@ -118,6 +120,7 @@ final class AccountTakeover implements ICheck, IExplainsDetection, IExplainsToUs
 					], $points),
 				);
 			},
+			adminAlerts: CheckDefinition::VICTIM_ALERTS,
 		);
 	}
 
@@ -154,6 +157,10 @@ final class AccountTakeover implements ICheck, IExplainsDetection, IExplainsToUs
 			$sentences[] = $l->t('The account has no email address now. You may be the only one who can reach its owner outside the account, which may be in someone else\'s hands.');
 		}
 		return $sentences;
+	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return $l->t('Ask %s, by phone or in person and not by email, whether they made these changes. If not, or if you cannot reach them, disable the account.', [AdminAdvice::account($detection, $l)]);
 	}
 
 	#[\Override]

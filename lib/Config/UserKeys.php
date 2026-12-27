@@ -19,6 +19,8 @@ final class UserKeys {
 	public const BREACHED = 'breached';
 	/** When a new password was required at the next login */
 	public const FORCE_PASSWORD_CHANGE = 'force_password_change';
+	/** The detection that required it, while it is the only reason */
+	public const FORCE_PASSWORD_CHANGE_BY = 'force_password_change_by';
 	/** When the oldest security event happened that the user has not seen at a login yet */
 	public const LOGIN_NOTICE_SINCE = 'login_notice_since';
 	/** Second factors set up from a session whose login proved only the password */

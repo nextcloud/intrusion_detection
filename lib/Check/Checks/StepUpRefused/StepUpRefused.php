@@ -21,8 +21,10 @@ use OCA\IntrusionDetection\Definition\DataKind;
 use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IAsksWasThisYou;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
@@ -36,7 +38,7 @@ use OCP\IL10N;
  * detection's reference ({@see StepUpReference}). Raised by the step-up
  * service.
  */
-final class StepUpRefused implements ICheck, IExplainsDetection, IExplainsToUser, IAsksWasThisYou {
+final class StepUpRefused implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser, IAsksWasThisYou {
 	public const ID = 'step_up_refused';
 
 	public function __construct(
@@ -91,6 +93,10 @@ final class StepUpRefused implements ICheck, IExplainsDetection, IExplainsToUser
 			$sentences[] = $l->n('It was refused %n time within the hour.', 'It was refused %n times within the hour.', $detection->getHits());
 		}
 		return $sentences;
+	}
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return $l->t('Ask %s whether this was them, for example by phone. If so, add an email address or a second factor to the account; if not, they need a new password.', [AdminAdvice::account($detection, $l)]);
 	}
 
 	#[\Override]

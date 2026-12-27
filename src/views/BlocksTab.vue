@@ -6,52 +6,119 @@
 <script setup lang="ts">
 import type { Ban } from '../types.ts'
 
-import { mdiLockOpenVariantOutline, mdiPlus, mdiShieldCheckOutline } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { mdiClose, mdiDownload, mdiLockOpenVariantOutline, mdiPlus, mdiShieldCheckOutline } from '@mdi/js'
+import debounce from 'debounce'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import NcTextField from '@nextcloud/vue/components/NcTextField'
 import AddBanDialog from '../components/blocks/AddBanDialog.vue'
 import BlocklistsPanel from '../components/blocks/BlocklistsPanel.vue'
 import FirewallExportPanel from '../components/blocks/FirewallExportPanel.vue'
 import LiftBanDialog from '../components/blocks/LiftBanDialog.vue'
 import LiveSentence from '../components/checks/LiveSentence.vue'
+import BlockEnd from '../components/common/BlockEnd.vue'
 import EmptyNote from '../components/common/EmptyNote.vue'
 import ReferencePill from '../components/common/ReferencePill.vue'
 import SettingsGroup from '../components/common/SettingsGroup.vue'
 import SkeletonBlock from '../components/common/SkeletonBlock.vue'
 import TimeStamp from '../components/common/TimeStamp.vue'
+import TranslatedText from '../components/common/TranslatedText.vue'
 import DecoyCredentials from '../components/decoys/DecoyCredentials.vue'
 import ReservedNamesCard from '../components/decoys/ReservedNamesCard.vue'
 import TrapPathsCard from '../components/decoys/TrapPathsCard.vue'
 import { useAction } from '../composables/useAction.ts'
 import { openDetectionId, state } from '../store.ts'
-import { useBanList, useTraps } from '../stores/blocks.ts'
+import { allBans, useBanList, useTraps } from '../stores/blocks.ts'
+import { csvTime, downloadCsv } from '../utils/csv.ts'
 import { APP_ID, formatAddress } from '../utils/format.ts'
 import { n, t } from '../utils/l10n.ts'
 
 const showAll = ref(false)
-const liftTarget = ref<Ban | null>(null)
+const search = ref('')
+/** What is searched for; follows the field once typing pauses */
+const query = ref('')
+const liftTargets = ref<Ban[]>([])
 const adding = ref(false)
 
 const failure = () => t(APP_ID, 'The blocks could not be loaded. Please reload the page.')
-const { data: banList, error, loadMore: nextPage } = useBanList(showAll, { failure })
+const { data: banList, error, loadMore: nextPage } = useBanList(showAll, query, { failure })
 const bans = computed(() => banList.value?.bans ?? [])
 const loading = computed(() => banList.value === null && error.value === null)
-const { busy: loadingMore, run } = useAction()
+const { busy, run } = useAction()
+
+/** Blocks lifted at once; the server takes no more */
+const MAX_LIFT = 100
+/** The CSV holds at most this many blocks */
+const CSV_MAX = 5000
+
+const applySearch = debounce(() => {
+	query.value = search.value.trim()
+}, 400)
+watch(search, applySearch)
+onBeforeUnmount(() => applySearch.clear())
+
+/** Ids of the selected blocks; only active ones can be lifted */
+const selected = ref<string[]>([])
+const liftable = computed(() => bans.value.filter((ban) => ban.active))
+const selectedBans = computed(() => liftable.value.filter((ban) => selected.value.includes(ban.id)))
+const allSelected = computed(() => liftable.value.length > 0 && selectedBans.value.length === liftable.value.length)
+// A block that is not listed any more is not lifted by accident.
+watch(liftable, (listed) => {
+	if (banList.value !== null) {
+		selected.value = selected.value.filter((id) => listed.some((ban) => ban.id === id))
+	}
+})
+watch([query, showAll], () => {
+	selected.value = []
+})
+
+/**
+ * @param id - A block
+ */
+function toggle(id: string) {
+	selected.value = selected.value.includes(id) ? selected.value.filter((other) => other !== id) : [...selected.value, id]
+}
+
+/**
+ * Select every listed block that can be lifted, or none.
+ */
+function toggleAll() {
+	selected.value = allSelected.value ? [] : liftable.value.map((ban) => ban.id)
+}
 
 const { data: traps, error: trapsError } = useTraps({ failure: () => t(APP_ID, 'The decoys could not be loaded. Please reload the page.') })
 
 const escalationSettings = computed(() => state.settings.filter((s) => ['ban_duration_1', 'ban_duration_2', 'ban_duration_3', 'ban_history_days', 'ban_net_after'].includes(s.name)))
 const valveSettings = computed(() => state.settings.filter((s) => s.name === 'ban_shared_ip_users'))
+const blockedPageSettings = computed(() => state.settings.filter((s) => s.name === 'blocked_page_contact'))
 
 /**
  * Add the next page of blocks.
  */
 function loadMore() {
 	run('more', nextPage, { fallback: failure() })
+}
+
+/**
+ * Download the blocks that match the search and the switch.
+ */
+function download() {
+	run('download', async () => {
+		const { bans: rows, cut } = await allBans(showAll.value, query.value, CSV_MAX)
+		downloadCsv('blocks', [
+			[t(APP_ID, 'Address'), t(APP_ID, 'Reference'), t(APP_ID, 'Check'), t(APP_ID, 'Level'), t(APP_ID, 'Blocked at'), t(APP_ID, 'Ends at'), t(APP_ID, 'Blocked by'), t(APP_ID, 'Note'), t(APP_ID, 'Lifted at'), t(APP_ID, 'Lifted by'), t(APP_ID, 'Reason for lifting')],
+			...rows.map((ban) => [formatAddress(ban.cidr), ban.reference, ban.checkName, String(ban.level), csvTime(ban.createdAt), csvTime(ban.expiresAt), ban.createdBy ?? '', ban.note ?? '', csvTime(ban.liftedAt), ban.liftedBy ?? '', ban.liftNote ?? '']),
+		])
+		return cut
+	}, {
+		done: (cut) => cut ? n(APP_ID, 'The file has the first %n block. Search for fewer to get the others.', 'The file has the first %n blocks. Search for fewer to get the others.', CSV_MAX) : t(APP_ID, 'The blocks were downloaded.'),
+		toast: true,
+		fallback: t(APP_ID, 'The blocks could not be downloaded. Please try again.'),
+	})
 }
 
 /**
@@ -101,11 +168,70 @@ function openDetection(ban: Ban) {
 				</div>
 			</header>
 
+			<div :class="$style.tools">
+				<NcTextField
+					v-model="search"
+					type="search"
+					:class="$style.tools__search"
+					:label="t(APP_ID, 'Search by address, reference or check')"
+					autocomplete="off"
+					spellcheck="false"
+					data-test="ban-search" />
+				<NcButton
+					variant="tertiary"
+					:disabled="busy !== null || bans.length === 0"
+					data-test="ban-download"
+					@click="download">
+					<template #icon>
+						<NcLoadingIcon v-if="busy === 'download'" :size="20" />
+						<NcIconSvgWrapper v-else :path="mdiDownload" />
+					</template>
+					{{ t(APP_ID, 'Download as CSV') }}
+				</NcButton>
+			</div>
+
+			<div v-if="liftable.length > 1" :class="$style.selection">
+				<NcCheckboxRadioSwitch
+					:modelValue="allSelected"
+					:indeterminate="selectedBans.length > 0 && !allSelected"
+					data-test="ban-select-all"
+					@update:modelValue="toggleAll">
+					{{ selectedBans.length === 0 ? t(APP_ID, 'Select all listed blocks') : n(APP_ID, '%n selected', '%n selected', selectedBans.length) }}
+				</NcCheckboxRadioSwitch>
+				<template v-if="selectedBans.length > 0">
+					<NcButton
+						variant="tertiary"
+						:disabled="selectedBans.length > MAX_LIFT"
+						data-test="ban-lift-selected"
+						@click="liftTargets = selectedBans">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiLockOpenVariantOutline" />
+						</template>
+						{{ t(APP_ID, 'Lift selected') }}
+					</NcButton>
+					<NcButton variant="tertiary" @click="selected = []">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiClose" />
+						</template>
+						{{ t(APP_ID, 'Clear selection') }}
+					</NcButton>
+					<span v-if="selectedBans.length > MAX_LIFT" :class="$style.selection__limit">
+						{{ n(APP_ID, 'At most %n block can be lifted at once.', 'At most %n blocks can be lifted at once.', MAX_LIFT) }}
+					</span>
+				</template>
+			</div>
+
 			<NcNoteCard v-if="error" type="error" :text="error" />
 
 			<div v-if="loading" :class="$style.skeleton" aria-busy="true">
 				<SkeletonBlock v-for="i in 4" :key="i" height="40px" />
 			</div>
+
+			<EmptyNote
+				v-else-if="bans.length === 0 && !error && query !== ''"
+				:name="t(APP_ID, 'No block matches')"
+				:description="showAll ? t(APP_ID, 'Search for an address, the beginning of one, a reference, or the name of a check.') : t(APP_ID, 'Only active blocks were searched. Turn on “Show ended and lifted blocks” to search the others too.')"
+				:icon="mdiShieldCheckOutline" />
 
 			<EmptyNote
 				v-else-if="bans.length === 0 && !error"
@@ -119,6 +245,13 @@ function openDetection(ban: Ban) {
 					:key="ban.id"
 					:class="[$style.ban, { [$style.ban_ended]: !ban.active }]"
 					data-test="ban-row">
+					<NcCheckboxRadioSwitch
+						v-if="ban.active && liftable.length > 1"
+						:class="$style.ban__select"
+						:modelValue="selected.includes(ban.id)"
+						:aria-label="t(APP_ID, 'Select the block of {address}', { address: formatAddress(ban.cidr) })"
+						data-test="ban-select"
+						@update:modelValue="toggle(ban.id)" />
 					<div :class="$style.ban__address">
 						<code :class="$style.cidr">{{ formatAddress(ban.cidr) }}</code>
 						<span v-if="ban.scope === 'net'" :class="$style.tag">{{ t(APP_ID, 'network') }}</span>
@@ -139,10 +272,12 @@ function openDetection(ban: Ban) {
 						<template v-if="ban.liftedAt">
 							{{ t(APP_ID, 'Lifted by {admin}', { admin: ban.liftedBy ?? '' }) }}
 						</template>
-						<template v-else>
-							<span class="hidden-visually">{{ ban.active ? t(APP_ID, 'Blocked until') : t(APP_ID, 'Ended') }}</span>
-							<TimeStamp :timestamp="ban.expiresAt" short />
-						</template>
+						<BlockEnd v-else-if="ban.active" :timestamp="ban.expiresAt" short />
+						<TranslatedText v-else :text="t(APP_ID, 'Ended {time}')">
+							<template #time>
+								<TimeStamp :timestamp="ban.expiresAt" short />
+							</template>
+						</TranslatedText>
 						<span :class="$style.ban__level">{{ levelLabel(ban) }}</span>
 					</div>
 					<ReferencePill :class="$style.ban__reference" :reference="ban.reference" />
@@ -153,7 +288,7 @@ function openDetection(ban: Ban) {
 							:aria-label="t(APP_ID, 'Lift the block of {address}', { address: formatAddress(ban.cidr) })"
 							:title="t(APP_ID, 'Lift block')"
 							data-test="ban-lift"
-							@click="liftTarget = ban">
+							@click="liftTargets = [ban]">
 							<template #icon>
 								<NcIconSvgWrapper :path="mdiLockOpenVariantOutline" />
 							</template>
@@ -163,8 +298,8 @@ function openDetection(ban: Ban) {
 			</ul>
 
 			<div v-if="banList?.hasMore" :class="$style.more">
-				<NcButton variant="secondary" :disabled="loadingMore !== null" @click="loadMore">
-					<template v-if="loadingMore !== null" #icon>
+				<NcButton variant="secondary" :disabled="busy !== null" @click="loadMore">
+					<template v-if="busy === 'more'" #icon>
 						<NcLoadingIcon />
 					</template>
 					{{ t(APP_ID, 'Show more') }}
@@ -230,6 +365,17 @@ function openDetection(ban: Ban) {
 				</SettingsGroup>
 			</section>
 
+			<section id="blocks-page" :class="$style.card" aria-labelledby="ids-blocked-page-heading">
+				<h3 id="ids-blocked-page-heading" :class="$style.card__heading">
+					{{ t(APP_ID, 'What blocked visitors see') }}
+				</h3>
+				<SettingsGroup :settings="blockedPageSettings">
+					<p :class="$style.card__text">
+						{{ t(APP_ID, 'People in a browser see a short page that says how long the block lasts and shows its reference. Apps and sync clients get the same as plain text.') }}
+					</p>
+				</SettingsGroup>
+			</section>
+
 			<NcNoteCard type="info">
 				<p>
 					<strong>{{ t(APP_ID, 'Locked yourself out?') }}</strong>
@@ -238,7 +384,7 @@ function openDetection(ban: Ban) {
 			</NcNoteCard>
 		</div>
 
-		<LiftBanDialog :ban="liftTarget" @close="liftTarget = null" />
+		<LiftBanDialog :bans="liftTargets" @close="liftTargets = []" />
 		<AddBanDialog v-model:open="adding" :limits="banList?.limits ?? null" />
 	</div>
 </template>
@@ -297,6 +443,32 @@ function openDetection(ban: Ban) {
 	gap: var(--ids-space-3);
 }
 
+.tools,
+.selection {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--ids-space-2) var(--ids-space-3);
+}
+
+/* The label sits on the border of the field, so the button lines up with its box */
+.tools {
+	align-items: flex-end;
+}
+
+.tools .tools__search {
+	flex: 1 1 260px;
+	max-width: 420px;
+}
+
+.selection {
+	min-height: var(--default-clickable-area);
+}
+
+.selection__limit {
+	composes: muted from '../styles/shared.module.css';
+}
+
 .skeleton {
 	display: flex;
 	flex-direction: column;
@@ -315,8 +487,8 @@ function openDetection(ban: Ban) {
 
 .ban {
 	display: grid;
-	grid-template-columns: minmax(11em, 1fr) minmax(0, 2fr) minmax(8em, auto) auto var(--default-clickable-area);
-	grid-template-areas: 'address reason until reference actions';
+	grid-template-columns: auto minmax(11em, 1fr) minmax(0, 2fr) minmax(8em, 14em) auto var(--default-clickable-area);
+	grid-template-areas: 'select address reason until reference actions';
 	align-items: center;
 	gap: var(--ids-space-1) var(--ids-space-4);
 	padding-block: var(--ids-space-2);
@@ -325,6 +497,10 @@ function openDetection(ban: Ban) {
 
 .ban:last-child {
 	border-bottom: none;
+}
+
+.ban__select {
+	grid-area: select;
 }
 
 .ban__address {
@@ -372,10 +548,10 @@ function openDetection(ban: Ban) {
 /* Narrow: two compact lines, the address and the time first, Lift on the right */
 @container (max-width: 720px) {
 	.ban {
-		grid-template-columns: minmax(0, 1fr) auto var(--default-clickable-area);
+		grid-template-columns: auto minmax(0, 1fr) fit-content(11em) var(--default-clickable-area);
 		grid-template-areas:
-			'address until actions'
-			'reason reference actions';
+			'select address until actions'
+			'select reason reference actions';
 		gap: var(--ids-space-half) var(--ids-space-3);
 		padding-block: var(--ids-space-1-5);
 	}
@@ -383,6 +559,7 @@ function openDetection(ban: Ban) {
 	.ban__until {
 		align-items: flex-end;
 		font-size: 0.9em;
+		text-align: end;
 	}
 
 	.ban__level {

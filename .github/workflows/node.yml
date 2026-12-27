@@ -54,6 +54,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Check the size of the pages
+        run: npm run build:check
+
       - name: Test
         run: npm test
 

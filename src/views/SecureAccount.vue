@@ -18,11 +18,10 @@ import {
 	mdiShieldCheckOutline,
 	mdiTwoFactorAuthentication,
 } from '@mdi/js'
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcContent from '@nextcloud/vue/components/NcContent'
-import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
@@ -30,6 +29,7 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcPasswordField from '@nextcloud/vue/components/NcPasswordField'
 import SkeletonBlock from '../components/common/SkeletonBlock.vue'
 import TimeStamp from '../components/common/TimeStamp.vue'
+import TranslatedText from '../components/common/TranslatedText.vue'
 import ChecklistHero from '../components/secure/ChecklistHero.vue'
 import StepCard from '../components/secure/StepCard.vue'
 import { useAction } from '../composables/useAction.ts'
@@ -45,6 +45,8 @@ import {
 } from '../stores/secureAccount.ts'
 import { APP_ID } from '../utils/format.ts'
 import { t } from '../utils/l10n.ts'
+
+const NcDialog = defineAsyncComponent(() => import('@nextcloud/vue/components/NcDialog'))
 
 const { data, error } = useSecureAccount({ failure: () => t(APP_ID, 'The checklist could not be loaded. Please reload the page.') })
 /** A failed reload after a change keeps the checklist shown */
@@ -220,8 +222,11 @@ const dismissButtons = computed(() => [
 							@update:open="openStep = $event ? item.id : null">
 							<template v-if="item.id === 'password'">
 								<p v-if="item.done" :class="$style.text">
-									{{ t(APP_ID, 'You chose a new password.') }}
-									<TimeStamp v-if="item.doneAt" :timestamp="item.doneAt" />
+									<TranslatedText :text="item.doneAt ? t(APP_ID, 'You chose a new password {time}.') : t(APP_ID, 'You chose a new password.')">
+										<template #time>
+											<TimeStamp :timestamp="item.doneAt ?? 0" />
+										</template>
+									</TranslatedText>
 								</p>
 								<NcNoteCard v-else-if="item.managed" type="info" :text="t(APP_ID, 'Your password is managed by your organisation. Ask your administrator to reset it. This step is marked done when they have.')" />
 								<form v-else :class="$style.form" @submit.prevent="submitPassword">
@@ -262,9 +267,11 @@ const dismissButtons = computed(() => [
 											<span :class="$style.row__meta">
 												<span>{{ session.kind === 'app_password' ? t(APP_ID, 'App password') : t(APP_ID, 'Browser session') }}</span>
 												<span v-if="session.address">{{ t(APP_ID, 'created from {address}', { address: session.address }) }}</span>
-												<span v-if="session.lastActivity">
-													{{ t(APP_ID, 'last used') }} <TimeStamp :timestamp="session.lastActivity" />
-												</span>
+												<TranslatedText v-if="session.lastActivity" :text="t(APP_ID, 'last used {time}')">
+													<template #time>
+														<TimeStamp :timestamp="session.lastActivity" />
+													</template>
+												</TranslatedText>
 											</span>
 										</div>
 										<span v-if="session.current" :class="[$style.badge, $style.badge_neutral]">{{ t(APP_ID, 'This device') }}</span>
@@ -415,6 +422,7 @@ const dismissButtons = computed(() => [
 				</template>
 
 				<NcDialog
+					v-if="confirmDismiss"
 					v-model:open="confirmDismiss"
 					:name="t(APP_ID, 'Close the checklist?')"
 					:message="t(APP_ID, 'The steps you have not done yet stay undone. You can start the checklist again at any time.')"

@@ -26,6 +26,7 @@ use OCA\IntrusionDetection\Learning\LearningService;
 use OCA\IntrusionDetection\Perf\GuardTimer;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IConfig;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -110,11 +111,26 @@ class Status extends Base {
 		$output->writeln(sprintf('Checks: %d protecting, %d observing, %d off.', $modes[Mode::Protect->value], $modes[Mode::Observe->value], $modes[Mode::Off->value]));
 		$output->writeln(sprintf('Memory cache: %s. Mail: %s.', $status['memory_cache'], $status['mail'] ? 'configured' : 'not configured'));
 		$output->writeln(sprintf('Active blocks: %d. Detections in the last 24 hours: %d.', $status['active_bans'], $status['detections_24h']));
+		$servers = $export['active'] && count($export['nodes']) > 1 ? $export['nodes'] : [];
 		$output->writeln(match (true) {
+			$servers !== [] => sprintf('Firewall export: %s to %s, on %d servers:', implode(', ', $export['files']), (string)$export['directory'], count($servers)),
 			!$export['active'] => 'Firewall export: off.',
 			$export['error'] !== null => sprintf('Firewall export: <error>%s</error> (%s).', $export['error'], (string)$export['directory']),
 			default => sprintf('Firewall export: %s to %s, last written %s.', implode(', ', $export['files']), (string)$export['directory'], $export['lastWriteAt'] === null ? 'never' : date('c', $export['lastWriteAt'])),
 		});
+		foreach ($servers as $node) {
+			$output->writeln(sprintf(
+				'  %s: last written %s%s%s',
+				OutputFormatter::escape($node['name']),
+				$node['lastWriteAt'] === null ? 'never' : date('c', $node['lastWriteAt']),
+				$node['error'] === null ? '' : ', <error>' . $node['error'] . '</error>',
+				match (true) {
+					!$node['behind'] => '',
+					$node['lastRunAt'] === null => ', <comment>the export never ran there</comment>',
+					default => ', <comment>the export did not run there since ' . date('c', $node['lastRunAt']) . '</comment>',
+				},
+			));
+		}
 		$output->writeln(sprintf('Blocklists: %d enabled, %d not downloaded for more than three intervals.', $status['blocklists_enabled'], $status['blocklists_stale']));
 		$output->writeln($timing === null
 			? 'Cost per request: not measured yet (needs a memory cache; 1 in 1000 requests is measured).'

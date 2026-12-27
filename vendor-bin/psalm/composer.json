@@ -1,0 +1,11 @@
+{
+	"config": {
+		"sort-packages": true,
+		"platform": {
+			"php": "8.3.16"
+		}
+	},
+	"require": {
+		"vimeo/psalm": "^6.20"
+	}
+}

@@ -26,8 +26,12 @@ import { useDailyStats, useLearningRecap } from '../stores/overview.ts'
 import { APP_ID } from '../utils/format.ts'
 import { t } from '../utils/l10n.ts'
 
+/** The recap of the running learning period is looked up this often (ms) */
+const RECAP_POLL = 60_000
+
 const { data: stats, error: statsError } = useDailyStats({ failure: () => t(APP_ID, 'The chart could not be loaded.') })
-const { data: recap } = useLearningRecap()
+/** While learning, the recap follows the detections as they arrive. The server does not answer it for read-only access. */
+const recap = state.readOnly ? null : useLearningRecap(state.status?.learning.active ? { poll: RECAP_POLL } : {}).data
 const liftTarget = ref<Ban | null>(null)
 
 /**
@@ -58,9 +62,11 @@ watch(openDetectionId, async (id) => {
 
 <template>
 	<div :class="$style.overview">
-		<LearningRecap v-if="recap" :recap="recap" />
+		<LearningRecap v-if="recap && !recap.live" :recap="recap" />
 
 		<StatusBanner v-if="state.status" :status="state.status" />
+
+		<LearningRecap v-if="recap?.live" :recap="recap" />
 
 		<ProblemList
 			v-if="problems.length > 0 || decidableLogins.length > 0 || adminGrants.length > 0"
@@ -76,7 +82,7 @@ watch(openDetectionId, async (id) => {
 		</ProblemList>
 
 		<div :class="$style.overview__main">
-			<div :class="$style.card">
+			<div id="overview-detections" :class="[$style.card, $style.overview__detections]">
 				<DetectionList @lift="liftTarget = $event" />
 			</div>
 
@@ -118,7 +124,7 @@ watch(openDetectionId, async (id) => {
 			<DetectionChart v-else :days="stats.days" />
 		</section>
 
-		<LiftBanDialog :ban="liftTarget" @close="liftTarget = null" />
+		<LiftBanDialog :bans="liftTarget ? [liftTarget] : []" @close="liftTarget = null" />
 	</div>
 </template>
 
@@ -164,5 +170,10 @@ watch(openDetectionId, async (id) => {
 	.card {
 		padding: var(--ids-space-3);
 	}
+}
+
+/* A link scrolls here; the button for the navigation must not cover the heading */
+.overview__detections {
+	scroll-margin-top: calc(var(--default-clickable-area) + var(--ids-space-4));
 }
 </style>

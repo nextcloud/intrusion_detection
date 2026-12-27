@@ -92,8 +92,9 @@ class AdminRecipients {
 	 */
 	private function groups(bool $withAdminGroup): array {
 		$groups = $this->settings->notifyAdminGroups();
-		if ($withAdminGroup && !in_array(self::ADMIN_GROUP, $groups, true)) {
-			$groups[] = self::ADMIN_GROUP;
+		if ($withAdminGroup) {
+			// First, so that a large group in the setting cannot use up MAX before the administrators.
+			$groups = array_values(array_unique([self::ADMIN_GROUP, ...$groups]));
 		}
 		return $groups;
 	}

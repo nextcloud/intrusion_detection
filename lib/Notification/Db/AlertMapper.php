@@ -77,6 +77,19 @@ class AlertMapper implements IPurges {
 	}
 
 	/**
+	 * Take on the one notification of a counter: of several web servers, one
+	 * gets true, and remembers how many administrators it told.
+	 */
+	public function claim(string $id, int $recipients): bool {
+		$qb = $this->db->getQueryBuilder();
+		return $qb->update(self::TABLE)
+			->set('recipients', $qb->createNamedParameter($recipients, IQueryBuilder::PARAM_INT))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id)))
+			->andWhere($qb->expr()->isNull('recipients'))
+			->executeStatement() > 0;
+	}
+
+	/**
 	 * @return ?array{id: string, check_id: string, source_key: string, bucket: int, hits: int, detection_id: ?string, first_at: int, last_at: int, recipients: ?int}
 	 */
 	public function find(string $id): ?array {

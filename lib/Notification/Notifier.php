@@ -112,11 +112,13 @@ class Notifier implements INotifier {
 	private function prepareSubject(INotification $notification, IL10N $l, string $languageCode): INotification {
 		return match ($notification->getSubject()) {
 			AdminAlerts::SUBJECT => $this->prepareDetection($notification, $l),
+			AdminAlerts::SUBJECT_MANY => $this->prepareManyDetections($notification, $l),
 			self::SUBJECT_LEARNING_ENDS => $this->prepareLearningEnds($notification, $l),
 			self::SUBJECT_PROTECTION_STARTED => $this->prepareProtectionStarted($notification, $l),
 			UserAlerts::SUBJECT => $this->prepareUserDetection($notification, $languageCode),
 			AdminNotices::SUBJECT_USER_UNREACHABLE => $this->prepareUserUnreachable($notification, $l, $languageCode),
 			AdminNotices::SUBJECT_PASSWORD_EXTERNAL => $this->preparePasswordExternal($notification, $l),
+			AdminNotices::SUBJECT_ANSWER_UNDONE => $this->prepareAnswerUndone($notification, $l),
 			self::SUBJECT_APPROVAL_REQUESTED, self::SUBJECT_APPROVAL_PENDING, self::SUBJECT_APPROVAL_DECIDED => $this->prepareApproval($notification, $l),
 			TestAlert::SUBJECT => $this->prepareTestAlert($notification, $l),
 			self::SUBJECT_STALE_REMINDER => $this->prepareStaleReminder($notification, $l),
@@ -163,6 +165,9 @@ class Notifier implements INotifier {
 			$message[] = $l->n('This happened %n time within the hour.', 'This happened %n times within the hour.', $hits);
 		}
 		$message[] = implode(' ', $narrative->done);
+		if ($narrative->advice !== null) {
+			$message[] = $narrative->advice;
+		}
 
 		$notification->setParsedSubject($headline);
 		if ($richSubject !== '') {
@@ -170,6 +175,31 @@ class Notifier implements INotifier {
 		}
 		$notification->setParsedMessage(implode(' ', $message))
 			->setLink($this->links->detection((string)$detection->getId()));
+		return $notification;
+	}
+
+	/**
+	 * The notification that the addresses or accounts beyond the hour's
+	 * limit share, with their number of now.
+	 */
+	private function prepareManyDetections(INotification $notification, IL10N $l): INotification {
+		$this->requireRecipient($notification, false);
+		$alert = $this->alerts->find(self::id($notification->getSubjectParameters(), 'alert'));
+		if ($alert === null) {
+			throw new AlreadyProcessedException();
+		}
+		$checkId = $alert['check_id'];
+		$name = $this->adminAlerts->checkName($checkId, $l);
+		$subject = static fn (string $check): string => str_starts_with($alert['source_key'], AdminAlerts::MANY_ACCOUNTS)
+			? $l->n('%1$s: %n account', '%1$s: %n accounts', $alert['hits'], [$check])
+			: $l->n('%1$s from %n address', '%1$s from %n addresses', $alert['hits'], [$check]);
+		$notification->setParsedSubject($subject($name))
+			->setRichSubject($subject('{check}'), ['check' => ['type' => 'highlight', 'id' => $checkId, 'name' => $name]])
+			->setParsedMessage(implode(' ', [
+				$l->t('There were so many within one hour that further ones share this notification. The number counts all of them and goes up until the hour is over.'),
+				$l->t('Open the list to see each detection and what Nextcloud did.'),
+			]))
+			->setLink($this->links->detectionsOf($checkId));
 		return $notification;
 	}
 
@@ -188,11 +218,13 @@ class Notifier implements INotifier {
 			$detections === 0
 				? $l->n('In the last %n day it found nothing it would have acted on.', 'In the last %n days it found nothing it would have acted on.', $days)
 				: $l->n('In the last %n day it would have acted on %1$s detections and blocked %2$s addresses.', 'In the last %n days it would have acted on %1$s detections and blocked %2$s addresses.', $days, [(string)$detections, (string)$blocks]),
+			...$this->ownPeople($params, $l),
 			$l->t('If you do nothing, it starts protecting automatically when the learning period ends.'),
+			$l->t('If it ever locks you out, this page says how to get back in: %s', [AdminLinks::LOCKED_OUT]),
 		];
 		$notification->setParsedSubject($l->t('The learning period of intrusion detection ends tomorrow'))
 			->setParsedMessage(implode(' ', $message))
-			->setLink($this->links->adminPage());
+			->setLink($this->links->learningRecap());
 
 		foreach ($notification->getActions() as $action) {
 			$label = match ($action->getLabel()) {
@@ -207,6 +239,23 @@ class Notifier implements INotifier {
 			}
 		}
 		return $notification;
+	}
+
+	/**
+	 * How many of the server's own people would have been blocked; nothing
+	 * for a notice sent before it was counted.
+	 *
+	 * @param array<array-key, mixed> $params
+	 * @return list<string>
+	 */
+	private function ownPeople(array $params, IL10N $l): array {
+		$people = $params['ownPeople'] ?? null;
+		if (!is_int($people)) {
+			return [];
+		}
+		return [$people === 0
+			? $l->t('None of your own people would have been blocked.')
+			: $l->n('%n of your own people would have been blocked. Open the notification to see who and why, and decide before protection starts.', '%n of your own people would have been blocked. Open the notification to see who and why, and decide before protection starts.', $people)];
 	}
 
 	private function prepareApproval(INotification $notification, IL10N $l): INotification {
@@ -407,6 +456,20 @@ class Notifier implements INotifier {
 		$notification->setParsedSubject($l->t('%s could only be told inside Nextcloud', [$uid]))
 			->setRichSubject($l->t('{user} could only be told inside Nextcloud'), ['user' => ['type' => 'user', 'id' => $uid, 'name' => $uid]])
 			->setParsedMessage($message . ' ' . $l->t('If it matters, reach out to them another way.'))
+			->setLink($this->links->detection((string)$detection->getId()));
+		return $notification;
+	}
+
+	private function prepareAnswerUndone(INotification $notification, IL10N $l): INotification {
+		$this->requireRecipient($notification, false);
+		$detection = $this->detectionOf($notification);
+		$uid = (string)($notification->getSubjectParameters()['uid'] ?? '');
+		if ($this->userManager->get($uid) === null || $detection->getUid() !== $uid) {
+			throw new AlreadyProcessedException();
+		}
+		$notification->setParsedSubject($l->t('%s took the answer "No, it was not me" back', [$uid]))
+			->setRichSubject($l->t('{user} took the answer "No, it was not me" back'), ['user' => ['type' => 'user', 'id' => $uid, 'name' => $uid]])
+			->setParsedMessage($l->t('They say it was a mistake. What the answer had blocked or required was undone where nothing else asked for it. If you are not sure, ask %s, for example by phone.', [$uid]))
 			->setLink($this->links->detection((string)$detection->getId()));
 		return $notification;
 	}

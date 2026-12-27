@@ -15,6 +15,7 @@ import type {
 	GlobalSetting,
 	IncidentRequest,
 	InitialState,
+	LiftedBans,
 	LoginApproval,
 	Mode,
 	ParamType,
@@ -22,6 +23,7 @@ import type {
 	ProtectionLevel,
 	SettingsPayload,
 	Status,
+	ViewerState,
 } from './types.ts'
 
 import { loadState } from '@nextcloud/initial-state'
@@ -38,6 +40,7 @@ import {
 	fetchStatus,
 	fetchWaitingLogins,
 	liftBan,
+	liftBans,
 	rejectRequest,
 	resetCheck,
 	resetSettings,
@@ -54,19 +57,42 @@ import { APP_ID } from './utils/format.ts'
  * things only through their actions; each action invalidates the data the
  * change makes out of date.
  */
-const initial = loadState<InitialState | null>(APP_ID, 'admin', null)
+const loaded = loadState<InitialState | ViewerState | null>(APP_ID, 'admin', null)
+const initial = loaded?.readOnly ? null : loaded
+const viewer = loaded?.readOnly ? loaded : null
 
-const status = resource<Status>('status', fetchStatus, { initial: initial?.status ?? null, keep: true })
-const checkList = resource<CheckList>('checks', fetchChecks, { initial: initial?.checks ?? null, keep: true })
+const status = resource<Status>('status', fetchStatus, { initial: initial?.status ?? viewerStatus(viewer), keep: true })
+const checkList = resource<CheckList>('checks', fetchChecks, { initial: initial?.checks ?? viewerChecks(viewer), keep: true })
 const settingsPayload = resource<SettingsPayload>('settings', fetchSettings, { initial: initial?.settings ?? null, keep: true })
 const level = resource<{ level: ProtectionLevel }>('protection-level', fetchProtectionLevel, { initial: { level: initial?.protectionLevel ?? 'recommended' }, keep: true })
 const waiting = resource<LoginApproval[]>('waiting-logins', fetchWaitingLogins, { keep: true })
 const grants = resource<AdminGrantRequest[]>('admin-grants', fetchAdminGrants, { keep: true })
 
+/**
+ * The status as people with read-only access get it: only the numbers of
+ * the last day. The other parts are never shown to them.
+ *
+ * @param source - Their page state, or null for an administrator
+ */
+function viewerStatus(source: ViewerState | null): Status | null {
+	return source === null
+		? null
+		: { ...source.status, checks: { protect: 0, observe: 0, off: 0 }, prerequisites: { memoryCache: 'none', mail: false }, cost: null, costSampleRate: 0, problems: [] }
+}
+
+/**
+ * Only the labels of severities, for the detections.
+ *
+ * @param source - Their page state, or null for an administrator
+ */
+function viewerChecks(source: ViewerState | null): CheckList | null {
+	return source === null ? null : { checks: [], categories: [], modes: [], severities: source.severities }
+}
+
 /** What the server derives from the global settings */
 const FROM_SETTINGS = ['status', 'checks', 'protection-level', 'bans', 'blocklists', 'confirmation', 'digest', 'firewall-export', 'notifications', 'privacy', 'webhook-events']
 /** What shows the mode or the settings of checks */
-const FROM_CHECKS = ['status', 'blocklists', 'notifications', 'privacy', 'signatures', 'traps']
+const FROM_CHECKS = ['status', 'blocklists', 'learning-recap', 'notifications', 'privacy', 'signatures', 'traps']
 /** What shows blocks */
 const FROM_BANS = ['status', 'bans', 'detections', 'detection', 'lookup']
 
@@ -75,6 +101,11 @@ const FROM_BANS = ['status', 'bans', 'detections', 'detection', 'lookup']
  * as the server last sent them.
  */
 export const state = reactive({
+	/**
+	 * Read-only access: the server answers only what the Overview and
+	 * Incidents tabs show, so nothing else is offered or loaded.
+	 */
+	readOnly: viewer !== null,
 	get status(): Status | null {
 		return status.data
 	},
@@ -109,12 +140,22 @@ export const state = reactive({
 		settingsPayload.data = { settings: settingsPayload.data?.settings ?? [], templates: value }
 	},
 	ownAddress: initial?.ownAddress ?? null,
-	docUrl: initial?.docUrl ?? '',
+	docUrl: loaded?.docUrl ?? '',
 	bruteForceSettingsUrl: initial?.bruteForceSettingsUrl ?? '',
 })
 
 /** The detection filters of the overview; other tabs set them with "Show recent detections" */
-export const detectionFilters = reactive<DetectionFilters>({ check: '', severity: '', user: '', address: '', mode: '' })
+const NO_FILTERS: DetectionFilters = { check: '', severity: '', user: '', address: '', mode: '', review: '', days: '' }
+export const detectionFilters = reactive<DetectionFilters>({ ...NO_FILTERS })
+
+/**
+ * Filter the detections of the overview by these, and nothing else.
+ *
+ * @param filters - The filters to set; none shows everything
+ */
+export function filterDetections(filters: Partial<DetectionFilters> = {}): void {
+	Object.assign(detectionFilters, NO_FILTERS, filters)
+}
 
 /** A detection to open in the overview, from a link or another tab */
 export const openDetectionId = ref<string | null>(null)
@@ -337,6 +378,18 @@ export async function banAdd(ban: { target: string, level: number, duration?: nu
 	const added = await addBan(ban)
 	await invalidate(...FROM_BANS)
 	return added
+}
+
+/**
+ * Lift several blocks; some may fail while the others are lifted.
+ *
+ * @param ids - The blocks
+ * @param note - Why they are lifted
+ */
+export async function banLiftMany(ids: string[], note: string): Promise<LiftedBans> {
+	const result = await liftBans(ids, note)
+	await invalidate(...FROM_BANS)
+	return result
 }
 
 /**

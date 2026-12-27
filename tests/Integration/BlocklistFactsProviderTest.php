@@ -181,6 +181,36 @@ class BlocklistFactsProviderTest extends IntegrationTestCase {
 		$this->assertSame(['drop', 'watch', 'cloud'], $this->queried);
 	}
 
+	public function testAllListsAreLookedUpWithOneQuery(): void {
+		$provider = $this->provider();
+		$this->assertSame(['hosting', 'net:cloud', 'tor', 'net:exits'], $provider->facts(SourceKey::fromIp('192.0.2.77'))->attributes);
+		$this->assertSame(['drop', 'watch', 'cloud', 'exits'], $this->queried);
+		$this->assertSame(2, $this->queries(static fn () => $provider->facts(SourceKey::fromIp('192.0.2.78'))), 'The versions of the lists, then all four lists');
+		$this->assertSame(2, $this->queries(static fn () => $provider->facts(SourceKey::fromIp('2001:db8:5::1'))));
+
+		$this->load('exits', ['2001:db8:bb:1::77']);
+		$this->load('cloud', ['2001:db8:bb:1::/65']);
+		$this->queried = [];
+		$this->assertSame(3, $this->queries(static fn () => $provider->facts(SourceKey::fromIp('2001:db8:bb:1::77'))));
+		$this->assertSame(['drop', 'watch', 'cloud', 'exits', 'cloud', 'exits'], $this->queried, 'Only the lists that split the /64 are asked for the address');
+	}
+
+	public function testWithAMemoryCacheTheListsInUseAreReadOncePerVersion(): void {
+		$cache = $this->addressCache(true);
+		$provider = $this->provider(cache: $cache);
+		$provider->facts(SourceKey::fromIp('8.8.8.1'));
+		$this->assertSame(1, $this->queries(static fn () => $provider->facts(SourceKey::fromIp('8.8.8.2'))), 'Only the ranges');
+
+		// A sync switches the list to a new version, then changes the version of the verdicts.
+		$ranges = Server::get(BlocklistRangeMapper::class);
+		$ranges->writeVersion('drop', 4, [RangeCodec::parseCompact('8.8.8.0/24')]);
+		$state = new ListState(version: 4, previous: 3, ranges: 1);
+		Server::get(StateStore::class)->save('drop', $state);
+		$cache->bump();
+		$this->assertGreaterThan(0, $provider->facts(SourceKey::fromIp('8.8.8.2'))->denyUntil);
+		$this->assertSame(0, $provider->facts(SourceKey::fromIp('198.51.100.7'))->denyUntil, 'Only on the version before');
+	}
+
 	public function testMatchesAreCountedPerListAndDayWithAMemoryCache(): void {
 		$provider = $this->provider(withCache: true);
 		$provider->facts(SourceKey::fromIp('198.51.100.7'));
@@ -261,7 +291,7 @@ class BlocklistFactsProviderTest extends IntegrationTestCase {
 		Server::get(StateStore::class)->save($id, $state);
 	}
 
-	private function provider(bool $withCache = false): BlocklistFactsProvider {
+	private function provider(bool $withCache = false, ?AddressCache $cache = null): BlocklistFactsProvider {
 		$test = $this;
 		$ranges = new class(Server::get(IDBConnection::class), $test) extends BlocklistRangeMapper {
 			public function __construct(
@@ -272,9 +302,9 @@ class BlocklistFactsProviderTest extends IntegrationTestCase {
 			}
 
 			#[\Override]
-			public function findContaining(string $listId, int $version, int $family, string $addressHex): ?array {
-				$this->test->queried($listId);
-				return parent::findContaining($listId, $version, $family, $addressHex);
+			public function lastStartingAtOrBefore(array $versions, int $family, string $addressHex): array {
+				$this->test->queried(array_keys($versions));
+				return parent::lastStartingAtOrBefore($versions, $family, $addressHex);
 			}
 		};
 		return new BlocklistFactsProvider(
@@ -283,14 +313,24 @@ class BlocklistFactsProviderTest extends IntegrationTestCase {
 			$ranges,
 			Server::get(BlocklistMatches::class),
 			$this->appSettings(), $this->checkSettings(),
-			$this->addressCache($withCache),
+			$cache ?? $this->addressCache($withCache),
 			$this->time(),
 			Server::get(LoggerInterface::class),
 		);
 	}
 
-	public function queried(string $listId): void {
-		$this->queried[] = $listId;
+	private function queries(\Closure $work): int {
+		$executed = static fn (): int => (int)Server::get(IDBConnection::class)->getInner()->getStats()['executed'];
+		$before = $executed();
+		$work();
+		return $executed() - $before;
+	}
+
+	/**
+	 * @param list<string> $listIds
+	 */
+	public function queried(array $listIds): void {
+		array_push($this->queried, ...$listIds);
 	}
 
 	/**
@@ -317,6 +357,7 @@ class BlocklistFactsProviderTest extends IntegrationTestCase {
 			$this->time(),
 			new GuardTimer(FixedCaches::none(), $this->time()),
 			Server::get(PendingCounts::class),
+			$this->createMock(ContainerInterface::class),
 		);
 		return [$guard, $context, $resolver];
 	}

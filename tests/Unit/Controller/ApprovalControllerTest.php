@@ -243,6 +243,21 @@ class ApprovalControllerTest extends TestCase {
 		$this->assertSame('dave', $list[1]['displayName']);
 	}
 
+	public function testTheListSaysWhyTheViewerCannotApprove(): void {
+		$service = $this->createMock(ApprovalService::class);
+		$service->method('list')->willReturnCallback(fn (bool $pendingOnly, int $limit, ?string $kind): array => $kind === Approval::KIND_ADMIN_GRANT ? [
+			$this->grant(2, 'bob', 'alice', self::NOW + 60),
+			$this->grant(3, 'dave', 'carol', self::NOW + 60),
+		] : []);
+		$service->method('doubt')->willReturn(new ApprovalException(ApprovalException::CREDENTIALS_CHANGED, '2'));
+		$service->method('othersCanApprove')->willReturn(false);
+		[$theirs, $own] = $this->controller($service)->adminGrants()->getData();
+		$this->assertSame([false, false], [$theirs['canApprove'], $theirs['own']]);
+		$this->assertStringContainsString('Someone else changed the password', $theirs['hint']);
+		$this->assertSame([false, true], [$own['canApprove'], $own['own']]);
+		$this->assertStringContainsString('No other administrator can approve this', $own['hint']);
+	}
+
 	public function testTheListCanBeLimitedToOneKind(): void {
 		$service = $this->createMock(ApprovalService::class);
 		$service->expects($this->exactly(2))->method('list')

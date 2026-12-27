@@ -18,6 +18,8 @@ use OCA\IntrusionDetection\Notification\LoginNotices;
 use OCA\IntrusionDetection\SessionState\ILoginFlowPage;
 use OCA\IntrusionDetection\SessionState\LoginFlowRoute;
 use OCA\IntrusionDetection\WasThisYou\AnswerException;
+use OCA\IntrusionDetection\WasThisYou\AnswerUndo;
+use OCA\IntrusionDetection\WasThisYou\AnswerUndone;
 use OCA\IntrusionDetection\WasThisYou\PersonalDetections;
 use OCA\IntrusionDetection\WasThisYou\WasThisYouService;
 use OCP\AppFramework\Controller;
@@ -49,7 +51,8 @@ use OCP\Util;
  *
  * Only ever the current user's own events. The answers follow
  * {@see WasThisYouService}: "Yes, it was me" needs a recent password
- * confirmation and is refused from the session an event is about. Every
+ * confirmation and is refused from the session an event is about, and so is
+ * taking "No, it was not me" back ({@see AnswerUndo}). Every
  * change is a CSRF-protected POST, rate limited per user.
  */
 #[OpenAPI(scope: OpenAPI::SCOPE_IGNORE)]
@@ -71,6 +74,7 @@ class NoticeController extends Controller implements ILoginFlowPage {
 		private readonly IL10N $l,
 		private readonly SignInHistory $signIns,
 		private readonly AppSettings $settings,
+		private readonly AnswerUndo $undo,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -118,6 +122,23 @@ class NoticeController extends Controller implements ILoginFlowPage {
 		return $this->answer($id, $redirect_url, true);
 	}
 
+	#[NoAdminRequired]
+	#[PasswordConfirmationRequired]
+	#[UserRateLimit(limit: 10, period: 600)]
+	#[FrontpageRoute(verb: 'POST', url: '/notice/{id}/undo', requirements: ['id' => '\d+'])]
+	public function undoDeny(string $id, string $redirect_url = ''): Response {
+		$user = $this->userSession->getUser();
+		if ($user === null || $this->notices->shownSince($user->getUID()) === null) {
+			return $this->continue($redirect_url);
+		}
+		try {
+			$undone = $this->undo->undo($user, $id);
+		} catch (AnswerException $e) {
+			return $this->page($user, $redirect_url, $e->describe($this->l), status: Http::STATUS_BAD_REQUEST);
+		}
+		return $this->page($user, $redirect_url, notice: $this->l->t('You took your answer back, so the question is open again. This is what changed:'), undone: $undone);
+	}
+
 	private function answer(string $id, string $redirectUrl, bool $yes): Response {
 		$user = $this->userSession->getUser();
 		if ($user === null || $this->notices->shownSince($user->getUID()) === null) {
@@ -145,8 +166,9 @@ class NoticeController extends Controller implements ILoginFlowPage {
 
 	/**
 	 * @param list<string> $receipt what Nextcloud did after "No, it was not me"
+	 * @param ?AnswerUndone $undone what taking that answer back did
 	 */
-	private function page(IUser $user, string $redirectUrl, ?string $error = null, ?string $notice = null, int $status = Http::STATUS_OK, array $receipt = []): StandaloneTemplateResponse {
+	private function page(IUser $user, string $redirectUrl, ?string $error = null, ?string $notice = null, int $status = Http::STATUS_OK, array $receipt = [], ?AnswerUndone $undone = null): StandaloneTemplateResponse {
 		$since = $this->notices->shownSince($user->getUID()) ?? 0;
 		$found = $this->personal->find($user, $since, self::MAX);
 		$habits = $found !== [] && $this->settings->personalPageEnabled() ? $this->signIns->read($user, $since, 0)[1] : null;
@@ -154,15 +176,20 @@ class NoticeController extends Controller implements ILoginFlowPage {
 			fn (Detection $d): array => $this->personal->present($d, $user, $habits) + [
 				'denyAction' => $this->urlGenerator->linkToRoute(Application::APP_ID . '.Notice.deny', ['id' => $d->getId()]),
 				'confirmAction' => $this->urlGenerator->linkToRoute(Application::APP_ID . '.Notice.confirm', ['id' => $d->getId()]),
+				'undoAction' => $this->urlGenerator->linkToRoute(Application::APP_ID . '.Notice.undoDeny', ['id' => $d->getId()]),
 			],
 			$found,
 		);
+		// Where the button is not shown, the security page explains it, while there is one.
+		$personalPage = $this->settings->personalPageEnabled();
+		$events = array_map(static fn (array $event): array => ['undoElsewhere' => $personalPage && $event['undoUntil'] !== null && !$event['canUndo']] + $event, $events);
 		Util::addStyle(Application::APP_ID, 'pages');
 		$response = new StandaloneTemplateResponse(Application::APP_ID, self::TEMPLATE, [
 			'events' => $events,
 			'error' => $error,
 			'notice' => $notice,
-			'receipt' => $receipt,
+			'receipt' => $undone->restored ?? $receipt,
+			'kept' => $undone->kept ?? [],
 			'secureAccountUrl' => $receipt === [] ? null : $this->urlGenerator->linkToRoute(Application::APP_ID . '.SecureAccount.page'),
 			'redirect_url' => LocalRedirect::isSafe($redirectUrl, self::EXCLUDED) ? $redirectUrl : '',
 			'continueAction' => $this->urlGenerator->linkToRoute(Application::APP_ID . '.Notice.done'),

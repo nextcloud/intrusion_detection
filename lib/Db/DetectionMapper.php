@@ -87,10 +87,10 @@ class DetectionMapper extends QBMapper {
 	 */
 	public function findList(DetectionFilter $filter): array {
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('*')->from(self::TABLE);
+		$qb->select('d.*')->from(self::TABLE, 'd');
 		$this->applyFilter($qb, $filter);
-		$qb->orderBy('created_at', 'DESC')
-			->addOrderBy('id', 'DESC')
+		$qb->orderBy('d.created_at', 'DESC')
+			->addOrderBy('d.id', 'DESC')
 			->setMaxResults($filter->limit)
 			->setFirstResult($filter->offset);
 		return $this->findEntities($qb);
@@ -98,7 +98,7 @@ class DetectionMapper extends QBMapper {
 
 	public function count(DetectionFilter $filter): int {
 		$qb = $this->db->getQueryBuilder();
-		$qb->select($qb->func()->count('*', 'n'))->from(self::TABLE);
+		$qb->select($qb->func()->count('*', 'n'))->from(self::TABLE, 'd');
 		$this->applyFilter($qb, $filter);
 		$result = $qb->executeQuery();
 		$count = (int)$result->fetchOne();
@@ -149,6 +149,25 @@ class DetectionMapper extends QBMapper {
 			->where($qb->expr()->eq('id', $qb->createNamedParameter($id)))
 			->andWhere($qb->expr()->eq('uid', $qb->createNamedParameter($uid)))
 			->andWhere($qb->expr()->isNull('user_verdict'));
+		return $qb->executeStatement() === 1;
+	}
+
+	/**
+	 * Take the user's answer back, unless it is another one by now or older
+	 * than `$since`. Of several requests at once, one succeeds.
+	 *
+	 * @param Detection::VERDICT_* $verdict
+	 * @return bool whether the detection waits for an answer again
+	 */
+	public function clearVerdict(string $id, string $uid, string $verdict, int $since): bool {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update(self::TABLE)
+			->set('user_verdict', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
+			->set('verdict_at', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id)))
+			->andWhere($qb->expr()->eq('uid', $qb->createNamedParameter($uid)))
+			->andWhere($qb->expr()->eq('user_verdict', $qb->createNamedParameter($verdict)))
+			->andWhere($qb->expr()->gte('verdict_at', $qb->createNamedParameter($since, IQueryBuilder::PARAM_INT)));
 		return $qb->executeStatement() === 1;
 	}
 
@@ -300,39 +319,66 @@ class DetectionMapper extends QBMapper {
 		);
 	}
 
+	/**
+	 * Join only the detections about an account or naming it, each once: the
+	 * union of those recorded for it ({@see DetectionAccountMapper}) and of
+	 * those with it as their own account, which old rows may have without a
+	 * record. Each half is read through its own index, on every database.
+	 */
+	private function joinAccount(IQueryBuilder $qb, string $uid): void {
+		$param = $qb->createNamedParameter($uid);
+		$named = $this->db->getQueryBuilder();
+		$named->select('detection_id')
+			->from(DetectionAccountMapper::TABLE)
+			->where($named->expr()->eq('uid', $param));
+		$own = $this->db->getQueryBuilder();
+		$own->select('id')
+			->from(self::TABLE)
+			->where($own->expr()->eq('uid', $param));
+		$qb->innerJoin('d', $qb->createFunction('(' . $named->getSQL() . ' UNION ' . $own->getSQL() . ')'), 'm', $qb->expr()->eq('m.detection_id', 'd.id'));
+	}
+
 	private function applyFilter(IQueryBuilder $qb, DetectionFilter $filter): void {
 		$expr = $qb->expr();
+		if ($filter->account !== null) {
+			$this->joinAccount($qb, $filter->account);
+		}
 		if ($filter->checkIds !== []) {
-			$qb->andWhere($expr->in('check_id', $qb->createNamedParameter($filter->checkIds, IQueryBuilder::PARAM_STR_ARRAY)));
+			$qb->andWhere($expr->in('d.check_id', $qb->createNamedParameter($filter->checkIds, IQueryBuilder::PARAM_STR_ARRAY)));
 		}
 		if ($filter->severities !== []) {
-			$qb->andWhere($expr->in('severity', $qb->createNamedParameter($filter->severities, IQueryBuilder::PARAM_STR_ARRAY)));
+			$qb->andWhere($expr->in('d.severity', $qb->createNamedParameter($filter->severities, IQueryBuilder::PARAM_STR_ARRAY)));
 		}
 		if ($filter->uid !== null) {
-			$qb->andWhere($expr->eq('uid', $qb->createNamedParameter($filter->uid)));
+			$qb->andWhere($expr->eq('d.uid', $qb->createNamedParameter($filter->uid)));
 		}
 		if ($filter->ip !== null) {
-			$qb->andWhere($expr->eq('ip', $qb->createNamedParameter($filter->ip)));
+			$qb->andWhere($expr->eq('d.ip', $qb->createNamedParameter($filter->ip)));
 		}
 		if ($filter->enforced !== null) {
 			$qb->andWhere($filter->enforced
-				? $expr->eq('enforced', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL))
+				? $expr->eq('d.enforced', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL))
 				: $expr->orX(
-					$expr->eq('enforced', $qb->createNamedParameter(false, IQueryBuilder::PARAM_BOOL)),
-					$expr->isNull('enforced'),
+					$expr->eq('d.enforced', $qb->createNamedParameter(false, IQueryBuilder::PARAM_BOOL)),
+					$expr->isNull('d.enforced'),
 				));
 		}
 		if ($filter->since !== null) {
-			$qb->andWhere($expr->gte('created_at', $qb->createNamedParameter($filter->since, IQueryBuilder::PARAM_INT)));
+			$qb->andWhere($expr->gte('d.created_at', $qb->createNamedParameter($filter->since, IQueryBuilder::PARAM_INT)));
 		}
 		if ($filter->until !== null) {
-			$qb->andWhere($expr->lte('created_at', $qb->createNamedParameter($filter->until, IQueryBuilder::PARAM_INT)));
+			$qb->andWhere($expr->lte('d.created_at', $qb->createNamedParameter($filter->until, IQueryBuilder::PARAM_INT)));
 		}
 		if ($filter->afterId !== null) {
-			$qb->andWhere($expr->gt('id', $qb->createNamedParameter($filter->afterId)));
+			$qb->andWhere($expr->gt('d.id', $qb->createNamedParameter($filter->afterId)));
 		}
 		if ($filter->answered !== null) {
-			$qb->andWhere($filter->answered ? $expr->isNotNull('user_verdict') : $expr->isNull('user_verdict'));
+			$qb->andWhere($filter->answered ? $expr->isNotNull('d.user_verdict') : $expr->isNull('d.user_verdict'));
+		}
+		if ($filter->review !== null) {
+			$qb->andWhere($filter->review === DetectionFilter::REVIEW_OPEN
+				? $expr->isNull('review')
+				: $expr->eq('review', $qb->createNamedParameter($filter->review)));
 		}
 	}
 }

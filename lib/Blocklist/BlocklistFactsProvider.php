@@ -25,10 +25,12 @@ use Psr\Log\LoggerInterface;
 /**
  * What the downloaded lists say about an address, for its verdict.
  *
- * Runs only when a verdict is resolved (a cold cache), with one indexed
- * query per enabled list that has a synced version (for IPv6 it asks for
- * the whole /64 the verdict is cached for, and only when a list splits the
- * /64 also for the address itself):
+ * Runs only when a verdict is resolved (a cold cache), with one query for
+ * all enabled lists that have a synced version, an index lookup per list
+ * (for IPv6 it asks for the whole /64 the verdict is cached for, and only
+ * when lists split the /64 once more for the address itself). Which version
+ * of each list is in use is kept in the memory cache with the verdicts:
+ * switching a list to another version drops both.
  * - a blocklist in Protect (and the check in Protect) refuses the address,
  *   with the list's reference;
  * - a blocklist in Observe, or any blocklist while the check only observes,
@@ -47,6 +49,9 @@ use Psr\Log\LoggerInterface;
  * nothing is counted then, to avoid a database write per request.
  */
 class BlocklistFactsProvider implements IAddressFactsProvider {
+	/** The versions of the lists in the {@see AddressCache} */
+	private const VERSIONS = 'list-versions';
+
 	public function __construct(
 		private readonly SourceRepository $sources,
 		private readonly StateStore $states,
@@ -76,19 +81,13 @@ class BlocklistFactsProvider implements IAddressFactsProvider {
 		if ($enabled === []) {
 			return new AddressFacts();
 		}
-		$states = $this->states->all();
+		$versions = $this->addressCache->remember(self::VERSIONS, $this->versions(...));
 		$mode = null;
 		$attributesUsed = null;
-		$hex = RangeCodec::addressHex($source);
-		$slash64 = $source->family === 6 ? RangeCodec::parse($source->ipKey) : null;
-		$perAddress = false;
-		$now = $this->timeFactory->getTime();
-		$denyUntil = 0;
-		$reference = '';
-		$attributes = [];
-		$matched = [];
+		$lists = [];
+		$lookUp = [];
 		foreach ($enabled as $list) {
-			$version = ($states[$list->id] ?? null)?->version;
+			$version = $versions[$list->id] ?? null;
 			if ($version === null) {
 				continue;
 			}
@@ -103,16 +102,17 @@ class BlocklistFactsProvider implements IAddressFactsProvider {
 					continue;
 				}
 			}
-			if ($slash64 !== null) {
-				$covered = $this->slash64Match($list->id, $version, $slash64['start'], $slash64['end']);
-				if ($covered === null) {
-					$perAddress = true;
-					$covered = $this->ranges->findContaining($list->id, $version, $source->family, $hex) !== null;
-				}
-				if (!$covered) {
-					continue;
-				}
-			} elseif ($this->ranges->findContaining($list->id, $version, $source->family, $hex) === null) {
+			$lists[] = $list;
+			$lookUp[$list->id] = $version;
+		}
+		[$listed, $perAddress] = $this->listed($lookUp, $source);
+		$now = $this->timeFactory->getTime();
+		$denyUntil = 0;
+		$reference = '';
+		$attributes = [];
+		$matched = [];
+		foreach ($lists as $list) {
+			if (!isset($listed[$list->id])) {
 				continue;
 			}
 			$matched[] = $list->id;
@@ -137,19 +137,48 @@ class BlocklistFactsProvider implements IAddressFactsProvider {
 	}
 
 	/**
-	 * Whether a list covers a whole /64 (true), none of it (false), or only
-	 * part of it (null: then the answer depends on the address). One query,
-	 * like the lookup of a single address.
+	 * Which lists contain the address, and whether that holds for this
+	 * address only, not for its whole /64.
+	 *
+	 * @param array<string, int> $versions by list id
+	 * @return array{array<string, true>, bool}
 	 */
-	private function slash64Match(string $listId, int $version, string $first, string $last): ?bool {
-		$range = $this->ranges->findLastStartingAtOrBefore($listId, $version, 6, $last);
-		if ($range === null || strcmp($range['end'], $first) < 0) {
-			return false;
+	private function listed(array $versions, SourceKey $source): array {
+		$hex = RangeCodec::addressHex($source);
+		if ($source->family !== 6) {
+			return [$this->containing($versions, $source->family, $hex), false];
 		}
-		if (strcmp($range['start'], $first) <= 0 && strcmp($range['end'], $last) >= 0) {
-			return true;
+		$slash64 = RangeCodec::parse($source->ipKey);
+		$listed = [];
+		$split = [];
+		foreach ($this->ranges->lastStartingAtOrBefore($versions, 6, $slash64['end']) as $id => $range) {
+			if (strcmp($range['end'], $slash64['start']) < 0) {
+				continue;
+			}
+			if (strcmp($range['start'], $slash64['start']) <= 0 && strcmp($range['end'], $slash64['end']) >= 0) {
+				$listed[$id] = true;
+			} else {
+				// The list has only a part of the /64: the answer depends on the address.
+				$split[$id] = $versions[$id];
+			}
 		}
-		return null;
+		return [$listed + $this->containing($split, 6, $hex), $split !== []];
+	}
+
+	/**
+	 * @param array<string, int> $versions by list id
+	 * @return array<string, true> the lists with a range that contains the address
+	 */
+	private function containing(array $versions, int $family, string $hex): array {
+		$ranges = $this->ranges->lastStartingAtOrBefore($versions, $family, $hex);
+		return array_fill_keys(array_keys(array_filter($ranges, static fn (array $range): bool => strcmp($range['end'], $hex) >= 0)), true);
+	}
+
+	/**
+	 * @return array<string, int> the version in use of every synced list
+	 */
+	private function versions(): array {
+		return array_filter(array_map(static fn (ListState $state): ?int => $state->version, $this->states->all()), static fn (?int $version): bool => $version !== null);
 	}
 
 	/**

@@ -12,15 +12,18 @@ namespace OCA\IntrusionDetection\AdminChange;
 use OCA\IntrusionDetection\Check\CheckRegistry;
 use OCA\IntrusionDetection\Check\Checks\AdminChange\AdminChange;
 use OCA\IntrusionDetection\Config\AppSettings;
+use OCA\IntrusionDetection\Config\CheckSettings;
 use OCA\IntrusionDetection\Config\GlobalSettings;
 use OCA\IntrusionDetection\Configure\SettingsEditor;
 use OCA\IntrusionDetection\Db\Approval;
 use OCA\IntrusionDetection\Definition\InvalidParamException;
 use OCA\IntrusionDetection\Definition\Mode;
+use OCA\IntrusionDetection\Definition\ResponseType;
 
 /**
  * The settings changes that would switch the four-eyes approval of new
- * administrators off. While it is on, such a change from the admin page or
+ * administrators off, or stop the admin change alerts that tell the others
+ * about it. While the approval is on, such a change from the admin page or
  * the API waits for the approval of a second administrator
  * ({@see ApprovalService::hold()}), and is made when one approves. occ is
  * not held: whoever can run it controls the server, and the change is
@@ -28,6 +31,7 @@ use OCA\IntrusionDetection\Definition\Mode;
  *
  * The approval ends when the master switch, the approval setting or the
  * Protect mode of the admin change check ends ({@see AdminGrantGate::isRequired()}).
+ * The alerts end when that check no longer notifies the administrators.
  * With the config.php lock, nothing that would end it can be changed at
  * all, so nothing is held. A change is held whole, with every other value it carries, so that it is
  * made as asked or not at all. It is one of:
@@ -47,6 +51,7 @@ class HeldChanges {
 
 	public function __construct(
 		private readonly AdminGrantGate $gate,
+		private readonly CheckSettings $settings,
 		private readonly GlobalSettings $globals,
 		private readonly CheckRegistry $registry,
 		private readonly SettingsEditor $editor,
@@ -60,7 +65,7 @@ class HeldChanges {
 	 * @param HeldChange $change
 	 */
 	public function needsApproval(array $change): bool {
-		return $this->gate->isRequired() && !$this->appSettings->isLocked() && $this->endsApproval($change);
+		return $this->gate->isRequired() && !$this->appSettings->isLocked() && ($this->endsApproval($change) || $this->endsAlerts($change));
 	}
 
 	/**
@@ -95,6 +100,29 @@ class HeldChanges {
 			]) || $this->registry->get(AdminChange::ID)->defaultMode !== Mode::Protect,
 			default => false,
 		};
+	}
+
+	/**
+	 * Whether the administrators would no longer be told about
+	 * administration changes. Putting the check back to its defaults never
+	 * does that: they notify.
+	 *
+	 * @param HeldChange $change
+	 */
+	private function endsAlerts(array $change): bool {
+		return $change['op'] === self::CHECK
+			&& ($change['check'] ?? '') === AdminChange::ID
+			&& self::dropsAlerts($change)
+			&& $this->settings->hasResponse(AdminChange::ID, ResponseType::NotifyAdmin);
+	}
+
+	/**
+	 * Whether a change sets the responses without telling the administrators.
+	 *
+	 * @param HeldChange $change
+	 */
+	public static function dropsAlerts(array $change): bool {
+		return isset($change['responses']) && !in_array(ResponseType::NotifyAdmin->value, $change['responses'], true);
 	}
 
 	/**

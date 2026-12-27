@@ -38,7 +38,7 @@ export default defineConfig([
 			'js/',
 			'l10n/',
 			'src/types/openapi/',
-			'tests/',
+			'tests/fixtures/',
 			'vendor/',
 		],
 	},

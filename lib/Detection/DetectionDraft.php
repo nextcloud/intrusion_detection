@@ -29,6 +29,8 @@ final class DetectionDraft {
 	public const MERGE_SOURCE = 'source';
 	public const MERGE_USER = 'user';
 	public const MERGE_SOURCE_USER = 'source_user';
+	/** Per network (/24 or /64) and account */
+	public const MERGE_NETWORK_USER = 'network_user';
 	public const MERGE_SHARE = 'share';
 	/** Per address and share */
 	public const MERGE_SOURCE_SHARE = 'source_share';
@@ -58,6 +60,7 @@ final class DetectionDraft {
 	 * @param ?int $tokenId the id of the app password or token involved, for the revoke_token response
 	 * @param bool $lure the request is a possible lure ({@see \OCA\IntrusionDetection\Net\FetchMetadata}): the ban response spares `$source`, for the checks that honour lures
 	 * @param ?ModeState $mode the mode to record and answer it in instead of the check's: for a check with a second mode, and for detections the check's mode must not hold back
+	 * @param ?list<ResponseType> $responses the responses to answer it with instead of the check's configured ones: for a change of the settings, which is answered by those before it
 	 * @param bool $final the detection answers its signal on its own: the detectors after this one do not run ({@see \OCA\IntrusionDetection\Signal\SignalDispatcher})
 	 */
 	public function __construct(
@@ -76,6 +79,7 @@ final class DetectionDraft {
 		public readonly bool $lure = false,
 		public readonly ?ModeState $mode = null,
 		public readonly bool $final = false,
+		public readonly ?array $responses = null,
 	) {
 		$this->facts = $facts?->toArray() ?? [];
 		$this->typedFacts = $facts;
@@ -187,6 +191,7 @@ final class DetectionDraft {
 			self::MERGE_SOURCE => [$this->source?->ipKey],
 			self::MERGE_USER => [$this->uid],
 			self::MERGE_SOURCE_USER => [$this->source?->ipKey, $this->uid],
+			self::MERGE_NETWORK_USER => [$this->source?->netKey, $this->uid],
 			self::MERGE_SHARE => [$this->shareId === null ? null : (string)$this->shareId],
 			self::MERGE_SOURCE_SHARE => [$this->source?->ipKey, $this->shareId === null ? null : (string)$this->shareId],
 			self::MERGE_TOKEN => [$this->uid, ($this->tokenId ?? $this->sessionTokenId) === null ? null : (string)($this->tokenId ?? $this->sessionTokenId)],
