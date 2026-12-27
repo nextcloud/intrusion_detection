@@ -23,8 +23,8 @@ class FreshRequestBenchmarkTest extends IntegrationTestCase {
 	private const MAX_APP_CLASSES = 45;
 	/** Before PHP 8.4, core cannot build services lazily and loads their dependencies, too */
 	private const MAX_APP_CLASSES_NOT_LAZY = 48;
-	/** With a memory cache, the guard also looks for a credential used in two places */
-	private const MAX_EXTRA_CLASSES_WITH_CACHE = 9;
+	/** With a memory cache, the guard also looks for a credential used in two places, which needs the services PHP 8.4 leaves out otherwise */
+	private const MAX_APP_CLASSES_WITH_CACHE = 57;
 	/** A generous bound for slow test machines; a new process measured about 1 ms without opcache */
 	private const SETTINGS_BUDGET_US = 25000;
 
@@ -40,8 +40,11 @@ class FreshRequestBenchmarkTest extends IntegrationTestCase {
 		$this->assertSame([], $checks, 'no check, step-up reason or explanation class is loaded');
 		$this->assertNotContains('OCA\\IntrusionDetection\\Definition\\CheckDefinition', $result['classes']);
 		$this->assertContains('OCA\\IntrusionDetection\\Config\\LexiconData', $result['classes']);
-		$max = (PHP_VERSION_ID >= 80400 ? self::MAX_APP_CLASSES : self::MAX_APP_CLASSES_NOT_LAZY)
-			+ ($this->newProcessHasCache() ? self::MAX_EXTRA_CLASSES_WITH_CACHE : 0);
+		$max = match (true) {
+			$this->newProcessHasCache() => self::MAX_APP_CLASSES_WITH_CACHE,
+			PHP_VERSION_ID >= 80400 => self::MAX_APP_CLASSES,
+			default => self::MAX_APP_CLASSES_NOT_LAZY,
+		};
 		$this->assertLessThanOrEqual($max, $result['app_classes'], implode(', ', $result['classes']));
 		$this->assertLessThan(self::SETTINGS_BUDGET_US, $result['settings_us']);
 		$this->assertLessThanOrEqual(2, $result['queries'], 'a cold address verdict is one query per enabled source');
