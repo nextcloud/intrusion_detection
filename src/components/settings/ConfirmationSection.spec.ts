@@ -11,6 +11,7 @@ import { nextTick } from 'vue'
 import ConfirmationSection from './ConfirmationSection.vue'
 import { approveRequest, fetchConfirmation, fetchSettings, fetchUnconfirmableAccounts, fetchWaitingLogins, rejectRequest, setConfirmationPreset, updateSettings } from '../../services/api.ts'
 import { state } from '../../store.ts'
+import { openFolds } from '../../tests/folds.ts'
 
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 
@@ -74,13 +75,16 @@ const WAITING: LoginApproval[] = [
  * @param value - What the API returns
  * @param waiting - The logins that wait for an administrator
  */
-async function mountTab(value = overview(), waiting = WAITING) {
+async function mountTab(value = overview(), waiting = WAITING, { folded = false } = {}) {
 	vi.mocked(fetchConfirmation).mockResolvedValue(value)
 	vi.mocked(fetchWaitingLogins).mockResolvedValue(waiting)
 	vi.mocked(fetchSettings).mockResolvedValue({ settings: state.settings, templates: state.templates })
 	const wrapper = mount(ConfirmationSection, { attachTo: document.body })
 	mounted.push(wrapper)
 	await flushPromises()
+	if (!folded) {
+		await openFolds(wrapper)
+	}
 	return wrapper
 }
 
@@ -111,7 +115,24 @@ describe('the login confirmation section', () => {
 		document.body.innerHTML = ''
 	})
 
-	test('it starts with one decision, two switches and the accounts that cannot confirm; the fine control is collapsed', async () => {
+	test('each topic is one line that says how it is set', async () => {
+		const wrapper = await mountTab(overview(), [], { folded: true })
+		const lines = wrapper.findAll('[data-test="fold-toggle"]')
+		expect(lines.length).toBeGreaterThan(3)
+		expect(lines.every((line) => line.attributes('aria-expanded') === 'false')).toBe(true)
+		expect(lines[0]!.text()).toContain('Recommended')
+		expect(wrapper.text()).toContain('37 accounts')
+		for (const hidden of ['preset', 'policies', 'methods']) {
+			expect(wrapper.find(`[data-test="${hidden}"]`).exists(), hidden).toBe(false)
+		}
+	})
+
+	test('a login that waits for an administrator opens its section', async () => {
+		const wrapper = await mountTab(overview(), WAITING, { folded: true })
+		expect(wrapper.get('#settings-approvals [data-test="fold-toggle"]').attributes('aria-expanded')).toBe('true')
+	})
+
+	test('one decision, two switches and the accounts that cannot confirm', async () => {
 		const wrapper = await mountTab()
 		const options = wrapper.get('[data-test="preset"]').findAll('input[type="radio"]')
 		expect(options.map((o) => o.attributes('value'))).toEqual(['recommended', 'refuse', 'allow'])
@@ -119,10 +140,6 @@ describe('the login confirmation section', () => {
 		expect(wrapper.text()).toContain('Remember devices')
 		expect(wrapper.text()).toContain('Administrators can approve logins')
 		expect(wrapper.get('[data-test="users-count"]').text()).toContain('37 of 200 active accounts have no way to confirm a login')
-		expect(wrapper.find('[data-test="policies"]').exists()).toBe(false)
-		expect(wrapper.get('[data-test="reasons-toggle"] button').attributes('aria-expanded')).toBe('false')
-		expect(wrapper.find('[data-test="methods"]').exists()).toBe(false)
-		expect(wrapper.text()).not.toContain('Email codes are valid for')
 		expect(wrapper.find('[data-test="users-without"]').exists()).toBe(true)
 	})
 
@@ -216,7 +233,6 @@ describe('the login confirmation section', () => {
 
 	test('shows the methods in the order they are tried, with their state', async () => {
 		const wrapper = await mountTab()
-		await wrapper.get('[data-test="confirmation-more"] button').trigger('click')
 		const steps = wrapper.get('[data-test="methods"]').findAll('li')
 		expect(steps.map((s) => s.attributes('data-method'))).toEqual(['second_factor', 'known_device', 'email_code', 'admin_approval'])
 		expect(steps[2]!.text()).toContain('Not available')
@@ -226,8 +242,6 @@ describe('the login confirmation section', () => {
 
 	test('it edits the reasons in their table and says the time limits in their own cards', async () => {
 		const wrapper = await mountTab()
-		await wrapper.get('[data-test="reasons-toggle"] button').trigger('click')
-		await wrapper.get('[data-test="confirmation-more"] button').trigger('click')
 		expect(wrapper.get('[data-test="policies"]').text()).toContain('Login from an attacking address')
 		expect(wrapper.get('[data-test="confirmation-times"]').text()).toBe('Email codes are valid for 10 minutes.')
 		expect(wrapper.get('[data-test="known-device-time"]').text()).toBe('A remembered browser that is not used for 180 days is forgotten.')

@@ -42,6 +42,7 @@ const modes: Mode[] = ['off', 'observe', 'protect']
 
 <style module>
 .modeSwitch {
+	composes: calmRadios from '../../styles/shared.module.css';
 	flex: 0 0 auto;
 	min-width: 0;
 }

@@ -28,7 +28,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 
 /**
- * The firewall export and the blocklists on the Blocks tab. Administrators
+ * The firewall export and the blocklists on the admin page. Administrators
  * only; every change needs a recent password confirmation and is audited.
  *
  * The export directory is deliberately not settable here: it is read from

@@ -20,7 +20,7 @@ import { useAction } from '../../composables/useAction.ts'
 import { modeLabel, saveCheck, state } from '../../store.ts'
 import { useBlocklists } from '../../stores/blocks.ts'
 import { APP_ID } from '../../utils/format.ts'
-import { t } from '../../utils/l10n.ts'
+import { n, t } from '../../utils/l10n.ts'
 
 const { data, error: loadError } = useBlocklists({ failure: () => t(APP_ID, 'The lists could not be loaded. Please reload the page.') })
 const adding = ref(false)
@@ -50,10 +50,13 @@ function observeWith(which: 'check' | 'networkCheck') {
 		fallback: t(APP_ID, 'The mode could not be changed. Please try again.'),
 	})
 }
+
+/** How the section is set, while it is folded */
+const summary = computed(() => data.value === null ? '' : n(APP_ID, '%n list on', '%n lists on', lists.value.filter((l) => l.enabled).length))
 </script>
 
 <template>
-	<SectionCard :heading="t(APP_ID, 'Blocklists and network lists')" :icon="mdiPlaylistRemove">
+	<SectionCard :heading="t(APP_ID, 'Blocklists and network lists')" :icon="mdiPlaylistRemove" :summary="summary">
 		<template #description>
 			{{ t(APP_ID, 'Lists that others publish. Nextcloud downloads the ones you switch on and checks against its own copy, so nothing about your users is sent anywhere.') }}
 		</template>

@@ -129,7 +129,7 @@ function clear() {
 			<NcTextField
 				v-model="query"
 				:class="$style.lookup__field"
-				:label="t(APP_ID, 'Address or account')"
+				:label="t(APP_ID, 'Look up an address, an account or the reference of a block')"
 				:placeholder="t(APP_ID, 'e.g. {example}', { example: t(APP_ID, 'K7Q2-MPXA, 203.0.113.7 or alice') })"
 				:showTrailingButton="query !== ''"
 				:trailingButtonLabel="t(APP_ID, 'Clear')"
@@ -143,17 +143,13 @@ function clear() {
 					<NcIconSvgWrapper :path="mdiClose" :size="20" />
 				</template>
 			</NcTextField>
-			<NcButton type="submit" variant="secondary" :disabled="query.trim() === '' || searching">
+			<NcButton type="submit" variant="tertiary" :disabled="query.trim() === '' || searching">
 				<template v-if="searching" #icon>
 					<NcLoadingIcon />
 				</template>
 				{{ t(APP_ID, 'Look up') }}
 			</NcButton>
 		</form>
-		<p :class="$style.lookup__hint">
-			{{ t(APP_ID, 'A blocked visitor sees a reference such as K7Q2-MPXA. Type it here to see the block and why it happened.') }}
-		</p>
-
 		<NcNoteCard v-if="error" type="error" :text="error" />
 
 		<section
@@ -260,12 +256,6 @@ function clear() {
 
 .lookup__form > :last-child {
 	flex: 0 0 auto;
-}
-
-.lookup__hint {
-	composes: muted from '../../styles/shared.module.css';
-	margin: 0;
-	font-size: 0.9em;
 }
 
 .result {

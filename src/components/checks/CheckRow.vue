@@ -33,11 +33,11 @@ watch(() => props.open, (open) => {
 
 const { mode, saving, missingRequirement, change } = useCheckMode(() => props.check)
 
-/** How often the check fired in the last days, from the hourly totals */
+/** How often the check fired in the last days, from the hourly totals; nothing to say when it did not */
 const fired = computed(() => {
 	const { detections, days } = props.check.stats
 	return detections === 0
-		? n(APP_ID, 'Quiet in the last %n day', 'Quiet in the last %n days', days)
+		? null
 		: n(APP_ID, 'Fired %n time in the last {days} days', 'Fired %n times in the last {days} days', detections, { days })
 })
 
@@ -76,8 +76,8 @@ const effectiveNote = computed(() => {
 				<p :class="$style.row__summary">
 					{{ check.texts.summary }}
 				</p>
-				<p :class="$style.row__meta">
-					<span :class="{ [$style.row__fired]: check.stats.detections > 0 }" data-test="check-fired">{{ fired }}</span>
+				<p v-if="fired || effectiveNote" :class="$style.row__meta">
+					<span v-if="fired" data-test="check-fired">{{ fired }}</span>
 					<span v-if="effectiveNote" :class="$style.row__note" :title="missingRequirement?.text">
 						<NcIconSvgWrapper
 							v-if="missingRequirement"
@@ -146,7 +146,7 @@ const effectiveNote = computed(() => {
 .row__name {
 	margin: 0;
 	font-size: 1em;
-	font-weight: 700;
+	font-weight: 600;
 }
 
 .row_off .row__name {
@@ -166,11 +166,6 @@ const effectiveNote = computed(() => {
 	gap: 0 var(--ids-space-3);
 	margin: var(--ids-space-1) 0 0;
 	font-size: 0.9em;
-}
-
-.row__fired {
-	color: var(--color-main-text);
-	font-weight: 600;
 }
 
 .row__note {
@@ -198,8 +193,8 @@ const effectiveNote = computed(() => {
 	border: none;
 	border-radius: var(--border-radius-element);
 	background: transparent;
-	color: var(--color-main-text);
-	font-weight: 600;
+	color: var(--color-text-maxcontrast);
+	font-weight: normal;
 	cursor: pointer;
 }
 

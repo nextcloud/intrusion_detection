@@ -12,6 +12,7 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import LiftBanDialog from '../components/blocks/LiftBanDialog.vue'
+import ShowMore from '../components/common/ShowMore.vue'
 import SkeletonBlock from '../components/common/SkeletonBlock.vue'
 import AdminGrantRequests from '../components/confirmation/AdminGrantRequests.vue'
 import PendingApprovals from '../components/confirmation/PendingApprovals.vue'
@@ -24,7 +25,7 @@ import StatusBanner from '../components/StatusBanner.vue'
 import { adminGrants, decidableLogins, openDetectionId, state } from '../store.ts'
 import { useDailyStats, useLearningRecap } from '../stores/overview.ts'
 import { APP_ID } from '../utils/format.ts'
-import { t } from '../utils/l10n.ts'
+import { n, t } from '../utils/l10n.ts'
 
 /** The recap of the running learning period is looked up this often (ms) */
 const RECAP_POLL = 60_000
@@ -81,24 +82,13 @@ watch(openDetectionId, async (id) => {
 			</template>
 		</ProblemList>
 
-		<div :class="$style.overview__main">
-			<div id="overview-detections" :class="[$style.card, $style.overview__detections]">
-				<DetectionList @lift="liftTarget = $event" />
-			</div>
-
-			<section :class="$style.card" aria-labelledby="ids-lookup-heading">
-				<h3 id="ids-lookup-heading" :class="$style.card__heading">
-					{{ t(APP_ID, 'Look up an address or account') }}
-				</h3>
-				<LookupBox @openDetection="openDetection" @lift="liftTarget = $event" />
-			</section>
+		<div id="overview-detections" :class="[$style.card, $style.overview__detections]">
+			<DetectionList @lift="liftTarget = $event">
+				<template #search>
+					<LookupBox @openDetection="openDetection" @lift="liftTarget = $event" />
+				</template>
+			</DetectionList>
 		</div>
-
-		<ProblemList
-			v-if="tips.length > 0"
-			:heading="t(APP_ID, 'Tips')"
-			:problems="tips"
-			data-test="overview-tips" />
 
 		<section
 			:class="$style.card"
@@ -124,18 +114,19 @@ watch(openDetectionId, async (id) => {
 			<DetectionChart v-else :days="stats.days" />
 		</section>
 
+		<ShowMore
+			v-if="tips.length > 0"
+			:label="n(APP_ID, '%n tip for this server', '%n tips for this server', tips.length)"
+			data-test="overview-tips">
+			<ProblemList :heading="t(APP_ID, 'Tips')" :problems="tips" />
+		</ShowMore>
+
 		<LiftBanDialog :bans="liftTarget ? [liftTarget] : []" @close="liftTarget = null" />
 	</div>
 </template>
 
 <style module>
 .overview {
-	display: flex;
-	flex-direction: column;
-	gap: var(--ids-space-5);
-}
-
-.overview__main {
 	display: flex;
 	flex-direction: column;
 	gap: var(--ids-space-5);

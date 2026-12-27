@@ -17,6 +17,7 @@ import { approvableGrants, decidableLogins, filterDetections, openDetectionId, s
 import { resolveLink } from '../utils/deepLinks.ts'
 import { APP_ID } from '../utils/format.ts'
 import { t } from '../utils/l10n.ts'
+import { unfold } from '../utils/unfold.ts'
 
 const activeTab = ref('overview')
 /** The tabs this person may use */
@@ -44,6 +45,8 @@ async function scrollToSection(section: string) {
 		}
 		const element = document.getElementById(section)
 		if (element) {
+			unfold(element)
+			await nextTick()
 			element.scrollIntoView({ block: 'start', behavior: 'smooth' })
 			return
 		}
@@ -146,6 +149,7 @@ onBeforeUnmount(() => {
 						v-if="state.status"
 						:class="$style.page__strip"
 						:status="state.status"
+						:hideAttention="currentTab.id === 'overview'"
 						:waiting="decidableLogins.length + approvableGrants.length"
 						@attention="showAttention" />
 					<p v-if="state.readOnly" :class="$style.page__readOnly" data-test="read-only">

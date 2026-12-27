@@ -34,8 +34,6 @@ const label = computed(() => severityLabel(props.severity))
 	align-items: center;
 	gap: var(--ids-space-1-5);
 	padding-block: var(--ids-space-half);
-	padding-inline: var(--ids-space-2);
-	border: 1px solid color-mix(in srgb, var(--pill-tint) 40%, var(--color-main-background));
 	border-radius: var(--border-radius-pill, 100px);
 	color: var(--pill-color);
 	font-size: 0.85em;
@@ -53,6 +51,7 @@ const label = computed(() => severityLabel(props.severity))
 /* Only what needs attention has a colour */
 .pill_high,
 .pill_critical {
+	padding-inline: var(--ids-space-2);
 	background-color: color-mix(in srgb, var(--pill-tint) 16%, var(--color-main-background));
 	font-weight: 600;
 }

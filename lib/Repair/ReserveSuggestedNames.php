@@ -45,7 +45,7 @@ class ReserveSuggestedNames implements IRepairStep {
 		} catch (\Throwable $e) {
 			// A user backend that cannot be asked, such as an unreachable LDAP server, must not stop the installation.
 			$this->logger->warning('Intrusion detection could not reserve the suggested login names', ['exception' => $e]);
-			$output->warning('No login names were reserved; reserve them on the Blocks tab.');
+			$output->warning('No login names were reserved; reserve them on the Traps and lists tab.');
 			return;
 		}
 		if ($reserved !== []) {

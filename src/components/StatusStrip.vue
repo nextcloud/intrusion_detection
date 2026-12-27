@@ -18,6 +18,8 @@ const props = defineProps<{
 	status: Status
 	/** Logins that wait for this administrator's approval */
 	waiting?: number
+	/** On the Overview, which lists it already */
+	hideAttention?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -51,7 +53,7 @@ const attention = computed(() => props.status.problems.filter((problem) => probl
 		</span>
 		<span :class="$style.strip__sentence">{{ sentence }}</span>
 		<button
-			v-if="attention > 0"
+			v-if="attention > 0 && !hideAttention"
 			type="button"
 			:class="$style.strip__link"
 			@click="emit('attention')">

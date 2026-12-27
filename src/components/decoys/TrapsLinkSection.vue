@@ -48,11 +48,11 @@ const summary = computed(() => {
 			{{ summary }}
 		</p>
 		<div>
-			<NcButton variant="secondary" href="#blocks-decoys">
+			<NcButton variant="secondary" href="#traps-decoys">
 				<template #icon>
 					<NcIconSvgWrapper :path="mdiArrowRight" />
 				</template>
-				{{ t(APP_ID, 'Manage them on the Blocks tab') }}
+				{{ t(APP_ID, 'Manage them on the Traps and lists tab') }}
 			</NcButton>
 		</div>
 	</fieldset>

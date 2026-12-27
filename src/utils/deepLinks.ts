@@ -15,7 +15,7 @@ export interface LinkTarget {
 }
 
 /** The tabs of the page */
-const TABS = ['overview', 'protection', 'blocks', 'settings', 'incidents']
+const TABS = ['overview', 'incidents', 'blocks', 'protection', 'traps', 'settings']
 
 /**
  * Tabs and sections the page had before, and where their content is now.
@@ -23,7 +23,11 @@ const TABS = ['overview', 'protection', 'blocks', 'settings', 'incidents']
  */
 const MOVED: Record<string, string> = {
 	checks: 'protection',
-	decoys: 'blocks-decoys',
+	decoys: 'traps-decoys',
+	'blocks-lists': 'traps-lists',
+	'blocks-decoys': 'traps-decoys',
+	'blocks-reserved': 'traps-reserved',
+	'blocks-trap-paths': 'traps-paths',
 	notifications: 'settings-notifications',
 	confirmation: 'settings-confirmation',
 	approvals: 'settings-approvals',
@@ -39,7 +43,7 @@ const SECTION = /^([a-z]+)-[a-z0-9-]{1,64}$/
  * Resolve a link of the page, with or without "#":
  *
  * - a tab: `#protection`, `#incidents`;
- * - a section, by its element id: `#settings-privacy`, `#blocks-decoys`;
+ * - a section, by its element id: `#settings-privacy`, `#traps-decoys`;
  * - a check: `#protection/credential_stuffing`;
  * - a detection: `#detection-470938541726507008`;
  * - the detections of a check: `#detections/credential_stuffing`;

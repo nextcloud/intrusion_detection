@@ -7,6 +7,7 @@ import type { FirewallExport } from '../../types.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
+import SectionCard from '../common/SectionCard.vue'
 import FirewallExportPanel from './FirewallExportPanel.vue'
 import { fetchExport } from '../../services/api.ts'
 
@@ -50,7 +51,7 @@ describe('FirewallExportPanel', () => {
 	test('does not mention servers when there is one', async () => {
 		const wrapper = await panel([node('web1', now, true)])
 		expect(wrapper.find('[data-test="export-nodes"]').exists()).toBe(false)
-		expect(wrapper.text()).toContain('Writing')
+		expect(wrapper.getComponent(SectionCard).props('summary')).toBe('Writing')
 	})
 
 	test('lists the servers of a cluster', async () => {
@@ -58,7 +59,7 @@ describe('FirewallExportPanel', () => {
 		const servers = wrapper.find('[data-test="export-nodes"]')
 		expect(servers.findAll('li').map((li) => li.find('code').text())).toEqual(['web1', 'web2'])
 		expect(servers.text()).not.toContain('occ')
-		expect(wrapper.text()).toContain('Writing')
+		expect(wrapper.getComponent(SectionCard).props('summary')).toBe('Writing')
 	})
 
 	test('says which server has no files or fails', async () => {

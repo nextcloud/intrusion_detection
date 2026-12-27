@@ -6,9 +6,9 @@
 <script setup lang="ts">
 import { mdiCloudUploadOutline, mdiDatabaseOutline, mdiScaleBalance } from '@mdi/js'
 import { computed } from 'vue'
-import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import LiveSentence from '../checks/LiveSentence.vue'
+import FoldList from '../common/FoldList.vue'
 import SectionCard from '../common/SectionCard.vue'
 import SettingsGroup from '../common/SettingsGroup.vue'
 import ShowMore from '../common/ShowMore.vue'
@@ -47,123 +47,122 @@ const activeOutgoing = computed(() => data.value?.outgoing.filter((item) => item
 		</div>
 
 		<template v-else>
-			<SectionCard
-				level="h4"
-				:heading="t(APP_ID, 'What Nextcloud keeps')"
-				:icon="mdiDatabaseOutline"
-				data-test="privacy-kept">
-				<p :class="$style.summary" data-test="privacy-retention">
-					{{ n(APP_ID, 'Detections, logins and security changes are kept for %n day.', 'Detections, logins and security changes are kept for %n days.', days('retention_detections_days')) }}
-					{{ t(APP_ID, 'Everything the checks keep is deleted automatically when its time is up.') }}
-				</p>
-				<SettingsGroup :settings="retentionSettings">
-					<template #default="{ fill, changed }">
-						<ShowMore
-							:label="t(APP_ID, 'Show what is stored, why and for how long')"
-							:note="n(APP_ID, '%n kind of data', '%n kinds of data', data.stored.length)"
-							data-test="stored-toggle">
-							<div :class="$style.tableWrap">
-								<table :class="$style.table" data-test="stored-data">
-									<colgroup>
-										<col :class="$style.col_what">
-										<col :class="$style.col_why">
-										<col :class="$style.col_long">
-										<col>
-									</colgroup>
-									<thead>
-										<tr>
-											<th scope="col">
-												{{ t(APP_ID, 'What') }}
-											</th>
-											<th scope="col">
-												{{ t(APP_ID, 'Why') }}
-											</th>
-											<th scope="col">
-												{{ t(APP_ID, 'How long') }}
-											</th>
-											<th scope="col">
-												{{ t(APP_ID, 'Where') }}
-											</th>
-										</tr>
-									</thead>
-									<tbody>
-										<tr v-for="row in data.stored" :key="row.id">
-											<th scope="row" :data-label="t(APP_ID, 'What')">
-												<span :class="$style.name">{{ row.name }}</span>
-												<span :class="$style.what">{{ row.what }}</span>
-												<span :class="$style.what" data-test="stored-protection">{{ row.protection }}</span>
-												<span v-if="row.checks.length > 0" :class="$style.users">
-													{{ storedBy(row.checks) }}
-												</span>
-											</th>
-											<td :data-label="t(APP_ID, 'Why')">
-												{{ row.why }}
-											</td>
-											<td :data-label="t(APP_ID, 'How long')" :class="$style.retention">
-												<LiveSentence :segments="fill(row.retention)" :changed="changed" />
-											</td>
-											<td :data-label="t(APP_ID, 'Where')">
-												<code v-for="where in row.where.split(', ')" :key="where" :class="$style.where">{{ where }}</code>
-											</td>
-										</tr>
-									</tbody>
-								</table>
-							</div>
-						</ShowMore>
-					</template>
-				</SettingsGroup>
-			</SectionCard>
-
-			<SectionCard level="h4" :heading="t(APP_ID, 'What leaves the server')" :icon="mdiCloudUploadOutline">
-				<template #description>
-					{{ t(APP_ID, 'Only what you switch on contacts another service, and this is everything it sends.') }}
-				</template>
-				<p :class="$style.summary" data-test="privacy-outgoing">
-					<template v-if="activeOutgoing.length === 0">
-						{{ t(APP_ID, 'Nothing is sent to other services.') }}
-					</template>
-					<template v-else>
-						{{ t(APP_ID, 'Only these contact other services: {names}.', { names: activeOutgoing.join(', ') }) }}
-					</template>
-				</p>
-				<ul :class="$style.outgoing">
-					<li v-for="item in data.outgoing" :key="item.id" :class="$style.outgoing__item">
-						<div :class="$style.outgoing__head">
-							<h4 :class="$style.outgoing__name">
-								{{ item.name }}
-							</h4>
-							<StateBadge :type="item.active ? 'success' : 'neutral'">
-								{{ item.active ? t(APP_ID, 'On') : t(APP_ID, 'Off') }}
-							</StateBadge>
-						</div>
-						<p :class="$style.outgoing__text">
-							{{ item.text }}
-						</p>
-						<p v-if="item.items.length > 0" :class="$style.outgoing__items">
-							{{ item.items.join(' · ') }}
-						</p>
-					</li>
-				</ul>
-			</SectionCard>
-
-			<section :class="$style.gdpr" aria-labelledby="ids-gdpr-heading">
-				<span :class="$style.gdpr__icon" aria-hidden="true">
-					<NcIconSvgWrapper inline :path="mdiScaleBalance" :size="22" />
-				</span>
-				<div>
-					<h4 id="ids-gdpr-heading" :class="$style.gdpr__heading">
-						{{ t(APP_ID, 'A note on the GDPR') }}
-					</h4>
-					<p v-if="data.gdpr.length > 0" :class="$style.gdpr__text">
-						{{ data.gdpr[0] }}
+			<FoldList>
+				<SectionCard
+					level="h4"
+					:heading="t(APP_ID, 'What Nextcloud keeps')"
+					:icon="mdiDatabaseOutline"
+					:summary="n(APP_ID, '%n day', '%n days', days('retention_detections_days'))"
+					data-test="privacy-kept">
+					<p :class="$style.summary" data-test="privacy-retention">
+						{{ n(APP_ID, 'Detections, logins and security changes are kept for %n day.', 'Detections, logins and security changes are kept for %n days.', days('retention_detections_days')) }}
+						{{ t(APP_ID, 'Everything the checks keep is deleted automatically when its time is up.') }}
 					</p>
-					<ShowMore v-if="data.gdpr.length > 1" :label="t(APP_ID, 'Read more')">
-						<p v-for="(paragraph, index) in data.gdpr.slice(1)" :key="index" :class="$style.gdpr__text">
-							{{ paragraph }}
-						</p>
-					</ShowMore>
-				</div>
-			</section>
+					<SettingsGroup :settings="retentionSettings">
+						<template #default="{ fill, changed }">
+							<ShowMore
+								:label="t(APP_ID, 'Show what is stored, why and for how long')"
+								:note="n(APP_ID, '%n kind of data', '%n kinds of data', data.stored.length)"
+								data-test="stored-toggle">
+								<div :class="$style.tableWrap">
+									<table :class="$style.table" data-test="stored-data">
+										<colgroup>
+											<col :class="$style.col_what">
+											<col :class="$style.col_why">
+											<col :class="$style.col_long">
+											<col>
+										</colgroup>
+										<thead>
+											<tr>
+												<th scope="col">
+													{{ t(APP_ID, 'What') }}
+												</th>
+												<th scope="col">
+													{{ t(APP_ID, 'Why') }}
+												</th>
+												<th scope="col">
+													{{ t(APP_ID, 'How long') }}
+												</th>
+												<th scope="col">
+													{{ t(APP_ID, 'Where') }}
+												</th>
+											</tr>
+										</thead>
+										<tbody>
+											<tr v-for="row in data.stored" :key="row.id">
+												<th scope="row" :data-label="t(APP_ID, 'What')">
+													<span :class="$style.name">{{ row.name }}</span>
+													<span :class="$style.what">{{ row.what }}</span>
+													<span :class="$style.what" data-test="stored-protection">{{ row.protection }}</span>
+													<span v-if="row.checks.length > 0" :class="$style.users">
+														{{ storedBy(row.checks) }}
+													</span>
+												</th>
+												<td :data-label="t(APP_ID, 'Why')">
+													{{ row.why }}
+												</td>
+												<td :data-label="t(APP_ID, 'How long')" :class="$style.retention">
+													<LiveSentence :segments="fill(row.retention)" :changed="changed" />
+												</td>
+												<td :data-label="t(APP_ID, 'Where')">
+													<code v-for="where in row.where.split(', ')" :key="where" :class="$style.where">{{ where }}</code>
+												</td>
+											</tr>
+										</tbody>
+									</table>
+								</div>
+							</ShowMore>
+						</template>
+					</SettingsGroup>
+				</SectionCard>
+
+				<SectionCard
+					level="h4"
+					:heading="t(APP_ID, 'What leaves the server')"
+					:icon="mdiCloudUploadOutline"
+					:summary="activeOutgoing.length === 0 ? t(APP_ID, 'Nothing') : activeOutgoing.join(', ')">
+					<template #description>
+						{{ t(APP_ID, 'Only what you switch on contacts another service, and this is everything it sends.') }}
+					</template>
+					<p :class="$style.summary" data-test="privacy-outgoing">
+						<template v-if="activeOutgoing.length === 0">
+							{{ t(APP_ID, 'Nothing is sent to other services.') }}
+						</template>
+						<template v-else>
+							{{ t(APP_ID, 'Only these contact other services: {names}.', { names: activeOutgoing.join(', ') }) }}
+						</template>
+					</p>
+					<ul :class="$style.outgoing">
+						<li v-for="item in data.outgoing" :key="item.id" :class="$style.outgoing__item">
+							<div :class="$style.outgoing__head">
+								<h4 :class="$style.outgoing__name">
+									{{ item.name }}
+								</h4>
+								<StateBadge :type="item.active ? 'success' : 'neutral'">
+									{{ item.active ? t(APP_ID, 'On') : t(APP_ID, 'Off') }}
+								</StateBadge>
+							</div>
+							<p :class="$style.outgoing__text">
+								{{ item.text }}
+							</p>
+							<p v-if="item.items.length > 0" :class="$style.outgoing__items">
+								{{ item.items.join(' · ') }}
+							</p>
+						</li>
+					</ul>
+				</SectionCard>
+
+				<SectionCard
+					v-if="data.gdpr.length > 0"
+					level="h4"
+					:heading="t(APP_ID, 'A note on the GDPR')"
+					:icon="mdiScaleBalance"
+					data-test="privacy-gdpr">
+					<p v-for="(paragraph, index) in data.gdpr" :key="index" :class="$style.summary">
+						{{ paragraph }}
+					</p>
+				</SectionCard>
+			</FoldList>
 		</template>
 	</div>
 </template>
@@ -311,44 +310,6 @@ const activeOutgoing = computed(() => data.value?.outgoing.filter((item) => item
 .outgoing__items {
 	composes: muted from '../../styles/shared.module.css';
 	font-size: 0.9em;
-}
-
-.gdpr {
-	display: flex;
-	align-items: flex-start;
-	gap: var(--ids-space-4);
-	padding: var(--ids-space-5);
-	border: 1px solid color-mix(in srgb, var(--color-info) 30%, var(--color-border));
-	border-radius: var(--border-radius-large);
-	background-color: color-mix(in srgb, var(--color-info) 8%, var(--color-main-background));
-}
-
-.gdpr__icon {
-	display: inline-flex;
-	flex: 0 0 auto;
-	align-items: center;
-	justify-content: center;
-	width: 40px;
-	height: 40px;
-	border-radius: 50%;
-	background-color: color-mix(in srgb, var(--color-info) 16%, var(--color-main-background));
-	color: var(--color-info-text);
-}
-
-.gdpr__heading {
-	margin: 0 0 var(--ids-space-2);
-	font-size: 1.15em;
-	font-weight: 700;
-}
-
-.gdpr__text {
-	margin: 0 0 var(--ids-space-2);
-	max-width: 85ch;
-	line-height: 1.6;
-}
-
-.gdpr__text:last-child {
-	margin-bottom: 0;
 }
 
 @media (max-width: 760px) {

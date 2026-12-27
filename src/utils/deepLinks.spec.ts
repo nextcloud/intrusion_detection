@@ -39,7 +39,11 @@ describe('links of the admin page', () => {
 	test('the links of the former tabs land where their content is now', () => {
 		expect(resolveLink('#checks')).toMatchObject({ tab: 'protection', check: null })
 		expect(resolveLink('#checks/admin_change')).toMatchObject({ tab: 'protection', check: 'admin_change', section: null })
-		expect(resolveLink('#decoys')).toMatchObject({ tab: 'blocks', section: 'blocks-decoys' })
+		expect(resolveLink('#decoys')).toMatchObject({ tab: 'traps', section: 'traps-decoys' })
+		expect(resolveLink('#blocks-lists')).toMatchObject({ tab: 'traps', section: 'traps-lists' })
+		expect(resolveLink('#blocks-decoys')).toMatchObject({ tab: 'traps', section: 'traps-decoys' })
+		expect(resolveLink('#blocks-reserved')).toMatchObject({ tab: 'traps', section: 'traps-reserved' })
+		expect(resolveLink('#blocks-trap-paths')).toMatchObject({ tab: 'traps', section: 'traps-paths' })
 		expect(resolveLink('#notifications')).toMatchObject({ tab: 'settings', section: 'settings-notifications' })
 		expect(resolveLink('#confirmation')).toMatchObject({ tab: 'settings', section: 'settings-confirmation' })
 		expect(resolveLink('#approvals')).toMatchObject({ tab: 'settings', section: 'settings-approvals' })
@@ -50,7 +54,7 @@ describe('links of the admin page', () => {
 
 	test('the former advanced-only targets open their tab or section', () => {
 		expect(resolveLink('#incidents')).toEqual({ tab: 'incidents', check: null, section: null, detection: null })
-		for (const section of ['blocks-trap-paths', 'blocks-firewall', 'blocks-escalation', 'settings-confirmation-reasons', 'settings-support']) {
+		for (const section of ['traps-paths', 'blocks-firewall', 'blocks-escalation', 'settings-confirmation-reasons', 'settings-support']) {
 			expect(resolveLink('#' + section)).toMatchObject({ tab: section.split('-')[0], section })
 		}
 	})

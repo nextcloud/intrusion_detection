@@ -22,6 +22,7 @@ const enabled = computed(() => state.settings.find((s) => s.name === 'risk_enabl
 		v-if="settings.length > 0"
 		:heading="t(APP_ID, 'Address risk score')"
 		:icon="mdiGauge"
+		:summary="enabled ? t(APP_ID, 'On') : t(APP_ID, 'Off')"
 		data-test="risk-score">
 		<template #description>
 			{{ t(APP_ID, 'Some addresses are more suspicious than others. Nextcloud adds points for what it already knows about an address, and uses the score wherever it decides about one: a suspicious address meets lower limits, and a very suspicious one must confirm every password login. Nothing is looked up for it on normal requests.') }}

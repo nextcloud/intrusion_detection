@@ -66,7 +66,8 @@ const facts = computed(() => shown.value === null ? [] : detectionFacts(shown.va
 					<span v-for="fact in facts" :key="fact">{{ fact }}</span>
 				</span>
 			</span>
-			<OutcomeBadge :class="$style.row__outcome" :outcome="shown.outcome" />
+			<!-- What was done is in the sentence; that nothing was done is worth a mark -->
+			<OutcomeBadge v-if="shown.outcome === 'observed'" :class="$style.row__outcome" :outcome="shown.outcome" />
 			<TimeStamp :class="$style.row__time" :timestamp="shown.lastSeenAt" short />
 			<NcIconSvgWrapper
 				inline
@@ -99,7 +100,7 @@ const facts = computed(() => shown.value === null ? [] : detectionFacts(shown.va
 
 .row .row__summary {
 	display: grid;
-	grid-template-columns: 6em minmax(0, 1fr) 7.5em 7em 20px;
+	grid-template-columns: 5.5em minmax(0, 1fr) auto 7em 20px;
 	grid-template-areas: "severity main outcome time chevron";
 	align-items: center;
 	gap: var(--ids-space-3);
@@ -138,7 +139,7 @@ const facts = computed(() => shown.value === null ? [] : detectionFacts(shown.va
 }
 
 .row__title {
-	font-weight: 600;
+	font-weight: 500;
 	overflow-wrap: anywhere;
 }
 

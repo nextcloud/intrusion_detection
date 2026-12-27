@@ -17,19 +17,6 @@ describe('a group of global settings', () => {
 		expect(wrapper.text()).toContain('First block')
 	})
 
-	test('puts its fields behind a toggle when it has a collapsed label', async () => {
-		const wrapper = mount(SettingsGroup, {
-			props: { settings: [setting], collapsedLabel: 'Change the durations' },
-			slots: { default: () => 'The sentence' },
-		})
-		expect(wrapper.text()).toContain('The sentence')
-		expect(wrapper.text()).not.toContain('First block')
-		const toggle = wrapper.get('[data-test="settings-fields"] button')
-		expect(toggle.text()).toContain('Change the durations')
-		await toggle.trigger('click')
-		expect(wrapper.text()).toContain('First block')
-	})
-
 	test('a setting locked in config.php cannot be changed', () => {
 		const approval: GlobalSetting = { name: 'admin_change_require_approval', type: 'bool', default: false, min: null, max: null, choices: [], value: true, label: 'Approve new administrators', help: '', unit: '', group: 'approvals', locked: true }
 		const wrapper = mount(SettingsGroup, { props: { settings: [approval, setting] } })

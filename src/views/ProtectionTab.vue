@@ -13,6 +13,7 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import CheckRow from '../components/checks/CheckRow.vue'
 import ProtectionLevelPicker from '../components/checks/ProtectionLevelPicker.vue'
 import RiskScoreSection from '../components/checks/RiskScoreSection.vue'
+import FoldList from '../components/common/FoldList.vue'
 import { state } from '../store.ts'
 import { APP_ID } from '../utils/format.ts'
 import { t } from '../utils/l10n.ts'
@@ -45,6 +46,10 @@ watch(openCheckId, async (checkId) => {
 			</template>
 		</NcEmptyContent>
 
+		<p v-if="groups.length > 0" :class="$style.protection__intro">
+			{{ t(APP_ID, 'Each check looks for one kind of attack. Off: it does not look. Observe: it records and tells you, but blocks nothing. Protect: it also acts, for example blocks the address.') }}
+		</p>
+
 		<section
 			v-for="group in groups"
 			:key="group.id"
@@ -63,7 +68,9 @@ watch(openCheckId, async (checkId) => {
 			</ul>
 		</section>
 
-		<RiskScoreSection />
+		<FoldList>
+			<RiskScoreSection />
+		</FoldList>
 	</div>
 </template>
 
@@ -72,6 +79,13 @@ watch(openCheckId, async (checkId) => {
 	display: flex;
 	flex-direction: column;
 	gap: var(--ids-space-5);
+}
+
+.protection__intro {
+	composes: muted from '../styles/shared.module.css';
+	margin: 0;
+	max-width: 80ch;
+	line-height: 1.5;
 }
 
 .card {

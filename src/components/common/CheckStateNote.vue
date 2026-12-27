@@ -11,6 +11,7 @@ import { computed } from 'vue'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import StateBadge from './StateBadge.vue'
 import { modeLabel } from '../../store.ts'
+import { shownMode } from '../../utils/checkState.ts'
 import { APP_ID } from '../../utils/format.ts'
 import { t } from '../../utils/l10n.ts'
 
@@ -19,12 +20,11 @@ const props = defineProps<{
 }>()
 
 const state = computed(() => {
-	const { effective, configured, reason } = props.check.mode
-	// Learning mode is shown once in the status strip; here the check keeps its own mode.
-	if (effective === 'protect' || (reason === 'learning' && configured === 'protect')) {
+	const mode = shownMode(props.check)
+	if (mode === 'protect') {
 		return { type: 'success' as const, text: modeLabel('protect') }
 	}
-	if (effective === 'observe') {
+	if (mode === 'observe') {
 		return { type: 'info' as const, text: modeLabel('observe') }
 	}
 	return { type: 'warning' as const, text: modeLabel('off') }

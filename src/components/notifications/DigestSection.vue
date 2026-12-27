@@ -18,7 +18,7 @@ import { useAction } from '../../composables/useAction.ts'
 import { sendTestDigest } from '../../services/api.ts'
 import { state } from '../../store.ts'
 import { useDigest } from '../../stores/settings.ts'
-import { APP_ID } from '../../utils/format.ts'
+import { APP_ID, formatValue } from '../../utils/format.ts'
 import { n, t } from '../../utils/l10n.ts'
 
 /** The settings this section edits */
@@ -90,6 +90,7 @@ function sendTest() {
 		level="h4"
 		:heading="t(APP_ID, 'Digest email')"
 		:icon="mdiCalendarClockOutline"
+		:summary="settings[0] ? formatValue(settings[0].value, settings[0].type, settings[0].choices) : undefined"
 		data-test="digest-section">
 		<template #description>
 			{{ t(APP_ID, 'A regular summary for the administrators: how each check did, the most active addresses, and what is still open.') }}

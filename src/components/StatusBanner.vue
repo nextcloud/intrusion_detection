@@ -168,9 +168,6 @@ const turnOn = () => act('on', () => saveSettings({ protection_enabled: true }),
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
-	padding: var(--ids-space-3) var(--ids-space-4);
-	border-radius: var(--border-radius-large);
-	background-color: var(--color-background-hover);
 }
 
 .figure dd,
@@ -182,8 +179,8 @@ const turnOn = () => act('on', () => saveSettings({ protection_enabled: true }),
 
 .figure__value {
 	order: -1;
-	font-size: 1.8em;
-	font-weight: 700;
+	font-size: 1.7em;
+	font-weight: 600;
 	line-height: 1.15;
 	font-variant-numeric: tabular-nums;
 }

@@ -30,9 +30,11 @@ describe('a detection in the list', () => {
 		expect(facts({ counts: { failures: null, accounts: null, addresses: null } })).toEqual([])
 	})
 
-	test('a detection that was only recorded does not say "Acted on"', () => {
+	test('only a detection without any action has a mark; the sentence says the others', () => {
 		const wrapper = mount(DetectionRow, { props: { detection: { ...makeDetail().detection, summary: 'A setting was changed. It was recorded.', outcome: 'recorded' } } })
-		expect(wrapper.get('[data-test="outcome"]').text()).toBe('Recorded')
+		expect(wrapper.find('[data-test="outcome"]').exists()).toBe(false)
+		const observed = mount(DetectionRow, { props: { detection: { ...makeDetail().detection, outcome: 'observed' } } })
+		expect(observed.get('[data-test="outcome"]').text()).toBe('Observed')
 		expect(wrapper.text()).not.toContain('Acted on')
 	})
 

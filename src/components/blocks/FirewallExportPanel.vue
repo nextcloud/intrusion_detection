@@ -122,11 +122,16 @@ function setFormat(id: string, on: boolean) {
 </script>
 
 <template>
-	<SectionCard :heading="t(APP_ID, 'Firewall export')" :icon="mdiServerSecurity">
+	<SectionCard
+		level="h4"
+		:heading="t(APP_ID, 'Firewall export')"
+		:icon="mdiServerSecurity"
+		:summary="status?.text">
 		<template #description>
 			{{ t(APP_ID, 'Writes the active blocks into files your firewall or fail2ban reads, so blocked addresses are dropped before they reach the web server.') }}
 		</template>
-		<template v-if="status" #actions>
+		<!-- The line of the section says how it is set; only trouble is worth a mark of its own -->
+		<template v-if="status && (status.type === 'warning' || status.type === 'error')" #actions>
 			<StateBadge :type="status.type" :icon="status.icon">
 				{{ status.text }}
 			</StateBadge>

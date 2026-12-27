@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import type { Ban, ReviewState } from '../../types.ts'
 
-import { mdiClose, mdiDownload, mdiShieldCheckOutline } from '@mdi/js'
+import { mdiClose, mdiDownload, mdiFilterOutline, mdiShieldCheckOutline } from '@mdi/js'
 import debounce from 'debounce'
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -29,6 +29,11 @@ import { n, t } from '../../utils/l10n.ts'
 
 const emit = defineEmits<{
 	lift: [ban: Ban]
+}>()
+
+defineSlots<{
+	/** Between the heading and the list */
+	search?: () => unknown
 }>()
 
 const id = useId()
@@ -82,7 +87,13 @@ const checkOptions = computed(() => {
 /** Runs of detections that read the same are folded into one row */
 const entries = computed(() => groupDetections(detections.value))
 
-const filtered = computed(() => Object.values(detectionFilters).some((value) => value !== ''))
+const filterCount = computed(() => Object.values(detectionFilters).filter((value) => value !== '').length)
+const filtered = computed(() => filterCount.value > 0)
+/** The filters are out of the way until someone wants them, or a link sets one */
+const filtersOpen = ref(filtered.value)
+watch(filtered, (on) => {
+	filtersOpen.value ||= on
+})
 
 /**
  * Append the next page.
@@ -168,6 +179,18 @@ const pinned = computed(() => openDetectionId.value !== null && !detections.valu
 					{{ detections.length === 0 ? '' : n(APP_ID, 'Showing %n detection', 'Showing %n detections', detections.length) }}
 				</span>
 				<NcButton
+					variant="tertiary"
+					size="small"
+					:aria-expanded="filtersOpen ? 'true' : 'false'"
+					:aria-controls="`${id}-filters`"
+					data-test="filters-toggle"
+					@click="filtersOpen = !filtersOpen">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiFilterOutline" :size="18" />
+					</template>
+					{{ filterCount > 0 ? t(APP_ID, 'Filter ({count})', { count: filterCount }) : t(APP_ID, 'Filter') }}
+				</NcButton>
+				<NcButton
 					v-if="detections.length > 0"
 					variant="tertiary"
 					size="small"
@@ -183,7 +206,11 @@ const pinned = computed(() => openDetectionId.value !== null && !detections.valu
 			</div>
 		</header>
 
+		<slot name="search" />
+
 		<div
+			v-show="filtersOpen"
+			:id="`${id}-filters`"
 			:class="$style.filters"
 			role="group"
 			:aria-label="t(APP_ID, 'Filter detections')"
@@ -316,7 +343,7 @@ const pinned = computed(() => openDetectionId.value !== null && !detections.valu
 .detections__head {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: baseline;
+	align-items: center;
 	justify-content: space-between;
 	gap: var(--ids-space-2);
 }
@@ -405,4 +432,9 @@ const pinned = computed(() => openDetectionId.value !== null && !detections.valu
 	justify-content: center;
 }
 
+@media (max-width: 600px) {
+	.detections__count {
+		display: none;
+	}
+}
 </style>

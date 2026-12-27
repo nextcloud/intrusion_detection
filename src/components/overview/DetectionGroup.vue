@@ -66,7 +66,8 @@ const facts = computed(() => [
 					<span v-for="fact in facts" :key="fact">{{ fact }}</span>
 				</span>
 			</span>
-			<OutcomeBadge :class="$style.group__outcome" :outcome="first.outcome" />
+			<!-- What was done is in the sentence; that nothing was done is worth a mark -->
+			<OutcomeBadge v-if="first.outcome === 'observed'" :class="$style.group__outcome" :outcome="first.outcome" />
 			<TimeStamp :class="$style.group__time" :timestamp="first.lastSeenAt" short />
 			<NcIconSvgWrapper
 				inline
@@ -96,7 +97,7 @@ const facts = computed(() => [
 
 .group button.group__summary {
 	display: grid;
-	grid-template-columns: 6em minmax(0, 1fr) 7.5em 7em 20px;
+	grid-template-columns: 5.5em minmax(0, 1fr) auto 7em 20px;
 	grid-template-areas: "severity main outcome time chevron";
 	align-items: center;
 	gap: var(--ids-space-3);
@@ -135,7 +136,7 @@ const facts = computed(() => [
 }
 
 .group__title {
-	font-weight: 600;
+	font-weight: 500;
 	overflow-wrap: anywhere;
 }
 
