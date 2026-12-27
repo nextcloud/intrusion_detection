@@ -32,7 +32,8 @@ use OCP\IUserManager;
  * (K7Q2-MPXA, in any case, with or without the dash), a refused login the
  * reference of its refusal ({@see StepUpReference}). An address shows the
  * blocks that cover it and its recent detections; an account shows the
- * detections about it.
+ * detections about it and what the app applies to it now
+ * ({@see AccountRestrictions}).
  *
  * @psalm-import-type IntrusionDetectionLookup from ResponseDefinitions
  * @psalm-import-type IntrusionDetectionDetection from ResponseDefinitions
@@ -51,6 +52,7 @@ class LookupService {
 		private readonly IUserManager $userManager,
 		private readonly BanPresenter $bans,
 		private readonly DetectionPresenter $detections,
+		private readonly AccountRestrictions $restrictions,
 		private readonly ITimeFactory $timeFactory,
 	) {
 	}
@@ -64,11 +66,12 @@ class LookupService {
 	}
 
 	/**
+	 * @param string $actor the administrator who looks
 	 * @return IntrusionDetectionLookup
 	 */
-	public function lookup(string $query, IL10N $l): array {
+	public function lookup(string $query, IL10N $l, string $actor): array {
 		$query = trim($query);
-		$result = ['kind' => 'none', 'query' => $query, 'bans' => [], 'detections' => [], 'user' => null];
+		$result = ['kind' => 'none', 'query' => $query, 'bans' => [], 'detections' => [], 'user' => null, 'restrictions' => []];
 		if ($query === '' || mb_strlen($query) > self::MAX_QUERY_LENGTH) {
 			return $result;
 		}
@@ -113,6 +116,7 @@ class LookupService {
 			$result['kind'] = 'user';
 			$result['user'] = ['uid' => $user->getUID(), 'displayName' => $user->getDisplayName()];
 			$result['detections'] = $this->recentDetections(uid: $user->getUID(), l: $l);
+			$result['restrictions'] = $this->restrictions->present($user->getUID(), $actor, $l);
 		}
 		return $result;
 	}

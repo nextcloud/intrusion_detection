@@ -34,7 +34,7 @@ describe('LookupBox', () => {
 
 	test('a reference opens its block, with the detection that caused it', async () => {
 		const detail = makeDetail()
-		vi.mocked(lookup).mockResolvedValue({ kind: 'reference', query: 'k7q2mpxa', bans: detail.bans, detections: [detail.detection], user: null })
+		vi.mocked(lookup).mockResolvedValue({ kind: 'reference', query: 'k7q2mpxa', bans: detail.bans, detections: [detail.detection], user: null, restrictions: [] })
 		const wrapper = await search('k7q2mpxa')
 		expect(lookup).toHaveBeenCalledWith('k7q2mpxa', expect.any(AbortSignal))
 		const result = wrapper.get('[data-test="lookup-result"]')
@@ -51,7 +51,7 @@ describe('LookupBox', () => {
 	})
 
 	test('an address that is not blocked says so', async () => {
-		vi.mocked(lookup).mockResolvedValue({ kind: 'address', query: '198.51.100.9', bans: [], detections: [], user: null })
+		vi.mocked(lookup).mockResolvedValue({ kind: 'address', query: '198.51.100.9', bans: [], detections: [], user: null, restrictions: [] })
 		const wrapper = await search('198.51.100.9')
 		expect(wrapper.text()).toContain('Address 198.51.100.9')
 		expect(wrapper.text()).toContain('This address is not blocked right now.')
@@ -60,14 +60,23 @@ describe('LookupBox', () => {
 
 	test('an account lists the detections about it', async () => {
 		const detail = makeDetail()
-		vi.mocked(lookup).mockResolvedValue({ kind: 'user', query: 'alice', bans: [], detections: [detail.detection], user: { uid: 'alice', displayName: 'Alice Liddell' } })
+		vi.mocked(lookup).mockResolvedValue({ kind: 'user', query: 'alice', bans: [], detections: [detail.detection], user: { uid: 'alice', displayName: 'Alice Liddell' }, restrictions: [] })
 		const wrapper = await search('alice')
 		expect(wrapper.text()).toContain('Account alice (Alice Liddell)')
 		expect(wrapper.text()).toContain('1 detection in the last 30 days')
 	})
 
+	test('an account shows what applies to it, and nothing when nothing does', async () => {
+		const found = { kind: 'user' as const, query: 'alice', bans: [], detections: [], user: { uid: 'alice', displayName: 'Alice' } }
+		vi.mocked(lookup).mockResolvedValue({ ...found, restrictions: [] })
+		expect((await search('alice')).find('[data-test="account-restrictions"]').exists()).toBe(false)
+
+		vi.mocked(lookup).mockResolvedValue({ ...found, query: 'alice2', restrictions: [{ kind: 'password_change', text: 'The account must choose a new password.', action: 'End', question: '?', ending: '.', since: 1, until: null, detectionId: null, canEnd: true, refusal: null }] })
+		expect((await search('alice2')).get('[data-test="account-restrictions"]').text()).toContain('must choose a new password')
+	})
+
 	test('nothing found explains what can be looked up', async () => {
-		vi.mocked(lookup).mockResolvedValue({ kind: 'none', query: 'zzz', bans: [], detections: [], user: null })
+		vi.mocked(lookup).mockResolvedValue({ kind: 'none', query: 'zzz', bans: [], detections: [], user: null, restrictions: [] })
 		const wrapper = await search('zzz')
 		expect(wrapper.text()).toContain('Nothing found for "zzz"')
 		expect(wrapper.text()).toContain('Try a reference like K7Q2-MPXA')

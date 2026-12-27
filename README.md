@@ -210,7 +210,7 @@ Everything lives under **Administration settings → Intrusion detection**, in f
 
 **Overview.** What happened in the last 24 hours, what needs your attention, and every detection with its explanation. Filter by check, severity, outcome, address or account. When learning mode ends, by itself or by an administrator, a recap of the learning period comes first; the notice "Intrusion detection is now protecting this server" links to it. Each administrator sees it until they close it with "Got it", for at most 14 days. Starting learning mode again replaces it with the recap of the new period.
 
-**Block references.** A blocked visitor sees a reference such as `K7Q2-MPXA`. Paste it into the lookup box to see the block, why it happened, and lift it with a note.
+**Block references.** A blocked visitor sees a reference such as `K7Q2-MPXA`. Paste it into the lookup box to see the block, why it happened, and lift it with a note. Look up an account to see what applies to it, such as a required new password or the extra confirmation of its logins, and end it.
 
 <img src="screenshots/block-lookup.gif" alt="Animation: the admin types the reference WVJB-7UVD into 'Look up an address or account'. The result shows the blocked address 203.0.113.150, blocked by the 'Decoy admin account' check. The admin clicks 'Lift block', enters a reason, and the block is shown as lifted by admin." width="960">
 

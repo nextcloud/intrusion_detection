@@ -4,6 +4,28 @@
  */
 
 export type paths = {
+    "/ocs/v2.php/apps/intrusion_detection/api/v1/account-restrictions/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * End something that applies to an account
+         * @description With four-eyes approval, administrators cannot end what holds their own account. Without it, their login must have proved more than the password.
+         *     This endpoint requires admin access
+         *     This endpoint requires password confirmation
+         */
+        delete: operations["account_restrictions-end"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ocs/v2.php/apps/intrusion_detection/api/v1/detections/{id}/sessions/end": {
         parameters: {
             query?: never;
@@ -1405,6 +1427,21 @@ export type components = {
             canReenable: boolean;
             progress: components["schemas"]["SecureAccountProgress"] | null;
         };
+        AccountRestriction: {
+            /** @enum {string} */
+            kind: "password_change" | "protection" | "breached_password" | "remembered_devices";
+            text: string;
+            action: string;
+            question: string;
+            ending: string;
+            /** Format: int64 */
+            since: number | null;
+            /** Format: int64 */
+            until: number | null;
+            detectionId: string | null;
+            canEnd: boolean;
+            refusal: string | null;
+        };
         Action: {
             type: string;
             enforced: boolean;
@@ -2052,6 +2089,7 @@ export type components = {
                 uid: string;
                 displayName: string;
             } | null;
+            restrictions: components["schemas"]["AccountRestriction"][];
         };
         Message: {
             message: string;
@@ -2632,6 +2670,99 @@ export type components = {
 };
 export type $defs = Record<string, never>;
 export interface operations {
+    "account_restrictions-end": {
+        parameters: {
+            query: {
+                /** @description The account */
+                uid: string;
+            };
+            header: {
+                /** @description Required to be true for the API request to pass */
+                "OCS-APIRequest": boolean;
+            };
+            path: {
+                /** @description What to end */
+                kind: "password_change" | "protection" | "breached_password" | "remembered_devices";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Whether it applied until now, and what still applies to the account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: {
+                                ended: boolean;
+                                restrictions: components["schemas"]["AccountRestriction"][];
+                            };
+                        };
+                    };
+                };
+            };
+            /** @description It cannot be ended by this administrator */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: components["schemas"]["Error"];
+                        };
+                    };
+                };
+            };
+            /** @description Current user is not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Logged in account must be an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description The account does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocs: {
+                            meta: components["schemas"]["OCSMeta"];
+                            data: unknown;
+                        };
+                    };
+                };
+            };
+        };
+    };
     "account_sessions-end": {
         parameters: {
             query?: never;

@@ -3951,6 +3951,10 @@
     },
     "tags": [
         {
+            "name": "account_restrictions",
+            "description": "Ends what the app applies to an account, for the lookup on the admin page: a required new password, the extra protection, the result of the breached password check, the remembered devices."
+        },
+        {
             "name": "account_sessions",
             "description": "Ends every session and app password of the account a detection is about, for an administrator who handles the detection."
         },

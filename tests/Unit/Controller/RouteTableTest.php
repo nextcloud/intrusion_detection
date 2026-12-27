@@ -17,6 +17,7 @@ use Test\TestCase;
  */
 class RouteTableTest extends TestCase {
 	private const ROUTES = [
+		'DELETE /api/v1/account-restrictions/{kind}' => 'administration admin password',
 		'DELETE /api/v1/bans/{id}' => 'administration admin password',
 		'DELETE /api/v1/blocklists/{id}' => 'administration admin password',
 		'DELETE /api/v1/decoys/{id}' => 'administration admin password',
@@ -141,6 +142,7 @@ class RouteTableTest extends TestCase {
 			'POST /api/v1/share-alerts/{detectionId}/disable',
 		],
 		'openapi-administration.json' => [
+			'DELETE /api/v1/account-restrictions/{kind}',
 			'DELETE /api/v1/bans/{id}',
 			'DELETE /api/v1/blocklists/{id}',
 			'DELETE /api/v1/decoys/{id}',
@@ -199,6 +201,7 @@ class RouteTableTest extends TestCase {
 			'PUT /api/v1/trap-paths',
 		],
 		'openapi-full.json' => [
+			'DELETE /api/v1/account-restrictions/{kind}',
 			'DELETE /api/v1/bans/{id}',
 			'DELETE /api/v1/blocklists/{id}',
 			'DELETE /api/v1/decoys/{id}',

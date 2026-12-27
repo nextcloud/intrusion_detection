@@ -195,7 +195,7 @@ describe('the overview', () => {
 	})
 
 	test('a looked-up address gets "Create incident report"', async () => {
-		vi.mocked(lookup).mockResolvedValue({ kind: 'address', query: '203.0.113.7', bans: [], detections: [], user: null })
+		vi.mocked(lookup).mockResolvedValue({ kind: 'address', query: '203.0.113.7', bans: [], detections: [], user: null, restrictions: [] })
 		const { wrapper, showTab } = await mountOverview()
 		await wrapper.get('form[role="search"] input').setValue('203.0.113.7')
 		await wrapper.get('form[role="search"]').trigger('submit')

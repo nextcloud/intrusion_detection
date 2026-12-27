@@ -5,6 +5,7 @@
 
 import type { OCSResponse } from '@nextcloud/typings/ocs'
 import type {
+	AccountRestriction,
 	AdminGrantRequest,
 	Ban,
 	BanList,
@@ -264,6 +265,16 @@ export function liftBan(id: string, note: string): Promise<Ban> {
  */
 export function lookup(q: string, signal?: AbortSignal): Promise<LookupResult> {
 	return call<LookupResult>('get', 'lookup', { params: { q }, signal })
+}
+
+/**
+ * End something that applies to an account.
+ *
+ * @param uid - The account
+ * @param kind - What to end
+ */
+export function endAccountRestriction(uid: string, kind: AccountRestriction['kind']): Promise<{ ended: boolean, restrictions: AccountRestriction[] }> {
+	return call<{ ended: boolean, restrictions: AccountRestriction[] }>('delete', 'account-restrictions/' + kind, { data: { uid }, confirm: true })
 }
 
 /**
