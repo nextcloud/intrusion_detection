@@ -105,13 +105,7 @@ class StatusService {
 		foreach ($this->registry->configurable() as $check) {
 			$modes[$this->settings->effectiveMode($check->id)->value]++;
 		}
-		$key = 'status:' . $l->getLanguageCode();
-		$measured = $this->caches->shared(self::CACHE)?->get($key);
-		if (!is_array($measured) || !is_array($measured['last24h'] ?? null) || !is_int($measured['activeBans'] ?? null)) {
-			$measured = $this->measured($l);
-			$this->caches->shared(self::CACHE)?->set($key, $measured, self::CACHE_TTL);
-		}
-		/** @var Measured $measured */
+		$measured = $this->recentlyMeasured($l);
 		$problems = $this->problems($l, $measured['cost']);
 		return [
 			'state' => $this->state(),
@@ -127,6 +121,38 @@ class StatusService {
 			'costSampleRate' => GuardTimer::SAMPLE_RATE,
 			'problems' => $problems,
 		];
+	}
+
+	/**
+	 * The part of the status that people with read-only access see: whether
+	 * the app acts, and the numbers of the last day.
+	 *
+	 * @return array{state: 'protecting'|'learning'|'off', learning: IntrusionDetectionLearning, last24h: array<string, mixed>, activeBans: int}
+	 */
+	public function activity(IL10N $l): array {
+		$measured = $this->recentlyMeasured($l);
+		return [
+			'state' => $this->state(),
+			'learning' => $this->learning(),
+			'last24h' => $measured['last24h'],
+			'activeBans' => $measured['activeBans'],
+		];
+	}
+
+	/**
+	 * The numbers of the last day and the measured cost, at most CACHE_TTL old.
+	 *
+	 * @return Measured
+	 */
+	private function recentlyMeasured(IL10N $l): array {
+		$key = 'status:' . $l->getLanguageCode();
+		$measured = $this->caches->shared(self::CACHE)?->get($key);
+		if (!is_array($measured) || !is_array($measured['last24h'] ?? null) || !is_int($measured['activeBans'] ?? null)) {
+			$measured = $this->measured($l);
+			$this->caches->shared(self::CACHE)?->set($key, $measured, self::CACHE_TTL);
+		}
+		/** @var Measured $measured */
+		return $measured;
 	}
 
 	/**

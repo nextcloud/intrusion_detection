@@ -22,6 +22,7 @@ use OCA\IntrusionDetection\Response\BanService;
 use OCA\IntrusionDetection\ResponseDefinitions;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IUserManager;
 
@@ -53,6 +54,7 @@ class LookupService {
 		private readonly BanPresenter $bans,
 		private readonly DetectionPresenter $detections,
 		private readonly AccountRestrictions $restrictions,
+		private readonly IGroupManager $groupManager,
 		private readonly ITimeFactory $timeFactory,
 	) {
 	}
@@ -66,7 +68,7 @@ class LookupService {
 	}
 
 	/**
-	 * @param string $actor the administrator who looks
+	 * @param string $actor who looks: an administrator, or someone with read-only access
 	 * @return IntrusionDetectionLookup
 	 */
 	public function lookup(string $query, IL10N $l, string $actor): array {
@@ -116,7 +118,10 @@ class LookupService {
 			$result['kind'] = 'user';
 			$result['user'] = ['uid' => $user->getUID(), 'displayName' => $user->getDisplayName()];
 			$result['detections'] = $this->recentDetections(account: $user->getUID(), l: $l);
-			$result['restrictions'] = $this->restrictions->present($user->getUID(), $actor, $l);
+			if ($this->groupManager->isAdmin($actor)) {
+				// Not for read-only access: it names leaked passwords, and only administrators can end any of it.
+				$result['restrictions'] = $this->restrictions->present($user->getUID(), $actor, $l);
+			}
 		}
 		return $result;
 	}

@@ -22,6 +22,8 @@ export interface TabDefinition {
 	name: () => string
 	icon: string
 	component?: Component
+	/** Also shown to people with read-only access; the server must answer them what it loads */
+	readOnly?: boolean
 }
 
 export interface CheckSection {
@@ -42,14 +44,16 @@ export interface DetectionSection {
 	applies: (detail: DetectionDetail) => boolean
 	/** Receives the detection detail as prop `detail` */
 	component: Component
+	/** Also shown to people with read-only access */
+	readOnly?: boolean
 }
 
 export const tabs: TabDefinition[] = [
-	{ id: 'overview', name: () => t(APP_ID, 'Overview'), icon: mdiViewDashboardOutline, component: defineAsyncComponent(() => import('./views/OverviewTab.vue')) },
+	{ id: 'overview', name: () => t(APP_ID, 'Overview'), icon: mdiViewDashboardOutline, component: defineAsyncComponent(() => import('./views/OverviewTab.vue')), readOnly: true },
 	{ id: 'protection', name: () => t(APP_ID, 'Protection'), icon: mdiShieldCheckOutline, component: defineAsyncComponent(() => import('./views/ProtectionTab.vue')) },
 	{ id: 'blocks', name: () => t(APP_ID, 'Blocks'), icon: mdiShieldLockOutline, component: defineAsyncComponent(() => import('./views/BlocksTab.vue')) },
 	{ id: 'settings', name: () => t(APP_ID, 'Settings'), icon: mdiCogOutline, component: defineAsyncComponent(() => import('./views/SettingsTab.vue')) },
-	{ id: 'incidents', name: () => t(APP_ID, 'Incidents'), icon: mdiFileDocumentAlertOutline, component: defineAsyncComponent(() => import('./views/IncidentsTab.vue')) },
+	{ id: 'incidents', name: () => t(APP_ID, 'Incidents'), icon: mdiFileDocumentAlertOutline, component: defineAsyncComponent(() => import('./views/IncidentsTab.vue')), readOnly: true },
 ]
 
 export const checkSections = shallowReactive<CheckSection[]>([

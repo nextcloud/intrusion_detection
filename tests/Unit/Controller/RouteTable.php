@@ -11,6 +11,7 @@ namespace OCA\IntrusionDetection\Tests\Unit\Controller;
 
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\ApiRoute;
+use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\BruteForceProtection;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -72,7 +73,8 @@ final class RouteTable {
 
 	/**
 	 * Every route as "VERB url" => its attributes: the OpenAPI scope, who
-	 * may call it (admin, user or public), then password confirmation, CSRF,
+	 * may call it (admin, viewer, user or public; viewers are the groups with
+	 * read-only access), then password confirmation, CSRF,
 	 * session, two-factor and the limits.
 	 *
 	 * @return array<string, string>
@@ -94,6 +96,7 @@ final class RouteTable {
 		$parts[] = match (true) {
 			self::has($method, PublicPage::class) => 'public',
 			self::has($method, NoAdminRequired::class) => 'user',
+			self::has($method, AuthorizedAdminSetting::class) => 'viewer',
 			default => 'admin',
 		};
 		$flags = [

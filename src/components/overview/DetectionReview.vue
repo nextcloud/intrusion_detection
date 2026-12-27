@@ -15,11 +15,12 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import TimeStamp from '../common/TimeStamp.vue'
 import { useAction } from '../../composables/useAction.ts'
+import { state as page } from '../../store.ts'
 import { decideDetection } from '../../stores/overview.ts'
 import { APP_ID } from '../../utils/format.ts'
 import { t } from '../../utils/l10n.ts'
 
-/** What an administrator decided about a detection, and the buttons to decide */
+/** What an administrator decided about a detection, and the buttons to decide, which read-only access does not have */
 const props = defineProps<{
 	detection: Detection
 }>()
@@ -82,13 +83,14 @@ async function decide(state: ReviewState) {
 </script>
 
 <template>
-	<div :class="$style.review" data-test="detection-review">
+	<div v-if="review || !page.readOnly" :class="$style.review" data-test="detection-review">
 		<template v-if="review">
 			<span :class="$style.review__state" data-test="review-state">
 				{{ sentence }} <TimeStamp v-if="review.at" :timestamp="review.at" />
 			</span>
 			<span v-if="review.note" :class="$style.review__note" data-test="review-note">{{ review.note }}</span>
 			<NcButton
+				v-if="!page.readOnly"
 				variant="tertiary"
 				size="small"
 				data-test="review-open"

@@ -12,6 +12,7 @@ namespace OCA\IntrusionDetection\Tests\Unit\Explain;
 use OCA\IntrusionDetection\Check\CheckRegistry;
 use OCA\IntrusionDetection\Check\Checks\AdminChange\AdminChange;
 use OCA\IntrusionDetection\Check\Checks\TrapUrl\TrapUrl;
+use OCA\IntrusionDetection\Check\Checks\UserDenied\UserDenied;
 use OCA\IntrusionDetection\Db\Detection;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Explain\AdminAdvice;
@@ -97,6 +98,13 @@ class AdminAdviceTest extends TestCase {
 
 		$lure = ['type' => ResponseType::Ban->value, 'enforced' => false, 'note' => ResponseOutcome::NOTE_HELD_BACK, 'ref' => ['bans' => [], 'counts' => ['lure' => 1]]];
 		$this->assertStringContainsString('Another website', $check->adminAdvice(self::detection(TrapUrl::ID, [], true, [$lure]), $this->l));
+	}
+
+	public function testAnAnswerThatWasTakenBackIsNotReportedAsAnAttack(): void {
+		$check = Server::get(UserDenied::class);
+		$facts = ['detection' => '1', 'check' => 'new_login'];
+		$this->assertStringContainsString('someone else used their account', $check->adminAdvice(self::detection(UserDenied::ID, $facts, true, []), $this->l));
+		$this->assertStringContainsString('took it back themselves', $check->adminAdvice(self::detection(UserDenied::ID, $facts + ['undoneAt' => 1_790_000_000], true, []), $this->l));
 	}
 
 	public function testAResponseCountsOnlyWhenItRan(): void {

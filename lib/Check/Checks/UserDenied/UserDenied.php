@@ -122,7 +122,11 @@ final class UserDenied implements ICheck, IAdvisesAdmin, IExplainsDetection, IEx
 	}
 	#[\Override]
 	public function adminAdvice(Detection $detection, IL10N $l): string {
-		return UserDeniedFacts::fromArray(DetectionFacts::of($detection)->facts)->weakSession
+		$facts = UserDeniedFacts::fromArray(DetectionFacts::of($detection)->facts);
+		if ($facts->undoneAt !== null) {
+			return $l->t('Ask %s, for example by phone, whether they gave this answer and took it back themselves.', [AdminAdvice::account($detection, $l)]);
+		}
+		return $facts->weakSession
 			? $l->t('Nothing was ended or blocked. Ask %s, for example by phone, whether they answered themselves, and help them to secure the account.', [AdminAdvice::account($detection, $l)])
 			: $l->t('According to %s, someone else used their account. Help them to go through "Secure my account".', [AdminAdvice::account($detection, $l)]);
 	}

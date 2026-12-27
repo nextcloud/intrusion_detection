@@ -10,12 +10,12 @@ watches from switching it off unnoticed.
 
 ## Administrators
 
-Every admin page and admin API endpoint is for full administrators only:
-members of the `admin` group, through Nextcloud's own admin check, which
-also applies the admin IP allowlist of `config.php`. No part of the app
-can be delegated, and group administrators (sub-admins) have no access to
-it. The `occ intrusion:*` commands are for whoever runs `occ` on the
-server.
+The admin page and the admin API are for full administrators: members of
+the `admin` group, through Nextcloud's own admin check, which also applies
+the admin IP allowlist of `config.php`. The one part that can be delegated
+is [read-only access](#read-only-access). Group administrators
+(sub-admins) have no access. The `occ intrusion:*` commands are for
+whoever runs `occ` on the server.
 
 Changes of settings, blocks, decoys and accounts need a recent password
 confirmation, and every change is written to the audit log. Rejecting a
@@ -39,6 +39,44 @@ end them alone for their **own** account:
 
 Forgetting remembered devices makes an account safer, so it is always
 allowed. `occ` is not held back, as elsewhere.
+
+## Read-only access
+
+Security staff who investigate need not be administrators. Under
+Administration settings → Administration privileges, an administrator can
+give a group "Intrusion detection - View detections and incident reports
+(read-only)". The admin IP allowlist applies to its members as well.
+
+They see two tabs, and the API answers them on these routes only:
+
+| Route | What it is |
+|---|---|
+| `GET /detections`, `GET /detections/{id}` | The detections and their explanations |
+| `GET /stats/daily` | Detections per day |
+| `GET /lookup` | What is known about a reference, an address or an account |
+| `POST /incidents/report`, `POST /incidents/report/download` | Incident reports; need the password and are written to the audit log |
+
+Everything else stays with administrators: every change, blocks and
+blocklists, checks and their limits, settings, decoys and reserved names,
+signatures, approvals, notifications, the firewall and settings exports,
+and the setup problems of the status. A route is closed to viewers unless
+it is marked, and tests compare the marked routes with this list, once by
+their attributes and once with Nextcloud's own security check.
+
+What viewers do see is sensitive: accounts, addresses and logins of
+everyone. An explanation also tells what a check found, so it names the
+limit that was reached, the decoy that was used, or the old and new value
+of a setting that was changed. Therefore the app treats the group like
+any other with delegated administration settings:
+
+- a new member is reported, and with four-eyes approval on, waits for a
+  second administrator;
+- the login rules for administrators, such as "administrators from trusted
+  networks only", apply to its members;
+- its members can never approve anything: that takes a member of the
+  `admin` group.
+
+People who were in the group before it got the access are not reported.
 
 ## Users
 
@@ -89,7 +127,8 @@ A request for approval is decided by another enabled member of the
 
 - the account a request is about can never decide it;
 - the administrator who asked can only withdraw it (reject it);
-- delegated and group administrators can never decide;
+- delegated administrators, people with read-only access and group
+  administrators can never decide;
 - approving needs a password confirmation, and the approving
   administrator's own login must have been confirmed; for a new
   administrator or a settings change, by more than the password;

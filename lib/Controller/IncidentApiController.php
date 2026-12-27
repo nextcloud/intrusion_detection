@@ -15,8 +15,10 @@ use OCA\IntrusionDetection\Incident\IncidentReports;
 use OCA\IntrusionDetection\Incident\InvalidIncidentQuery;
 use OCA\IntrusionDetection\Incident\ReportFormat;
 use OCA\IntrusionDetection\ResponseDefinitions;
+use OCA\IntrusionDetection\Settings\Admin;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\ApiRoute;
+use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\OpenAPI;
 use OCP\AppFramework\Http\Attribute\PasswordConfirmationRequired;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
@@ -68,6 +70,7 @@ class IncidentApiController extends AdminOCSController {
 	 * 400: The account, the address or the period is not valid
 	 */
 	#[ApiRoute(verb: 'POST', url: '/api/v1/incidents/report')]
+	#[AuthorizedAdminSetting(settings: Admin::class)]
 	#[PasswordConfirmationRequired]
 	#[UserRateLimit(limit: 30, period: 600)]
 	public function report(string $user = '', string $address = '', ?int $since = null, ?int $until = null): DataResponse {
@@ -94,6 +97,7 @@ class IncidentApiController extends AdminOCSController {
 	 * 400: The kind of document, the account, the address or the period is not valid
 	 */
 	#[ApiRoute(verb: 'POST', url: '/api/v1/incidents/report/download')]
+	#[AuthorizedAdminSetting(settings: Admin::class)]
 	#[PasswordConfirmationRequired]
 	#[UserRateLimit(limit: 30, period: 600)]
 	public function download(string $output, string $user = '', string $address = '', ?int $since = null, ?int $until = null): DataDownloadResponse|DataResponse {

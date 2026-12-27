@@ -30,6 +30,7 @@ use OCP\AppFramework\Http\Attribute\PasswordConfirmationRequired;
 use OCP\AppFramework\OCS\OCSNotFoundException;
 use OCP\Config\IUserConfig;
 use OCP\EventDispatcher\IEventDispatcher;
+use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserManager;
@@ -79,7 +80,10 @@ class AccountRestrictionsTest extends AccountTestCase {
 		$shown = $this->restrictions()->present($alice, $admin->getUID(), $this->l);
 		$this->assertSame(['password_change', 'protection', 'breached_password'], array_column($shown, 'kind'));
 		$this->assertSame([true, true, true], array_column($shown, 'canEnd'));
-		$this->assertSame($shown, Server::get(LookupService::class)->lookup($alice, $this->l, $admin->getUID())['restrictions'], 'Looking the account up shows them');
+		$lookup = fn (): array => Server::get(LookupService::class)->lookup($alice, $this->l, $admin->getUID())['restrictions'];
+		$this->assertSame([], $lookup(), 'Read-only access does not show them');
+		Server::get(IGroupManager::class)->get('admin')?->addUser($admin);
+		$this->assertSame($shown, $lookup(), 'Looking the account up shows them');
 
 		$this->sessionUser = $admin;
 		$this->audited = [];

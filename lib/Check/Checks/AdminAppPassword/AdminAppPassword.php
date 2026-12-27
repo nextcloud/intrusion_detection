@@ -19,8 +19,10 @@ use OCA\IntrusionDetection\Definition\DataKind;
 use OCA\IntrusionDetection\Definition\Mode;
 use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
+use OCA\IntrusionDetection\Explain\AdminAdvice;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Explain\DetectionFacts;
+use OCA\IntrusionDetection\Explain\IAdvisesAdmin;
 use OCA\IntrusionDetection\Explain\IAsksWasThisYou;
 use OCA\IntrusionDetection\Explain\IExplainsDetection;
 use OCA\IntrusionDetection\Explain\IExplainsToUser;
@@ -35,7 +37,7 @@ use OCP\IL10N;
  * told at most once an hour. "Yes, it was me" allows the network, "No, it
  * was not me" revokes the app password.
  */
-final class AdminAppPassword implements ICheck, IExplainsDetection, IExplainsToUser, IAsksWasThisYou {
+final class AdminAppPassword implements ICheck, IAdvisesAdmin, IExplainsDetection, IExplainsToUser, IAsksWasThisYou {
 	public const ID = 'admin_app_password';
 
 	public function __construct(
@@ -65,6 +67,7 @@ final class AdminAppPassword implements ICheck, IExplainsDetection, IExplainsToU
 				data: $l->t('Detections: the account, the address and the ids of the app passwords, never the app passwords themselves.'),
 			),
 			internal: true,
+			adminAlerts: CheckDefinition::VICTIM_ALERTS,
 		);
 	}
 
@@ -83,6 +86,11 @@ final class AdminAppPassword implements ICheck, IExplainsDetection, IExplainsToU
 				: $l->t('At %1$s an app password of the administrator %2$s was used from %3$s.', [$this->dates->dateTime($stored->first), (string)$detection->getUid(), $ip]),
 			$l->t('App passwords of administrators work from known networks only, and this is none, so the request was refused. The app password itself was kept.'),
 		];
+	}
+
+	#[\Override]
+	public function adminAdvice(Detection $detection, IL10N $l): string {
+		return $l->t('Ask %s, for example by phone, whether one of their apps was used there. If not, someone has a copy of an app password: it must be revoked.', [AdminAdvice::account($detection, $l)]);
 	}
 
 	#[\Override]

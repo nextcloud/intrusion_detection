@@ -30,8 +30,8 @@ import { t } from '../utils/l10n.ts'
 const RECAP_POLL = 60_000
 
 const { data: stats, error: statsError } = useDailyStats({ failure: () => t(APP_ID, 'The chart could not be loaded.') })
-/** While learning, the recap follows the detections as they arrive */
-const { data: recap } = useLearningRecap(state.status?.learning.active ? { poll: RECAP_POLL } : {})
+/** While learning, the recap follows the detections as they arrive. The server does not answer it for read-only access. */
+const recap = state.readOnly ? null : useLearningRecap(state.status?.learning.active ? { poll: RECAP_POLL } : {}).data
 const liftTarget = ref<Ban | null>(null)
 
 /**
