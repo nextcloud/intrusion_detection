@@ -20,6 +20,7 @@
     "lint:fix": "eslint --fix",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
     "test:watch": "vitest watch",
     "typescript:generate": "npx openapi-typescript ./openapi-full.json -t -o src/types/openapi/openapi-full.ts",
     "watch": "NODE_ENV=development vite build --mode development --watch"
@@ -51,6 +52,7 @@
     "@nextcloud/eslint-config": "^9.1.0",
     "@nextcloud/typings": "^1.10.0",
     "@nextcloud/vite-config": "^2.5.4",
+    "@playwright/test": "^1.66.1",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
