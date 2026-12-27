@@ -150,6 +150,29 @@ class FirewallExporter {
 	}
 
 	/**
+	 * Before the app is removed: empty the files, so that the firewall drops
+	 * the blocks and no addresses stay behind. They are kept as empty files,
+	 * as the firewall and fail2ban may insist on finding them.
+	 */
+	public function clear(): void {
+		if ($this->directory->configured() === null) {
+			return;
+		}
+		$now = $this->timeFactory->getTime();
+		try {
+			$dir = $this->directory->resolve();
+			foreach (ExportFormat::cases() as $format) {
+				if (is_file($dir . '/' . $format->fileName())) {
+					$this->writeAtomically($dir . '/' . $format->fileName(), ExportRenderer::render($format, [], $now));
+				}
+			}
+			@unlink($dir . '/' . ExportFormat::Log->fileName() . '.1');
+		} catch (ExportException $e) {
+			$this->logger->warning('Intrusion detection could not empty the firewall export: {reason}', ['reason' => $e->reason]);
+		}
+	}
+
+	/**
 	 * For the background job: rewrite only when a block was created, raised
 	 * or lifted, the first block in the files ended (or an ipset timeout ran
 	 * out), or the directory, the formats, the protection switch or the

@@ -62,6 +62,12 @@ enforces this on every test run.
   try/catch. `tests/Integration/TableOwnersTest.php` reads the app's tables
   from the database schema and fails for a table without a purge owner and
   an entry in `Privacy\UserDataCleanup`, unless it lists the reason.
+- **Removing the app deletes its data.** Core runs the uninstall step on
+  every disable, so `Repair\RemoveData` acts only when core's `app:remove`
+  or its app store endpoint is the caller. `Privacy\AppDataRemoval` drops the
+  tables the migrations declare with `#[CreateTable]` and the jobs in
+  `BackgroundJob`; a migration that creates a table must carry the attribute
+  (`tests/Integration/RemoveDataTest.php`).
 - **`Definition` uses nothing else of the app.** It holds what a check is
   made of: `CheckDefinition` with its texts, `Mode`, `Severity`,
   `ResponseType`, the parameter types, `Requirement`, `ProtectionLevel` and
@@ -198,4 +204,5 @@ server version only.
 | `OC\SystemConfig` | `AdminChange\WatchedSettings` | The list of all `config.php` keys, with their filtered values. |
 | `OC\Settings\AuthorizedGroupMapper` | `AdminChange\DelegatedGroups` | Every delegation of an admin settings section to a group. |
 | `OC\AppFramework\Http\Request`, `OC\DB\Connection` | `Perf\FreshRequestProbe`, `Command\Benchmark` (`occ intrusion:benchmark` only) | A synthetic request object and the query count of the connection. |
+| `OC\Core\Command\App\Remove`, `OCA\Appstore\Controller\ApiController` | `Repair\RemoveData` | Class names only, compared with the callers of the uninstall step, to tell removing the app from disabling it. |
 | `OC\Memcache\APCu`, `OC\Memcache\ArrayCache` | `Cache\Caches` | Class names only, compared with `memcache.distributed` to tell whether the configured cache is shared by all web servers. |
