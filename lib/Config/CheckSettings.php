@@ -47,7 +47,8 @@ class CheckSettings extends StoredSettings {
 	}
 
 	/**
-	 * Whether the config.php lock holds the check in Protect now.
+	 * Whether the config.php lock holds the check in Protect, with its
+	 * default responses, now.
 	 */
 	public function isHeldByLock(string $checkId): bool {
 		return in_array($checkId, LexiconData::LOCKED_CHECKS, true) && $this->app->isLocked();
@@ -160,11 +161,18 @@ class CheckSettings extends StoredSettings {
 	}
 
 	/**
+	 * The responses the admin chose for a check. A check the config.php lock
+	 * holds keeps its default responses whatever is stored, so that it cannot
+	 * go quiet.
+	 *
 	 * @return list<ResponseType>
 	 */
 	public function responses(string $checkId): array {
 		$check = $this->check($checkId);
 		$raw = $this->appConfig->getValueArray(Application::APP_ID, Keys::responses($checkId), $check['responses']);
+		if ($this->isHeldByLock($checkId)) {
+			$raw = array_values(array_unique([...$check['responses'], ...array_filter($raw, is_string(...))]));
+		}
 		$responses = [];
 		foreach ($raw as $value) {
 			$response = is_string($value) ? ResponseType::tryFrom($value) : null;

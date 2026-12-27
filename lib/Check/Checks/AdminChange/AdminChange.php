@@ -150,9 +150,14 @@ final class AdminChange implements ICheck, IExplainsDetection, IHeadlinesDetecti
 				return implode(' ', $parts);
 			case HeldChanges::CHECK:
 				$mode = Mode::tryFrom((string)($change['mode'] ?? ''));
-				return $mode === null
-					? $l->t('Change "%s".', [$name()])
-					: $l->t('Set "%1$s" to %2$s.', [$name(), $mode->label($l)]);
+				$parts = [];
+				if ($mode !== null) {
+					$parts[] = $l->t('Set "%1$s" to %2$s.', [$name(), $mode->label($l)]);
+				}
+				if (($change['check'] ?? '') === self::ID && HeldChanges::dropsAlerts($change)) {
+					$parts[] = $l->t('Stop telling the administrators about administration changes.');
+				}
+				return $parts === [] ? $l->t('Change "%s".', [$name()]) : implode(' ', $parts);
 			case HeldChanges::RESET_CHECK:
 				return $l->t('Put "%s" back to its defaults.', [$name()]);
 			case HeldChanges::RESET_ALL:

@@ -43,7 +43,7 @@ final class CheckDefinition {
 	 * @param ?DigestSection $digestSection the digest section that lists the check's detections
 	 * @param list<string> $globals global settings that belong to the check: a write of one passes the
 	 *                              check's own validation of its parameters too
-	 * @param bool $heldByLock with the config.php lock, the check runs in Protect whatever its stored mode
+	 * @param bool $heldByLock with the config.php lock, the check runs in Protect with its default responses, whatever is stored
 	 */
 	public function __construct(
 		public readonly string $id,

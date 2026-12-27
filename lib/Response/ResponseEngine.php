@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
  * 1. Read the check's effective mode (learning mode and prerequisites applied),
  *    or take the draft's own. Off: nothing is recorded.
  * 2. Store the detection (merging repeats).
- * 3. Run the configured responses, as far as the check selects them for this
+ * 3. Run the configured responses, or the draft's own, as far as the check selects them for this
  *    detection ({@see ISelectsResponses}), in their fixed order: blocks
  *    first, notifications last, so a notification can say what was done.
  *    In Observe every action is recorded as "would have" and nothing happens.
@@ -109,12 +109,12 @@ class ResponseEngine {
 
 	/**
 	 * The responses a detection runs, in the order they run: the configured
-	 * ones, as far as the check selects them for this detection.
+	 * ones (or the draft's own), as far as the check selects them for this detection.
 	 *
 	 * @return list<ResponseType>
 	 */
 	public function responsesFor(DetectionDraft $draft): array {
-		$responses = $this->settings->responses($draft->checkId);
+		$responses = $draft->responses ?? $this->settings->responses($draft->checkId);
 		$check = $this->registry->check($this->registry->classOf($draft->checkId));
 		if ($check instanceof ISelectsResponses) {
 			$responses = $check->responsesFor($draft, $responses, $this->settings->params($draft->checkId));

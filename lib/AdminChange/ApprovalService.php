@@ -39,7 +39,8 @@ use Psr\Log\LoggerInterface;
  * this one addition does not ask for approval again. Rejected and expired
  * requests change nothing; the one who asked is told.
  *
- * A settings change that would switch the four-eyes approval off
+ * A settings change that would switch the four-eyes approval or the admin
+ * change alerts off
  * ({@see HeldChanges}) is a request of the kind `settings`, about the
  * administrator who asked: approving makes the change.
  *
@@ -134,7 +135,7 @@ class ApprovalService {
 
 	/**
 	 * Hold back a change from the admin page or the API that would switch
-	 * the four-eyes approval off: it is stored as a request for a second
+	 * the four-eyes approval or the admin change alerts off: it is stored as a request for a second
 	 * administrator instead of being made. Every other change passes.
 	 *
 	 * @param HeldChange $change

@@ -17,6 +17,7 @@ use OCA\IntrusionDetection\Config\CheckSettings;
 use OCA\IntrusionDetection\Config\GlobalSettings;
 use OCA\IntrusionDetection\Config\Keys;
 use OCA\IntrusionDetection\Crypto\Fingerprinter;
+use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Signal\SignalDispatcher;
 use OCA\IntrusionDetection\State\AppState;
 use OCP\App\IAppManager;
@@ -34,6 +35,9 @@ use OCP\AppFramework\Utility\ITimeFactory;
  *   silenced it, judged by the mode before, and keeps the rest of the
  *   snapshot as it was. Once the check runs again, everything that changed
  *   in between is compared with that snapshot and reported.
+ * - A change that takes away the response telling the administrators is
+ *   answered with the responses from before it, and so is everything else
+ *   found in the same run.
  * - Changes of this app's settings made through the app (admin page, occ
  *   intrusion:*) are reported at once with the actor, and the snapshot is
  *   updated then; the watch only finds those made around the app. Changes
@@ -95,6 +99,7 @@ class ConfigWatch {
 			$this->snapshots->store(self::META_KEY, $keyId, null, $now);
 		}
 		unset($snapshot[self::META_VERSION], $snapshot[self::META_KEY]);
+		$responses = $this->responsesBefore($snapshot[WatchedSettings::ownKey(Keys::responses(AdminChange::ID))]['display'] ?? null);
 		if ($rekeyed) {
 			// Every keyed hash differs now, whatever changed: record them all again.
 			$baseline = true;
@@ -179,7 +184,7 @@ class ConfigWatch {
 			$mode = $name !== null && !$change['secret'] && $this->isScalarOrList($change['old'])
 				? $this->settings->modeStateBeforeAll(AdminChange::ID, isset($silencing[$name]) ? $silencing : [$name => $change['old']], $now)
 				: null;
-			$this->dispatcher->dispatch(AdminChangeDetector::settingChange($change['key'], $change['old'], $change['new'], $change['secret'], ActorResolver::UNKNOWN, true, $now), $mode);
+			$this->dispatcher->dispatch(AdminChangeDetector::settingChange($change['key'], $change['old'], $change['new'], $change['secret'], ActorResolver::UNKNOWN, true, $now, $responses), $mode);
 		}
 		return count($changes);
 	}
@@ -193,10 +198,13 @@ class ConfigWatch {
 	 * @param int|float|bool|string|list<string> $new
 	 */
 	public function ownSettingChanged(string $name, int|float|bool|string|array $old, int|float|bool|string|array $new, string $actor): void {
+		$key = Keys::responses(AdminChange::ID);
+		// Read before the change is recorded: the responses may also have been changed around the app just before.
+		$responses = $this->responsesBefore($name === $key ? DisplayValue::encode($old) : $this->snapshots->find(WatchedSettings::ownKey($key))['display'] ?? null);
 		$this->record($name, $new, false);
 		$now = $this->timeFactory->getTime();
 		$this->dispatcher->dispatch(
-			AdminChangeDetector::settingChange(WatchedSettings::ownKey($name), $old, $new, false, $actor, false, $now),
+			AdminChangeDetector::settingChange(WatchedSettings::ownKey($name), $old, $new, false, $actor, false, $now, $responses),
 			$this->settings->modeStateBefore(AdminChange::ID, $name, $old, $now),
 		);
 	}
@@ -232,6 +240,26 @@ class ConfigWatch {
 	 */
 	private function isSilenced(): bool {
 		return !$this->settings->modeState(AdminChange::ID)->runs();
+	}
+
+	/**
+	 * The responses that answer a change: the check's responses of now, and
+	 * those it had when they were last recorded.
+	 *
+	 * @param ?string $recorded the display value of the recorded responses
+	 * @return ?list<ResponseType> null when none was taken away since then
+	 */
+	private function responsesBefore(?string $recorded): ?array {
+		$before = $recorded === null ? null : DisplayValue::decode($recorded);
+		$now = $this->settings->responses(AdminChange::ID);
+		$gone = [];
+		foreach (is_array($before) ? $before : [] as $value) {
+			$response = is_string($value) ? ResponseType::tryFrom($value) : null;
+			if ($response !== null && !in_array($response, $now, true)) {
+				$gone[] = $response;
+			}
+		}
+		return $gone === [] ? null : [...$now, ...$gone];
 	}
 
 	/**

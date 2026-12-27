@@ -46,7 +46,7 @@ class ConfigLockCheck extends ProblemCheck {
 			'settings_locked',
 			Finding::LEVEL_INFO,
 			$l->t('Protective settings are locked in config.php'),
-			$l->t('"intrusion_detection.locked" is set in config.php. Intrusion detection stays on, the admin change alerts stay in Protect, and a second administrator must approve every new administrator. Neither the admin page nor occ can change that, and new administrators added with occ do not wait for approval.'),
+			$l->t('"intrusion_detection.locked" is set in config.php. Intrusion detection stays on, the admin change alerts stay in Protect and keep telling the administrators, and a second administrator must approve every new administrator. Neither the admin page nor occ can change that, and new administrators added with occ do not wait for approval.'),
 			$l->t('To change these settings, remove "intrusion_detection.locked" from config.php.'),
 		);
 	}

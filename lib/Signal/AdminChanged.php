@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\IntrusionDetection\Signal;
 
+use OCA\IntrusionDetection\Definition\ResponseType;
 use OCA\IntrusionDetection\Definition\Severity;
 
 /**
@@ -22,6 +23,7 @@ final class AdminChanged implements ISignal {
 	 * @param array<string, mixed> $facts what the change was about (group, app, setting …)
 	 * @param string $alertKey changes with the same key share one notification per hour
 	 * @param bool $withAddress the address of the current request is the actor's
+	 * @param ?list<ResponseType> $responses the responses that applied before the change, for one that may have taken them away
 	 */
 	public function __construct(
 		public readonly string $kind,
@@ -31,6 +33,7 @@ final class AdminChanged implements ISignal {
 		public readonly array $facts,
 		public readonly string $alertKey,
 		public readonly bool $withAddress = true,
+		public readonly ?array $responses = null,
 	) {
 	}
 }

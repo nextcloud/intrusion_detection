@@ -83,7 +83,8 @@ approval:
 - A change from the admin page or the API that would end the approval is
   held back the same way, as a request of the kind "settings": switching
   the approval off, switching intrusion detection off, setting the admin
-  change alerts below Protect, or "Reset all settings". Approving makes
+  change alerts below Protect, taking away their response "Notify the
+  administrators", or "Reset all settings". Approving makes
   the change as it was asked.
 - An error of the approval check takes an addition back and asks for
   approval, rather than letting it stand.
@@ -106,6 +107,14 @@ to go quiet when someone with administrator rights turns against them:
   alerts or intrusion detection off, also around the app, is itself
   reported. While they are off, the watch keeps the last state it saw;
   when they are back on, everything that changed in between is reported.
+- **Silencing the alerts is itself alerted.** A change that takes the
+  response "Notify the administrators" away from the admin change alerts
+  is answered with the responses from before it. A change after which high
+  detections are no longer emailed is still emailed. Both are rated high,
+  and each setting the alerts depend on has its own notification, so it
+  does not hide in the counter of an earlier change.
+- **The recipients always include the administrators.** Whatever "Notify
+  these groups" says, admin change alerts go to the `admin` group first.
 - **Switching the app off is told at once.** The email goes out right away
   instead of through a background job, and the bell notification goes
   through the admin notifications of Nextcloud's notifications app, so
@@ -115,12 +124,18 @@ to go quiet when someone with administrator rights turns against them:
   happened outlives the alert about the change.
 - **The protective settings can be locked.** With
   `'intrusion_detection.locked' => true` in `config.php`, intrusion
-  detection stays on, the admin change alerts stay in Protect, and the
+  detection stays on, the admin change alerts stay in Protect and keep
+  telling the administrators, and the
   four-eyes approval stays on, whatever is stored. Neither the admin page,
   the API, "Reset all settings" nor `occ` can change them; only removing
   the line from `config.php` does. New administrators then always need a
   second administrator's approval, or `occ`. The lock shows in
   `occ intrusion:status` and on the admin page.
+
+Alert emails can still be switched off by one administrator, for all
+checks together: the notification in Nextcloud stays, and the change is
+emailed as a last message. Switching Nextcloud's notifications app off is
+reported like any other app.
 
 Switching the app off in Nextcloud's app management cannot be prevented
 by the app; it is reported as described above.

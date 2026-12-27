@@ -264,6 +264,36 @@ class AdminChangeListenerTest extends AdminChangeTestCase {
 		$this->assertCount(1, $this->adminChanges());
 	}
 
+	public function testSilencingTheseAlertsIsStillAlertedEvenAfterAHarmlessChange(): void {
+		$this->settingsEditor()->setGlobal(GlobalSettings::BAN_NET_AFTER, 4);
+		CapturingNotificationApp::$notifications = [];
+		$this->settingsEditor()->setResponses(AdminChange::ID, []);
+
+		$changes = $this->adminChanges();
+		$this->assertCount(2, $changes);
+		$this->assertSame(Severity::High->value, $changes[1]->getSeverity());
+		$this->assertSame(['notify_admin'], array_column($changes[1]->getActionList(), 'type'));
+		$told = array_map(static fn (INotification $n): string => $n->getUser(), $this->notificationsWithSubject(AdminAlerts::SUBJECT));
+		$this->assertContains($this->alice, $told);
+		$this->assertContains($this->carol, $told, 'A notification of its own, not the counter of the change before');
+
+		$this->settingsEditor()->setGlobal(GlobalSettings::BAN_NET_AFTER, 5);
+		$changes = $this->adminChanges();
+		$this->assertSame([], end($changes)->getActionList(), 'From then on as configured');
+	}
+
+	public function testEndingTheAlertEmailsIsStillEmailed(): void {
+		$this->settingsEditor()->setGlobal(GlobalSettings::NOTIFY_ADMIN_EMAIL_MIN_SEVERITY, 'never');
+		$changes = $this->adminChanges();
+		$this->assertCount(1, $changes);
+		$this->assertSame(Severity::High->value, $changes[0]->getSeverity());
+		$this->assertSame(AdminAlerts::EMAIL_QUEUED, $changes[0]->getActionList()[0]['ref']['email'] ?? null);
+
+		$this->settingsEditor()->setGlobal(GlobalSettings::ENABLED, false);
+		$changes = $this->adminChanges();
+		$this->assertSame(AdminAlerts::EMAIL_BELOW_SEVERITY, end($changes)->getActionList()[0]['ref']['email'] ?? null, 'Later ones follow the setting');
+	}
+
 	public function testNothingIsRecordedWhileTheCheckIsOff(): void {
 		$this->appConfig->setValueString(Application::APP_ID, Keys::mode(AdminChange::ID), Mode::Off->value);
 		$this->act($this->alice);
