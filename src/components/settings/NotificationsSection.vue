@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import { generateUrl } from '@nextcloud/router'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import FoldList from '../common/FoldList.vue'
 import SkeletonBlock from '../common/SkeletonBlock.vue'
 import CheckNotifications from '../notifications/CheckNotifications.vue'
 import DigestSection from '../notifications/DigestSection.vue'
@@ -23,7 +24,7 @@ const mailSettingsUrl = generateUrl('/settings/admin/server')
 	<div :class="$style.stack">
 		<NcNoteCard v-if="loadError" type="error" :text="loadError" />
 		<div v-else-if="data === null" :class="$style.skeleton" aria-busy="true">
-			<SkeletonBlock v-for="i in 3" :key="i" height="140px" />
+			<SkeletonBlock v-for="i in 3" :key="i" height="56px" />
 		</div>
 
 		<template v-else>
@@ -32,13 +33,12 @@ const mailSettingsUrl = generateUrl('/settings/admin/server')
 				<a :href="mailSettingsUrl" :class="$style.link">{{ t(APP_ID, 'Set up the email server') }}</a>
 			</NcNoteCard>
 
-			<NotificationRecipients :data="data" />
-
-			<DigestSection />
-
-			<CheckNotifications :checks="data.checks" />
-
-			<WebhookEventsSection />
+			<FoldList>
+				<NotificationRecipients :data="data" />
+				<DigestSection />
+				<CheckNotifications :checks="data.checks" />
+				<WebhookEventsSection />
+			</FoldList>
 		</template>
 	</div>
 </template>

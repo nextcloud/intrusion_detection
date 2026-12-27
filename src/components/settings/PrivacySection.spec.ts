@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import PrivacySection from './PrivacySection.vue'
 import { fetchPrivacy } from '../../services/api.ts'
 import { state } from '../../store.ts'
+import { openFolds } from '../../tests/folds.ts'
 
 vi.mock('../../services/api.ts', async (importOriginal) => ({
 	...(await importOriginal<object>()),
@@ -40,6 +41,7 @@ async function mountSection() {
 	vi.mocked(fetchPrivacy).mockResolvedValue(privacy)
 	const wrapper = mount(PrivacySection)
 	await flushPromises()
+	await openFolds(wrapper)
 	return wrapper
 }
 

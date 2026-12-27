@@ -87,7 +87,7 @@ class TrapPaths extends Base {
 			}
 		}
 		if ($need !== []) {
-			$output->writeln('Reach Nextcloud only with the web server rule from the Blocks tab, ' . implode('; ', $need) . '.');
+			$output->writeln('Reach Nextcloud only with the web server rule from the Traps and lists tab, ' . implode('; ', $need) . '.');
 		}
 		return self::SUCCESS;
 	}

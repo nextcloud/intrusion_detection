@@ -40,10 +40,11 @@
 		<PossiblyUndefinedMethod errorLevel="error"/>
 		<PossiblyUndefinedVariable errorLevel="error"/>
 
-		<!-- StandaloneTemplateResponse of the server does not pass on the types of TemplateResponse -->
+		<!-- The response classes of the server do not pass on all types of their parent classes -->
 		<InvalidTemplateParam>
 			<errorLevel type="suppress">
 				<directory name="lib/Controller"/>
+				<file name="../../lib/public/AppFramework/Controller.php"/>
 			</errorLevel>
 		</InvalidTemplateParam>
 	</issueHandlers>

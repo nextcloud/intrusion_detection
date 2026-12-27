@@ -6,9 +6,11 @@
 <script setup lang="ts">
 import type { Status } from '../types.ts'
 
+import { mdiAccountMultipleOutline, mdiCancel, mdiRadar, mdiShieldLockOutline } from '@mdi/js'
 import { computed, useId } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
+import IconTile from './common/IconTile.vue'
 import { useAction } from '../composables/useAction.ts'
 import { changeLearning, saveSettings, state } from '../store.ts'
 import { APP_ID, formatNumber } from '../utils/format.ts'
@@ -39,16 +41,17 @@ const figures = computed(() => {
 	const learning = props.status.state === 'learning'
 	return [
 		learning
-			? { id: 'would', value: formatNumber(last.wouldHaveBlocked), label: t(APP_ID, 'addresses it would have blocked') }
-			: { id: 'blocked', value: formatNumber(last.blockedAddresses), label: t(APP_ID, 'addresses blocked') },
+			? { id: 'would', icon: mdiCancel, value: formatNumber(last.wouldHaveBlocked), label: t(APP_ID, 'addresses it would have blocked') }
+			: { id: 'blocked', icon: mdiCancel, value: formatNumber(last.blockedAddresses), label: t(APP_ID, 'addresses blocked') },
 		{
 			id: 'detections',
+			icon: mdiRadar,
 			value: formatNumber(last.detections),
 			label: n(APP_ID, 'detection', 'detections', last.detections),
 			detail: last.observed > 0 ? n(APP_ID, '{count} only observed', '{count} only observed', last.observed, { count: formatNumber(last.observed) }) : undefined,
 		},
-		{ id: 'accounts', value: formatNumber(last.accounts), label: n(APP_ID, 'account targeted', 'accounts targeted', last.accounts) },
-		{ id: 'bans', value: formatNumber(props.status.activeBans), label: n(APP_ID, 'block active now', 'blocks active now', props.status.activeBans) },
+		{ id: 'accounts', icon: mdiAccountMultipleOutline, value: formatNumber(last.accounts), label: n(APP_ID, 'account targeted', 'accounts targeted', last.accounts) },
+		{ id: 'bans', icon: mdiShieldLockOutline, value: formatNumber(props.status.activeBans), label: n(APP_ID, 'block active now', 'blocks active now', props.status.activeBans) },
 	]
 })
 
@@ -71,9 +74,14 @@ const turnOn = () => act('on', () => saveSettings({ protection_enabled: true }),
 <template>
 	<section :class="$style.banner" :aria-labelledby="`${id}-heading`" data-test="status-summary">
 		<div :class="$style.banner__head">
-			<h3 :id="`${id}-heading`" :class="$style.banner__heading">
-				{{ t(APP_ID, 'Last 24 hours') }}
-			</h3>
+			<div>
+				<h3 :id="`${id}-heading`" :class="$style.banner__heading">
+					{{ t(APP_ID, 'Last 24 hours') }}
+				</h3>
+				<p v-if="!state.readOnly" :class="$style.banner__muted">
+					{{ checksLine }}
+				</p>
+			</div>
 			<div v-if="!state.readOnly" :class="$style.banner__actions">
 				<template v-if="status.state === 'learning'">
 					<NcButton variant="primary" :disabled="busy !== null" @click="startProtecting">
@@ -104,6 +112,7 @@ const turnOn = () => act('on', () => saveSettings({ protection_enabled: true }),
 
 		<dl :class="$style.figures" data-test="status-figures">
 			<div v-for="figure in figures" :key="figure.id" :class="$style.figure">
+				<IconTile :class="$style.figure__icon" :path="figure.icon" />
 				<dt :class="$style.figure__label">
 					{{ figure.label }}
 				</dt>
@@ -115,19 +124,14 @@ const turnOn = () => act('on', () => saveSettings({ protection_enabled: true }),
 				</dd>
 			</div>
 		</dl>
-		<p v-if="!state.readOnly" :class="$style.banner__muted">
-			{{ checksLine }}
-		</p>
 	</section>
 </template>
 
 <style module>
 .banner {
-	composes: card from '../styles/shared.module.css';
 	display: flex;
 	flex-direction: column;
-	gap: var(--ids-space-4);
-	padding: var(--ids-space-5);
+	gap: var(--ids-space-3);
 }
 
 .banner__head {
@@ -139,9 +143,8 @@ const turnOn = () => act('on', () => saveSettings({ protection_enabled: true }),
 }
 
 .banner__heading {
-	flex: 1 1 auto;
 	margin: 0;
-	font-size: 1.1em;
+	font-size: 1.15em;
 	font-weight: 700;
 }
 
@@ -154,64 +157,79 @@ const turnOn = () => act('on', () => saveSettings({ protection_enabled: true }),
 .banner__muted {
 	composes: muted from '../styles/shared.module.css';
 	margin: 0;
-	font-size: 0.92em;
 }
 
 .figures {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-	gap: var(--ids-space-3);
+	grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+	gap: var(--ids-space-4);
 	margin: 0;
 }
 
 .figure {
-	display: flex;
-	flex-direction: column;
+	composes: card from '../styles/shared.module.css';
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	grid-template-rows: auto auto 1fr;
+	align-items: center;
+	gap: 0 var(--ids-space-3);
 	min-width: 0;
-	padding: var(--ids-space-3) var(--ids-space-4);
-	border-radius: var(--border-radius-large);
-	background-color: var(--color-background-hover);
+	padding: var(--ids-space-4);
 }
 
 .figure dd,
 .figure dt {
+	grid-column: 2;
 	margin: 0;
 	padding: 0;
 	text-align: start;
 }
 
-.figure__value {
-	order: -1;
-	font-size: 1.8em;
+.figure__icon {
+	grid-row: 1 / span 2;
+	grid-column: 1;
+}
+
+.figure .figure__value {
+	grid-row: 1;
+	font-size: 1.6em;
 	font-weight: 700;
-	line-height: 1.15;
+	line-height: 1.2;
 	font-variant-numeric: tabular-nums;
 }
 
-.figure__label {
-	composes: muted from '../styles/shared.module.css';
+.figure .figure__label {
+	color: var(--color-text-maxcontrast);
+	grid-row: 2;
 	font-size: 0.92em;
+	line-height: 1.35;
 	overflow-wrap: anywhere;
 }
 
-.figure__detail {
-	composes: muted from '../styles/shared.module.css';
-	margin: var(--ids-space-half) 0 0;
+.figure .figure__detail {
+	color: var(--color-text-maxcontrast);
+	grid-row: 3;
 	font-size: 0.85em;
 }
 
 @media (max-width: 600px) {
-	.banner {
-		padding: var(--ids-space-4);
-	}
-
 	.figures {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--ids-space-2);
 	}
 
-	.figure__value {
-		font-size: 1.5em;
+	.figure {
+		grid-template-columns: minmax(0, 1fr);
+		padding: var(--ids-space-3);
+	}
+
+	.figure dd,
+	.figure dt {
+		grid-column: 1;
+	}
+
+	.figure__icon {
+		display: none;
 	}
 }
 </style>

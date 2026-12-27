@@ -4,13 +4,15 @@
 -->
 
 <script setup lang="ts">
-import { mdiDownload, mdiRestore } from '@mdi/js'
+import { mdiDownload, mdiLifebuoy, mdiRestore, mdiSchoolOutline, mdiTune } from '@mdi/js'
 import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
+import FoldList from '../common/FoldList.vue'
+import SectionCard from '../common/SectionCard.vue'
 import SettingsGroup from '../common/SettingsGroup.vue'
 import TimeStamp from '../common/TimeStamp.vue'
 import TranslatedText from '../common/TranslatedText.vue'
@@ -73,103 +75,104 @@ function download() {
 </script>
 
 <template>
-	<div :class="$style.grid">
-		<section :class="$style.card" aria-labelledby="ids-learning-heading">
-			<h4 id="ids-learning-heading" :class="$style.card__heading">
-				{{ t(APP_ID, 'Learning mode') }}
-			</h4>
-			<p :class="$style.card__text">
-				{{ t(APP_ID, 'Checks set to Protect only record what they would block; earlier blocks, blocks you add by hand, a user\'s "No, it was not me", decoys and reserved names still block.') }}
-				{{ t(APP_ID, 'Alerts are still sent.') }}
-			</p>
-			<p :class="[$style.card__state, { [$style.card__state_on]: learning.active }]">
-				<TranslatedText v-if="learning.active" :text="t(APP_ID, 'Learning ends {time}.')">
-					<template #time>
-						<TimeStamp :timestamp="learning.until" />
+	<div>
+		<FoldList>
+			<SectionCard
+				id="settings-learning-mode"
+				level="h4"
+				:heading="t(APP_ID, 'Learning mode')"
+				:hint="t(APP_ID, 'Watch for some days before anything is blocked')"
+				:icon="mdiSchoolOutline"
+				:summary="learning.active ? t(APP_ID, 'On') : t(APP_ID, 'Off')">
+				<p :class="$style.card__text">
+					{{ t(APP_ID, 'Checks set to Protect only record what they would block; earlier blocks, blocks you add by hand, a user\'s "No, it was not me", decoys and reserved names still block.') }}
+					{{ t(APP_ID, 'Alerts are still sent.') }}
+				</p>
+				<p :class="[$style.card__state, { [$style.card__state_on]: learning.active }]">
+					<TranslatedText v-if="learning.active" :text="t(APP_ID, 'Learning ends {time}.')">
+						<template #time>
+							<TimeStamp :timestamp="learning.until" />
+						</template>
+					</TranslatedText>
+					<template v-else>
+						{{ t(APP_ID, 'Learning mode is off; checks set to Protect act.') }}
 					</template>
-				</TranslatedText>
-				<template v-else>
-					{{ t(APP_ID, 'Learning mode is off; checks set to Protect act.') }}
-				</template>
-			</p>
-			<div :class="$style.card__row">
-				<NcTextField
-					v-model.number="days"
-					:class="$style.days"
-					:label="t(APP_ID, 'Days')"
-					type="number"
-					:min="learning.minDays"
-					:max="learning.maxDays"
-					step="1"
-					:error="!daysValid"
-					aria-describedby="ids-days-hint" />
-				<NcButton
-					v-if="!learning.active"
-					variant="secondary"
-					:disabled="!daysValid || busy !== null"
-					@click="startLearning">
-					<template v-if="busy === 'start'" #icon>
-						<NcLoadingIcon />
-					</template>
-					{{ t(APP_ID, 'Start learning') }}
-				</NcButton>
-				<template v-else>
-					<NcButton variant="secondary" :disabled="!daysValid || busy !== null" @click="extendLearning">
-						<template v-if="busy === 'extend'" #icon>
+				</p>
+				<div :class="$style.card__row">
+					<NcTextField
+						v-model.number="days"
+						:class="$style.days"
+						:label="t(APP_ID, 'Days')"
+						type="number"
+						:min="learning.minDays"
+						:max="learning.maxDays"
+						step="1"
+						:error="!daysValid"
+						aria-describedby="ids-days-hint" />
+					<NcButton
+						v-if="!learning.active"
+						variant="secondary"
+						:disabled="!daysValid || busy !== null"
+						@click="startLearning">
+						<template v-if="busy === 'start'" #icon>
 							<NcLoadingIcon />
 						</template>
-						{{ t(APP_ID, 'Extend') }}
+						{{ t(APP_ID, 'Start learning') }}
 					</NcButton>
-					<NcButton variant="primary" :disabled="busy !== null" @click="stopLearning">
-						<template v-if="busy === 'stop'" #icon>
-							<NcLoadingIcon />
+					<template v-else>
+						<NcButton variant="secondary" :disabled="!daysValid || busy !== null" @click="extendLearning">
+							<template v-if="busy === 'extend'" #icon>
+								<NcLoadingIcon />
+							</template>
+							{{ t(APP_ID, 'Extend') }}
+						</NcButton>
+						<NcButton variant="primary" :disabled="busy !== null" @click="stopLearning">
+							<template v-if="busy === 'stop'" #icon>
+								<NcLoadingIcon />
+							</template>
+							{{ t(APP_ID, 'Start protecting now') }}
+						</NcButton>
+					</template>
+				</div>
+				<p id="ids-days-hint" :class="[$style.card__hint, { [$style.card__hint_error]: !daysValid }]">
+					{{ t(APP_ID, 'From {min} to {max} days.', { min: learning.minDays, max: learning.maxDays }) }}
+				</p>
+			</SectionCard>
+			<SectionCard
+				v-if="otherSettings.length > 0"
+				id="settings-other"
+				level="h4"
+				:heading="t(APP_ID, 'Other settings')"
+				:hint="t(APP_ID, 'Approvals and everything else')"
+				:icon="mdiTune">
+				<SettingsGroup :settings="otherSettings" />
+			</SectionCard>
+			<SectionCard
+				id="settings-support"
+				level="h4"
+				:heading="t(APP_ID, 'Support and reset')"
+				:hint="t(APP_ID, 'Export the settings, or go back to the defaults')"
+				:icon="mdiLifebuoy">
+				<p :class="$style.card__text">
+					{{ t(APP_ID, 'The export contains every setting of every check, without detections, blocks or any personal data. Attach it when you ask for support.') }}
+				</p>
+				<div :class="$style.card__row">
+					<NcButton variant="secondary" :disabled="busy !== null" @click="download">
+						<template #icon>
+							<NcLoadingIcon v-if="busy === 'export'" />
+							<NcIconSvgWrapper v-else :path="mdiDownload" />
 						</template>
-						{{ t(APP_ID, 'Start protecting now') }}
+						{{ t(APP_ID, 'Export settings as JSON') }}
 					</NcButton>
-				</template>
-			</div>
-			<p id="ids-days-hint" :class="[$style.card__hint, { [$style.card__hint_error]: !daysValid }]">
-				{{ t(APP_ID, 'From {min} to {max} days.', { min: learning.minDays, max: learning.maxDays }) }}
-			</p>
-		</section>
-
-		<section
-			v-if="otherSettings.length > 0"
-			id="settings-other"
-			:class="$style.card"
-			aria-labelledby="ids-other-heading">
-			<h4 id="ids-other-heading" :class="$style.card__heading">
-				{{ t(APP_ID, 'Other settings') }}
-			</h4>
-			<SettingsGroup :settings="otherSettings" />
-		</section>
-
-		<section
-			id="settings-support"
-			:class="$style.card"
-			aria-labelledby="ids-maintenance-heading">
-			<h4 id="ids-maintenance-heading" :class="$style.card__heading">
-				{{ t(APP_ID, 'Support and reset') }}
-			</h4>
-			<p :class="$style.card__text">
-				{{ t(APP_ID, 'The export contains every setting of every check, without detections, blocks or any personal data. Attach it when you ask for support.') }}
-			</p>
-			<div :class="$style.card__row">
-				<NcButton variant="secondary" :disabled="busy !== null" @click="download">
-					<template #icon>
-						<NcLoadingIcon v-if="busy === 'export'" />
-						<NcIconSvgWrapper v-else :path="mdiDownload" />
-					</template>
-					{{ t(APP_ID, 'Export settings as JSON') }}
-				</NcButton>
-				<NcButton variant="error" :disabled="busy !== null" @click="confirmReset = true">
-					<template #icon>
-						<NcIconSvgWrapper :path="mdiRestore" />
-					</template>
-					{{ t(APP_ID, 'Reset all settings to defaults') }}
-				</NcButton>
-			</div>
-		</section>
+					<NcButton variant="tertiary" :disabled="busy !== null" @click="confirmReset = true">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiRestore" />
+						</template>
+						{{ t(APP_ID, 'Reset all settings to defaults') }}
+					</NcButton>
+				</div>
+			</SectionCard>
+		</FoldList>
 
 		<NcDialog
 			v-model:open="confirmReset"
@@ -183,28 +186,6 @@ function download() {
 </template>
 
 <style module>
-.grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-	gap: var(--ids-space-5);
-	align-items: start;
-}
-
-.card {
-	composes: card from '../../styles/shared.module.css';
-	display: flex;
-	flex-direction: column;
-	gap: var(--ids-space-3);
-	min-width: 0;
-	padding: var(--ids-space-5);
-}
-
-.card__heading {
-	margin: 0;
-	font-size: 1.15em;
-	font-weight: 700;
-}
-
 .card__text {
 	margin: 0;
 	line-height: 1.6;
@@ -244,11 +225,5 @@ function download() {
 .card__row .days {
 	flex: 0 0 120px;
 	margin: 0;
-}
-
-@media (max-width: 600px) {
-	.card {
-		padding: var(--ids-space-3);
-	}
 }
 </style>

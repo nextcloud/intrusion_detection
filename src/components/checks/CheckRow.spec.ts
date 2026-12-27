@@ -48,9 +48,9 @@ describe('a check on the Protection tab', () => {
 		expect(row.findAll('input[type="radio"]')).toHaveLength(3)
 	})
 
-	test('a quiet check says so', () => {
+	test('a quiet check has nothing to say about it', () => {
 		const row = mountRow(makeCheck({ stats: { days: 7, detections: 0, enforced: 0, observed: 0, addressesBlocked: 0 } }))
-		expect(row.get('[data-test="check-fired"]').text()).toBe('Quiet in the last 7 days')
+		expect(row.find('[data-test="check-fired"]').exists()).toBe(false)
 	})
 
 	test('the mode is saved at once', async () => {

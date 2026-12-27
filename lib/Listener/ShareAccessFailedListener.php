@@ -70,9 +70,12 @@ class ShareAccessFailedListener implements IEventListener {
 			}
 
 			$share = $event->getShare();
-			$shareId = $share?->getId();
+			if ($share === null) {
+				return;
+			}
+			$shareId = $share->getId();
 			// Every share provider in core numbers its shares; anything else cannot be counted per share.
-			if ($share === null || $shareId === null || !ctype_digit($shareId) || strlen($shareId) > 18) {
+			if (!ctype_digit($shareId) || strlen($shareId) > 18) {
 				return;
 			}
 			$attempt = $this->recorder->record(AttemptKind::WrongSharePassword, $source, shareId: (int)$shareId);

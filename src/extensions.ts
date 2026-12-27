@@ -6,7 +6,7 @@
 import type { Component } from 'vue'
 import type { DetectionDetail } from './types.ts'
 
-import { mdiCogOutline, mdiFileDocumentAlertOutline, mdiShieldCheckOutline, mdiShieldLockOutline, mdiViewDashboardOutline } from '@mdi/js'
+import { mdiCogOutline, mdiFileDocumentAlertOutline, mdiShieldCheckOutline, mdiShieldLockOutline, mdiSignDirection, mdiViewDashboardOutline } from '@mdi/js'
 import { defineAsyncComponent, shallowReactive } from 'vue'
 import { APP_ID } from './utils/format.ts'
 import { t } from './utils/l10n.ts'
@@ -50,10 +50,11 @@ export interface DetectionSection {
 
 export const tabs: TabDefinition[] = [
 	{ id: 'overview', name: () => t(APP_ID, 'Overview'), icon: mdiViewDashboardOutline, component: defineAsyncComponent(() => import('./views/OverviewTab.vue')), readOnly: true },
-	{ id: 'protection', name: () => t(APP_ID, 'Protection'), icon: mdiShieldCheckOutline, component: defineAsyncComponent(() => import('./views/ProtectionTab.vue')) },
-	{ id: 'blocks', name: () => t(APP_ID, 'Blocks'), icon: mdiShieldLockOutline, component: defineAsyncComponent(() => import('./views/BlocksTab.vue')) },
-	{ id: 'settings', name: () => t(APP_ID, 'Settings'), icon: mdiCogOutline, component: defineAsyncComponent(() => import('./views/SettingsTab.vue')) },
 	{ id: 'incidents', name: () => t(APP_ID, 'Incidents'), icon: mdiFileDocumentAlertOutline, component: defineAsyncComponent(() => import('./views/IncidentsTab.vue')), readOnly: true },
+	{ id: 'blocks', name: () => t(APP_ID, 'Blocks'), icon: mdiShieldLockOutline, component: defineAsyncComponent(() => import('./views/BlocksTab.vue')) },
+	{ id: 'protection', name: () => t(APP_ID, 'Protection'), icon: mdiShieldCheckOutline, component: defineAsyncComponent(() => import('./views/ProtectionTab.vue')) },
+	{ id: 'traps', name: () => t(APP_ID, 'Traps and lists'), icon: mdiSignDirection, component: defineAsyncComponent(() => import('./views/TrapsTab.vue')) },
+	{ id: 'settings', name: () => t(APP_ID, 'Settings'), icon: mdiCogOutline, component: defineAsyncComponent(() => import('./views/SettingsTab.vue')) },
 ]
 
 export const checkSections = shallowReactive<CheckSection[]>([

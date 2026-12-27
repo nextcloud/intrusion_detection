@@ -68,7 +68,7 @@ describe('the overview', () => {
 		expect(summary.text()).not.toContain('Cost')
 		expect(wrapper.find('#overview-attention').exists()).toBe(true)
 		expect(wrapper.text()).toContain('Recent activity')
-		expect(wrapper.text()).toContain('Look up an address or account')
+		expect(wrapper.get('#overview-detections').text()).toContain('Look up an address, an account or the reference of a block')
 	})
 
 	test('the recap of the learning period comes first, once learning ended', async () => {
@@ -110,6 +110,7 @@ describe('the overview', () => {
 		const attention = wrapper.get('#overview-attention').text()
 		expect(attention).toContain('Nextcloud cannot send emails')
 		expect(attention).not.toContain('No memory cache')
+		await wrapper.get('[data-test="overview-tips"] button').trigger('click')
 		expect(wrapper.get('[data-test="overview-tips"]').text()).toContain('No memory cache')
 	})
 
@@ -186,6 +187,7 @@ describe('the overview', () => {
 		const { wrapper } = await mountOverview()
 		expect(wrapper.find('#overview-attention').exists()).toBe(false)
 		expect(wrapper.text()).not.toContain('Needs attention')
+		await wrapper.get('[data-test="overview-tips"] button').trigger('click')
 		expect(wrapper.get('[data-test="overview-tips"]').text()).toContain('No memory cache')
 	})
 

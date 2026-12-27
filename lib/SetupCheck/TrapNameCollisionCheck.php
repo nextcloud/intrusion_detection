@@ -63,8 +63,8 @@ class TrapNameCollisionCheck extends ProblemCheck {
 				count($names),
 				[$quoted],
 			),
-			$l->t('Remove these names from the reserved names, or delete the decoys that use them, on the Blocks tab. Then choose names no account uses.'),
-			'#blocks-decoys',
+			$l->t('Remove these names from the reserved names, or delete the decoys that use them, on the Traps and lists tab. Then choose names no account uses.'),
+			'#traps-decoys',
 			$l->t('Open the decoys'),
 		);
 	}
@@ -78,8 +78,8 @@ class TrapNameCollisionCheck extends ProblemCheck {
 			Finding::LEVEL_INFO,
 			$l->t('No login names are reserved yet'),
 			$l->t('The decoy admin account check blocks anyone who tries a name such as "administrator" or "root" that no account uses. No name is reserved, so it does nothing.'),
-			$l->t('Reserve the suggested names on the Blocks tab with "Add all", or run occ intrusion:reserved-names --add-suggested.'),
-			'#blocks-reserved',
+			$l->t('Reserve the suggested names on the Traps and lists tab with "Add all", or run occ intrusion:reserved-names --add-suggested.'),
+			'#traps-reserved',
 			$l->t('Open the reserved names'),
 		);
 	}

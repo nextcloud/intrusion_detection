@@ -95,6 +95,7 @@ class DeviceCookie {
 		if (headers_sent()) {
 			return false;
 		}
+		/** @psalm-suppress TaintedCookie the value is a new random id, or one read() found to be well-formed */
 		return setcookie($this->name(), $value, $this->options($expires));
 	}
 }

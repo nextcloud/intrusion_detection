@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import LearningSection from './LearningSection.vue'
 import { state } from '../../store.ts'
 import { makeStatus } from '../../tests/fixtures.ts'
+import { openFolds } from '../../tests/folds.ts'
 
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 
@@ -30,8 +31,10 @@ describe('the learning mode and other settings', () => {
 		]
 	})
 
-	test('learning mode, every other setting, export and reset; the master switch is in the page header', () => {
+	test('learning mode, every other setting, export and reset; the master switch is in the page header', async () => {
 		const wrapper = mount(LearningSection)
+		expect(wrapper.get('#settings-learning-mode [data-test="fold-summary"]').text()).toBe('On')
+		await openFolds(wrapper)
 		expect(wrapper.text()).toContain('Learning mode')
 		expect(wrapper.text()).toContain('Start protecting now')
 		expect(wrapper.text()).not.toContain('Intrusion detection is on')
@@ -41,8 +44,10 @@ describe('the learning mode and other settings', () => {
 		expect(support).toContain('Reset all settings to defaults')
 	})
 
-	test('learning mode says what still blocks', () => {
-		const text = mount(LearningSection).text()
+	test('learning mode says what still blocks', async () => {
+		const wrapper = mount(LearningSection)
+		await openFolds(wrapper)
+		const text = wrapper.text()
 		expect(text).toContain('Checks set to Protect only record what they would block; earlier blocks, blocks you add by hand, a user\'s "No, it was not me", decoys and reserved names still block.')
 		expect(text).toContain('Alerts are still sent.')
 	})

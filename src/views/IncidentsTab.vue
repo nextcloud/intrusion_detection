@@ -175,10 +175,10 @@ watch(incidentRequest, (request) => {
 					{{ t(APP_ID, 'Incidents') }}
 				</h3>
 				<p :class="$style.tab__description">
-					{{ t(APP_ID, 'One timeline of everything Nextcloud knows about an account or an address in a period. Use it to investigate, and as the basis of a breach notification. Reports are built when you ask for them, never stored, and written to the audit log.') }}
+					{{ t(APP_ID, 'Everything Nextcloud knows about one account or address, on one timeline. Reports are built when you ask for them and never stored; the audit log notes who made one.') }}
 				</p>
 			</div>
-			<NcButton variant="primary" data-test="incident-new" @click="openForm(null)">
+			<NcButton variant="secondary" data-test="incident-new" @click="openForm(null)">
 				<template #icon>
 					<NcIconSvgWrapper :path="mdiPlus" />
 				</template>

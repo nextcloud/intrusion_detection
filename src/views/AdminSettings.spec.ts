@@ -89,13 +89,15 @@ describe('the admin page', () => {
 		const wrapper = mountPage()
 		await flushPromises()
 		expect(fetchWaitingLogins).toHaveBeenCalled()
+		expect(wrapper.find('[data-test="status-strip"] button').exists(), 'the Overview lists it already').toBe(false)
+		await navigate('#blocks')
 		expect(wrapper.get('[data-test="status-strip"] button').text()).toBe('1 thing needs attention')
 		waitingLogins.value = []
 	})
 
 	test('the Incidents tab is always in the tab list', () => {
 		const wrapper = mountPage()
-		expect(tabIds(wrapper)).toEqual(['overview', 'protection', 'blocks', 'settings', 'incidents'])
+		expect(tabIds(wrapper)).toEqual(['overview', 'incidents', 'blocks', 'protection', 'traps', 'settings'])
 	})
 
 	test('a link to the Incidents tab opens it', async () => {
@@ -113,7 +115,7 @@ describe('the admin page', () => {
 		await navigate('#notifications')
 		expect(activeTab(wrapper)).toBe('settings')
 		await navigate('#decoys')
-		expect(activeTab(wrapper)).toBe('blocks')
+		expect(activeTab(wrapper)).toBe('traps')
 		await navigate('#advanced')
 		expect(activeTab(wrapper)).toBe('settings')
 		await navigate('#accounts')

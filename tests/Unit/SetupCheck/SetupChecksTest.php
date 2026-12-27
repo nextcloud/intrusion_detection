@@ -197,11 +197,11 @@ class SetupChecksTest extends TestCase {
 		$finding = $check->finding($this->l);
 		$this->assertSame(Finding::LEVEL_ERROR, $finding?->level);
 		$this->assertStringContainsString('"admin", "backup-svc", "support" are reserved', (string)$finding?->text);
-		$this->assertSame('#blocks-decoys', $finding?->url);
+		$this->assertSame('#traps-decoys', $finding?->url);
 
 		$result = $check->run();
 		$this->assertSame(SetupResult::ERROR, $result->getSeverity());
-		$this->assertSame('https://cloud.example.com/settings/admin/intrusion_detection#blocks-decoys', $result->getLinkToDoc(), 'Core shows an absolute link');
+		$this->assertSame('https://cloud.example.com/settings/admin/intrusion_detection#traps-decoys', $result->getLinkToDoc(), 'Core shows an absolute link');
 	}
 
 	public function testNoTrapNameCollision(): void {
@@ -216,7 +216,7 @@ class SetupChecksTest extends TestCase {
 		$this->assertSame('reserved_names_empty', $finding?->id);
 		$this->assertSame(Finding::LEVEL_INFO, $finding?->level);
 		$this->assertStringContainsString('Add all', (string)$finding?->fix);
-		$this->assertSame('#blocks-reserved', $finding?->url);
+		$this->assertSame('#traps-reserved', $finding?->url);
 		$this->assertSame(SetupResult::INFO, $check->run()->getSeverity());
 
 		$off = new TrapNameCollisionCheck($this->l, $this->links, $this->createMock(TrapNameCollisions::class), $this->reservedNameSettings(Mode::Off, []));

@@ -113,7 +113,12 @@ function test() {
 </script>
 
 <template>
-	<SectionCard level="h4" :heading="t(APP_ID, 'Who is notified')" :icon="mdiAccountGroupOutline">
+	<SectionCard
+		level="h4"
+		:heading="t(APP_ID, 'Who is notified')"
+		:hint="t(APP_ID, 'The groups that get alerts, and when also by email')"
+		:icon="mdiAccountGroupOutline"
+		:summary="n(APP_ID, '%n person', '%n people', data.recipients.length)">
 		<template #description>
 			{{ t(APP_ID, 'Members of these groups get the administrator alerts, at most one per check, address and hour. When many addresses attack at once, one notification counts them all.') }}
 		</template>

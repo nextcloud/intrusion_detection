@@ -13,9 +13,11 @@ import ListEditor from '../common/ListEditor.vue'
 import SectionCard from '../common/SectionCard.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { errorMessage } from '../../services/api.ts'
+import { modeLabel } from '../../store.ts'
 import { changeReservedNames } from '../../stores/blocks.ts'
+import { shownMode } from '../../utils/checkState.ts'
 import { APP_ID } from '../../utils/format.ts'
-import { t } from '../../utils/l10n.ts'
+import { n, t } from '../../utils/l10n.ts'
 import { isLoginName } from '../../utils/validate.ts'
 
 const props = defineProps<{
@@ -58,10 +60,17 @@ function change(change: { add?: string[], remove?: string[] }) {
 		},
 	})
 }
+
+/** How the section is set, while it is folded */
+const summary = computed(() => shownMode(props.check) === 'off' ? modeLabel('off') : n(APP_ID, '%n name', '%n names', props.reserved.names.length))
 </script>
 
 <template>
-	<SectionCard :heading="t(APP_ID, 'Reserved names')" :icon="mdiAccountCancelOutline">
+	<SectionCard
+		:heading="t(APP_ID, 'Reserved names')"
+		:hint="t(APP_ID, 'Login names no account here uses')"
+		:icon="mdiAccountCancelOutline"
+		:summary="summary">
 		<template #description>
 			{{ t(APP_ID, 'Account names like "admin" or "root" that no account here uses. Attack tools try them first, so the first login with one blocks the address.') }}
 		</template>

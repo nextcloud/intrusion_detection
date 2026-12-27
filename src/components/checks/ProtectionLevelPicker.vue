@@ -59,6 +59,7 @@ function choose(value: ProtectionLevel) {
 		</div>
 		<NcRadioGroup
 			v-radio-group-name
+			:class="$style.level__choice"
 			:modelValue="state.protectionLevel"
 			:label="t(APP_ID, 'Protection level')"
 			hideLabel
@@ -94,6 +95,11 @@ function choose(value: ProtectionLevel) {
 	margin: 0;
 	font-size: 1.15em;
 	font-weight: 700;
+}
+
+.level__choice {
+	composes: calmRadios from '../../styles/shared.module.css';
+	max-width: 480px;
 }
 
 .level__text {

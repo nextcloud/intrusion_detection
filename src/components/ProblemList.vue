@@ -105,8 +105,9 @@ function toggle(problemId: string) {
 }
 
 .problems__heading {
-	composes: eyebrow from '../styles/shared.module.css';
-	margin: 0;
+	margin: 0 0 var(--ids-space-1);
+	font-size: 1.15em;
+	font-weight: 700;
 }
 
 .problems__extra {

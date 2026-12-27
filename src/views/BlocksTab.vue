@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import type { Ban } from '../types.ts'
 
-import { mdiClose, mdiDownload, mdiLockOpenVariantOutline, mdiPlus, mdiShieldCheckOutline } from '@mdi/js'
+import { mdiClose, mdiDownload, mdiEyeOutline, mdiKeyAlertOutline, mdiLockOpenVariantOutline, mdiPlus, mdiShieldCheckOutline, mdiStairsUp } from '@mdi/js'
 import debounce from 'debounce'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -16,25 +16,23 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import AddBanDialog from '../components/blocks/AddBanDialog.vue'
-import BlocklistsPanel from '../components/blocks/BlocklistsPanel.vue'
 import FirewallExportPanel from '../components/blocks/FirewallExportPanel.vue'
 import LiftBanDialog from '../components/blocks/LiftBanDialog.vue'
 import LiveSentence from '../components/checks/LiveSentence.vue'
 import BlockEnd from '../components/common/BlockEnd.vue'
 import EmptyNote from '../components/common/EmptyNote.vue'
+import FoldList from '../components/common/FoldList.vue'
 import ReferencePill from '../components/common/ReferencePill.vue'
+import SectionCard from '../components/common/SectionCard.vue'
 import SettingsGroup from '../components/common/SettingsGroup.vue'
 import SkeletonBlock from '../components/common/SkeletonBlock.vue'
 import TimeStamp from '../components/common/TimeStamp.vue'
 import TranslatedText from '../components/common/TranslatedText.vue'
-import DecoyCredentials from '../components/decoys/DecoyCredentials.vue'
-import ReservedNamesCard from '../components/decoys/ReservedNamesCard.vue'
-import TrapPathsCard from '../components/decoys/TrapPathsCard.vue'
 import { useAction } from '../composables/useAction.ts'
 import { openDetectionId, state } from '../store.ts'
-import { allBans, useBanList, useTraps } from '../stores/blocks.ts'
+import { allBans, useBanList } from '../stores/blocks.ts'
 import { csvTime, downloadCsv } from '../utils/csv.ts'
-import { APP_ID, formatAddress } from '../utils/format.ts'
+import { APP_ID, formatAddress, formatDuration } from '../utils/format.ts'
 import { n, t } from '../utils/l10n.ts'
 
 const showAll = ref(false)
@@ -90,9 +88,13 @@ function toggleAll() {
 	selected.value = allSelected.value ? [] : liftable.value.map((ban) => ban.id)
 }
 
-const { data: traps, error: trapsError } = useTraps({ failure: () => t(APP_ID, 'The decoys could not be loaded. Please reload the page.') })
-
 const escalationSettings = computed(() => state.settings.filter((s) => ['ban_duration_1', 'ban_duration_2', 'ban_duration_3', 'ban_history_days', 'ban_net_after'].includes(s.name)))
+/** How long the first, second and further blocks last, e.g. "4 hours, 1 day, 7 days" */
+const durations = computed(() => ['ban_duration_1', 'ban_duration_2', 'ban_duration_3']
+	.map((name) => state.settings.find((s) => s.name === name))
+	.filter((setting) => setting !== undefined)
+	.map((setting) => formatDuration(Number(setting.value)))
+	.join(', '))
 const valveSettings = computed(() => state.settings.filter((s) => s.name === 'ban_shared_ip_users'))
 const blockedPageSettings = computed(() => state.settings.filter((s) => s.name === 'blocked_page_contact'))
 
@@ -156,10 +158,7 @@ function openDetection(ban: Ban) {
 					</p>
 				</div>
 				<div :class="$style.card__actions">
-					<NcCheckboxRadioSwitch v-model="showAll" type="switch">
-						{{ t(APP_ID, 'Show ended and lifted blocks') }}
-					</NcCheckboxRadioSwitch>
-					<NcButton variant="primary" @click="adding = true">
+					<NcButton variant="secondary" @click="adding = true">
 						<template #icon>
 							<NcIconSvgWrapper :path="mdiPlus" />
 						</template>
@@ -177,8 +176,12 @@ function openDetection(ban: Ban) {
 					autocomplete="off"
 					spellcheck="false"
 					data-test="ban-search" />
+				<NcCheckboxRadioSwitch v-model="showAll" type="switch">
+					{{ t(APP_ID, 'Show ended and lifted blocks') }}
+				</NcCheckboxRadioSwitch>
 				<NcButton
 					variant="tertiary"
+					size="small"
 					:disabled="busy !== null || bans.length === 0"
 					data-test="ban-download"
 					@click="download">
@@ -307,49 +310,32 @@ function openDetection(ban: Ban) {
 			</div>
 		</section>
 
-		<BlocklistsPanel id="blocks-lists" />
-
-		<NcNoteCard v-if="trapsError" type="error" :text="trapsError" />
-		<div v-else-if="traps === null" :class="$style.skeleton" aria-busy="true">
-			<SkeletonBlock v-for="i in 2" :key="i" height="160px" />
-		</div>
-		<template v-else>
-			<DecoyCredentials
-				id="blocks-decoys"
-				:decoys="traps.decoys"
-				:check="traps.decoyCheck"
-				:collisions="traps.decoyCollisions"
-				:limits="traps.limits" />
-			<ReservedNamesCard
-				id="blocks-reserved"
-				:reserved="traps.reservedNames"
-				:check="traps.reservedCheck" />
-			<TrapPathsCard
-				id="blocks-trap-paths"
-				:paths="traps.trapPaths"
-				:check="traps.trapCheck" />
-		</template>
-
-		<FirewallExportPanel id="blocks-firewall" />
-
-		<div id="blocks-escalation" :class="$style.blocks__explain">
-			<section :class="$style.card" aria-labelledby="ids-escalation-heading">
-				<h3 id="ids-escalation-heading" :class="$style.card__heading">
-					{{ t(APP_ID, 'How blocks escalate') }}
-				</h3>
-				<SettingsGroup :settings="escalationSettings" :collapsedLabel="t(APP_ID, 'Change the durations')">
+		<h3 :class="$style.blocks__heading">
+			{{ t(APP_ID, 'Rules for blocks') }}
+		</h3>
+		<FoldList>
+			<SectionCard
+				id="blocks-escalation"
+				level="h4"
+				:heading="t(APP_ID, 'How blocks escalate')"
+				:hint="t(APP_ID, 'How long the first, second and further blocks last')"
+				:icon="mdiStairsUp"
+				:summary="durations">
+				<SettingsGroup :settings="escalationSettings">
 					<template #default="{ fill, changed }">
 						<p :class="$style.card__text">
 							<LiveSentence :segments="fill(state.templates.escalation ?? '')" :changed="changed" />
 						</p>
 					</template>
 				</SettingsGroup>
-			</section>
+			</SectionCard>
 
-			<section :class="$style.card" aria-labelledby="ids-valve-heading">
-				<h3 id="ids-valve-heading" :class="$style.card__heading">
-					{{ t(APP_ID, 'Addresses that are never blocked') }}
-				</h3>
+			<SectionCard
+				id="blocks-never"
+				level="h4"
+				:heading="t(APP_ID, 'Addresses that are never blocked')"
+				:hint="t(APP_ID, 'Shared networks, this server and your allowlist')"
+				:icon="mdiShieldCheckOutline">
 				<SettingsGroup :settings="valveSettings">
 					<template #default="{ fill, changed }">
 						<p :class="$style.card__text">
@@ -363,26 +349,34 @@ function openDetection(ban: Ban) {
 						</p>
 					</template>
 				</SettingsGroup>
-			</section>
+			</SectionCard>
 
-			<section id="blocks-page" :class="$style.card" aria-labelledby="ids-blocked-page-heading">
-				<h3 id="ids-blocked-page-heading" :class="$style.card__heading">
-					{{ t(APP_ID, 'What blocked visitors see') }}
-				</h3>
+			<SectionCard
+				id="blocks-page"
+				level="h4"
+				:heading="t(APP_ID, 'What blocked visitors see')"
+				:hint="t(APP_ID, 'The page they get, and your contact on it')"
+				:icon="mdiEyeOutline">
 				<SettingsGroup :settings="blockedPageSettings">
 					<p :class="$style.card__text">
 						{{ t(APP_ID, 'People in a browser see a short page that says how long the block lasts and shows its reference. Apps and sync clients get the same as plain text.') }}
 					</p>
 				</SettingsGroup>
-			</section>
+			</SectionCard>
 
-			<NcNoteCard type="info">
-				<p>
-					<strong>{{ t(APP_ID, 'Locked yourself out?') }}</strong>
+			<FirewallExportPanel id="blocks-firewall" />
+
+			<SectionCard
+				id="blocks-locked-out"
+				level="h4"
+				:heading="t(APP_ID, 'Locked yourself out?')"
+				:hint="t(APP_ID, 'How to get back in from the server')"
+				:icon="mdiKeyAlertOutline">
+				<p :class="$style.card__text">
 					{{ t(APP_ID, 'Run occ intrusion:bans:lift with the address or the reference. To turn off every check of requests at once, set intrusion_detection.disable_guards to true in config.php.') }}
 				</p>
-			</NcNoteCard>
-		</div>
+			</SectionCard>
+		</FoldList>
 
 		<LiftBanDialog :bans="liftTargets" @close="liftTargets = []" />
 		<AddBanDialog v-model:open="adding" :limits="banList?.limits ?? null" />
@@ -396,11 +390,10 @@ function openDetection(ban: Ban) {
 	gap: var(--ids-space-5);
 }
 
-.blocks__explain {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
-	gap: var(--ids-space-5);
-	align-items: start;
+.blocks__heading {
+	margin: var(--ids-space-3) 0 calc(-1 * var(--ids-space-2));
+	font-size: 1.15em;
+	font-weight: 700;
 }
 
 .card {
@@ -596,7 +589,6 @@ function openDetection(ban: Ban) {
 
 .tag {
 	composes: muted from '../styles/shared.module.css';
-	margin-inline-start: var(--ids-space-2);
 	padding-inline: var(--ids-space-1-5);
 	border-radius: var(--border-radius-element);
 	background-color: var(--color-background-dark);

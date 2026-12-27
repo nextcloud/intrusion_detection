@@ -120,7 +120,7 @@ None of this shows up in an access log as anything unusual. All of it is visible
 
 | Check | What it notices | Default | What happens |
 |---|---|---|---|
-| **Trap URLs** | A visitor who is not logged in asks for `/wp-login.php`, `/.env`, `/phpmyadmin` or another path no Nextcloud client ever requests. | Protect | Blocks the address at once. Most paths reach Nextcloud as they are; hidden paths such as `/.env` on nginx, and `.php` paths on Apache with PHP-FPM, need a one-time web server rule from the Blocks tab. |
+| **Trap URLs** | A visitor who is not logged in asks for `/wp-login.php`, `/.env`, `/phpmyadmin` or another path no Nextcloud client ever requests. | Protect | Blocks the address at once. Most paths reach Nextcloud as they are; hidden paths such as `/.env` on nginx, and `.php` paths on Apache with PHP-FPM, need a one-time web server rule from the Traps and lists tab. |
 | **Decoy admin account** | A login attempt with a reserved name, such as `administrator` or `root`, that no account uses. The app reserves the usual names when it is installed, leaving out existing accounts. | Protect | Blocks the address at once. |
 | **Decoy app passwords and tokens** | Someone uses a fake credential you planted, say in an old script or a wiki page. | Protect | Blocks the address for 7 days and tells the admins where the decoy was planted. Acts even in learning mode. |
 | **SQL injection and encoded payloads** | Database commands or base64-hidden attack code in web addresses and form fields. | Protect for visitors, Observe for logged-in users | Blocks the address. |
@@ -210,19 +210,21 @@ Apps that log in with an app password are never interrupted. After a correct ema
 
 ## 🧰 For admins
 
-Everything lives under **Administration settings → Intrusion detection**, in five tabs: Overview, Protection, Blocks, Settings and Incidents.
+Everything lives under **Administration settings → Intrusion detection**, in six tabs: Overview, Incidents, Blocks, Protection, Traps and lists, and Settings. Topics you rarely need are one line each: the line says how the topic is set, and a click opens it.
 
-**Overview.** What happened in the last 24 hours, what needs your attention, and every detection with its explanation. Filter by check, severity, outcome, status, period, address or account, and download the result as CSV (up to 5000 rows). The account filter and the lookup also find the attacks that name an account as one of several targets. Mark a detection as reviewed or as a false alarm, with a note: the other administrators see it, and the status "Open" lists what nobody looked at yet. This is only a record; blocks and checks stay as they are. The outcome says what Nextcloud did: "Acted on" (it blocked, ended a session and so on), "Notified", "Recorded", or "Observed" when the check is set to Observe or learning mode was on. While the page is open it looks for new detections once a minute and offers them as a link. While learning, a recap of what would have been blocked so far follows the figures. When learning mode ends, by itself or by an administrator, the recap of the learning period comes first; the notice "Intrusion detection is now protecting this server" links to it. Each administrator sees it until they close it with "Got it", for at most 14 days. Starting learning mode again replaces it with the recap of the new period.
+**Overview.** What happened in the last 24 hours, what needs your attention, and every detection with its explanation. **Filter** narrows the list by check, severity, outcome, status, period, address or account; download the result as CSV (up to 5000 rows). The account filter and the lookup also find the attacks that name an account as one of several targets. Mark a detection as reviewed or as a false alarm, with a note: the other administrators see it, and the status "Open" lists what nobody looked at yet. This is only a record; blocks and checks stay as they are. The outcome says what Nextcloud did: "Acted on" (it blocked, ended a session and so on), "Notified", "Recorded", or "Observed" when the check is set to Observe or learning mode was on. While the page is open it looks for new detections once a minute and offers them as a link. While learning, a recap of what would have been blocked so far follows the figures. When learning mode ends, by itself or by an administrator, the recap of the learning period comes first; the notice "Intrusion detection is now protecting this server" links to it. Each administrator sees it until they close it with "Got it", for at most 14 days. Starting learning mode again replaces it with the recap of the new period.
 
-**Block references.** A blocked visitor sees a reference such as `K7Q2-MPXA`. Paste it into the lookup box to see the block, why it happened, and lift it with a note. Look up an account to see what applies to it, such as a required new password or the extra confirmation of its logins, and end it.
+**Block references.** A blocked visitor sees a reference such as `K7Q2-MPXA`. Paste it into the search field above the recent activity to see the block, why it happened, and lift it with a note. Look up an account to see what applies to it, such as a required new password or the extra confirmation of its logins, and end it.
 
 In a browser, the visitor sees a short page with the reference and how long the block lasts: the time it ends when `default_timezone` in `config.php` names your time zone, otherwise about how long. Under **Blocks → What blocked visitors see** you can add a contact, such as the email address of your help desk; everyone who is blocked sees it, attackers too. Apps, sync clients and scripts get plain text or JSON.
 
-<img src="screenshots/block-lookup.gif" alt="Animation: the admin types the reference WVJB-7UVD into 'Look up an address or account'. The result shows the blocked address 203.0.113.150, blocked by the 'Decoy admin account' check. The admin clicks 'Lift block', enters a reason, and the block is shown as lifted by admin." width="960">
+<img src="screenshots/block-lookup.gif" alt="Animation: the admin types the reference WVJB-7UVD into the lookup field. The result shows the blocked address 203.0.113.150, blocked by the 'Decoy admin account' check. The admin clicks 'Lift block', enters a reason, and the block is shown as lifted by admin." width="960">
 
 *A blocked visitor sends a reference. The admin sees what was blocked and why, and lifts it with a reason.*
 
-**Blocks, blocklists and traps.** All active blocks with their level and expiry. Search them by address, reference or check, lift one or several (up to 100 at once, with one reason), download them as CSV, block by hand, and manage blocklists, decoy credentials, reserved names and trap paths.
+**Blocks.** All active blocks with their level and expiry. Search them by address, reference or check, lift one or several (up to 100 at once, with one reason), download them as CSV, and block by hand. Below them are the rules: how blocks escalate, which addresses are never blocked, what blocked visitors see, and the firewall export.
+
+**Traps and lists.** Trap paths, reserved names, decoy credentials, and the blocklists and network lists others publish.
 
 <details>
 <summary><strong>Blocks tab</strong> (screenshot)</summary>
@@ -407,7 +409,7 @@ Then:
 
 1. **Let it learn.** The app starts in learning mode for 7 days and records what it would have done. Look at the Overview now and then. To act at once, run `occ intrusion:learning --stop`. When learning ends, the Overview sums up the period, including whether it would have blocked any of your own people.
 2. **Check "Needs attention" and "Tips"** on the Overview. They tell you, for example, about admins without a second factor, a missing memory cache or a reverse proxy that is not set up as a trusted proxy.
-3. **Route the trap paths** on nginx or on Apache with PHP-FPM: Blocks → Trap paths shows which paths your web server answers itself, and the rule that hands them to Nextcloud.
+3. **Route the trap paths** on nginx or on Apache with PHP-FPM: Traps and lists → Trap paths shows which paths your web server answers itself, and the rule that hands them to Nextcloud.
 4. **Pick a protection level** on the Protection tab, and switch on blocklists or the breached-password check if you want them.
 5. **Optional:** set `intrusion_detection.export_dir` in `config.php` to feed your firewall, and set up the Webhooks app to forward events.
 

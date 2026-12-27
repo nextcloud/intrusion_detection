@@ -34,6 +34,8 @@ describe('the Protection tab', () => {
 		expect(wrapper.find('[data-test="protection-level"]').exists()).toBe(true)
 		const groups = wrapper.findAll('[data-test="protection-group"]')
 		expect(groups.map((group) => group.get('h3').text())).toEqual(['Logins and passwords', 'Scanning and probing'])
+		expect(groups[0]!.get('[data-test="group-count"]').text()).toBe('1 of 1 protects')
+		expect(wrapper.text()).toContain('What the modes mean')
 		expect(wrapper.findAll('[data-test="check-row"]')).toHaveLength(2)
 		wrapper.unmount()
 	})

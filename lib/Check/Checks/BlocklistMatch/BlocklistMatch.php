@@ -92,7 +92,7 @@ final class BlocklistMatch implements ICheck, IAdvisesAdmin, IExplainsDetection 
 	}
 	#[\Override]
 	public function adminAdvice(Detection $detection, IL10N $l): string {
-		return $l->t('If you expect nobody from this address, set the list to Protect on the Blocks tab.');
+		return $l->t('If you expect nobody from this address, set the list to Protect on the Traps and lists tab.');
 	}
 
 }

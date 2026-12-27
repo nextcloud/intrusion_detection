@@ -34,3 +34,21 @@
 	padding: 0;
 	list-style: none;
 }
+
+/* Calm: the chosen button is tinted, the others are plain */
+.calmRadios {
+	min-width: 0;
+}
+
+.calmRadios :has(> input) {
+	--radio-group-button--color: var(--color-text-maxcontrast);
+	--radio-group-button--background-color: transparent;
+	--radio-group-button--background-color-hover: var(--color-background-hover);
+	border-color: var(--color-border);
+}
+
+.calmRadios :has(> input:checked) {
+	--radio-group-button--color: var(--color-primary-element-light-text);
+	--radio-group-button--background-color: var(--color-primary-element-light);
+	--radio-group-button--background-color-hover: var(--color-primary-element-light-hover);
+}

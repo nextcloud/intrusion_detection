@@ -19,7 +19,9 @@ import SectionCard from '../common/SectionCard.vue'
 import ShowMore from '../common/ShowMore.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { errorMessage } from '../../services/api.ts'
+import { modeLabel } from '../../store.ts'
 import { changeTrapPaths } from '../../stores/blocks.ts'
+import { shownMode } from '../../utils/checkState.ts'
 import { APP_ID } from '../../utils/format.ts'
 import { n, t } from '../../utils/l10n.ts'
 
@@ -105,10 +107,17 @@ function save(key: string, change: { add?: string[], remove?: string[], builtinE
 		},
 	})
 }
+
+/** How the section is set, while it is folded */
+const summary = computed(() => modeLabel(shownMode(props.check)))
 </script>
 
 <template>
-	<SectionCard :heading="t(APP_ID, 'Trap paths')" :icon="mdiSignDirection">
+	<SectionCard
+		:heading="t(APP_ID, 'Trap paths')"
+		:hint="t(APP_ID, 'Web addresses only a scanner asks for')"
+		:icon="mdiSignDirection"
+		:summary="summary">
 		<template #description>
 			{{ t(APP_ID, 'Scanners look for the weak spots of other software: WordPress logins, leaked configuration files, database tools. Nextcloud has none of them, so a visitor who is not logged in and asks for one is scanning your server. Logged-in users and clients never trip it.') }}
 		</template>

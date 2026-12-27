@@ -25,7 +25,7 @@ use OCA\IntrusionDetection\ResponseDefinitions;
 use OCP\IL10N;
 
 /**
- * The firewall export and the blocklists as the Blocks tab shows them.
+ * The firewall export and the blocklists as the admin page shows them.
  *
  * @psalm-import-type IntrusionDetectionFirewallExport from ResponseDefinitions
  * @psalm-import-type IntrusionDetectionBlocklists from ResponseDefinitions

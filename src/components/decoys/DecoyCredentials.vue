@@ -21,12 +21,13 @@ import CreateDecoyDialog from './CreateDecoyDialog.vue'
 import DecoySecretDialog from './DecoySecretDialog.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { useAnnouncer } from '../../composables/useAnnouncer.ts'
-import { globalValues } from '../../store.ts'
+import { globalValues, modeLabel } from '../../store.ts'
 import { removeDecoy } from '../../stores/blocks.ts'
+import { shownMode } from '../../utils/checkState.ts'
 import { APP_ID, formatDuration } from '../../utils/format.ts'
 import { n, t } from '../../utils/l10n.ts'
 
-defineProps<{
+const props = defineProps<{
 	decoys: Decoy[]
 	check: CheckRef
 	/** Login names of decoys that are accounts by now */
@@ -68,16 +69,23 @@ async function remove() {
 		deleting.value = null
 	}
 }
+
+/** How the section is set, while it is folded */
+const summary = computed(() => shownMode(props.check) === 'off' ? modeLabel('off') : n(APP_ID, '%n decoy', '%n decoys', props.decoys.length))
 </script>
 
 <template>
-	<SectionCard :heading="t(APP_ID, 'Decoy credentials')" :icon="mdiKeyChainVariant">
+	<SectionCard
+		:heading="t(APP_ID, 'Decoy credentials')"
+		:hint="t(APP_ID, 'Fake passwords that raise the alarm when someone uses them')"
+		:icon="mdiKeyChainVariant"
+		:summary="summary">
 		<template #description>
 			{{ t(APP_ID, 'Fake app passwords or tokens that you plant where an intruder would look. Whoever uses one is blocked for {duration} at once, and you get an alert with the place you planted it.', { duration: repeatBlock }) }}
 		</template>
 		<template #actions>
 			<CheckStateNote :check="check" />
-			<NcButton variant="primary" @click="creating = true">
+			<NcButton variant="secondary" @click="creating = true">
 				<template #icon>
 					<NcIconSvgWrapper :path="mdiPlus" />
 				</template>

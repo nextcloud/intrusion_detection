@@ -163,6 +163,7 @@ class Application extends App implements IBootstrap {
 
 		// Request guards run in registration order, on every web request. A
 		// server without them gets the rest of the app, and CoreHooksCheck says what is missing.
+		/** @psalm-suppress RedundantCondition the server Psalm runs in has them, others may not */
 		if (method_exists($context, 'registerRequestGuard')) {
 			$context->registerRequestGuard(AddressGuard::class);
 			$context->registerRequestGuard(TrapUrlGuard::class);

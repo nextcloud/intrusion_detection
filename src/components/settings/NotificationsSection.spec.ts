@@ -10,6 +10,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import NotificationsSection from './NotificationsSection.vue'
 import { fetchNotifications, sendTestAlert } from '../../services/api.ts'
+import { openFolds } from '../../tests/folds.ts'
 
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn(), showWarning: vi.fn() }))
 
@@ -41,10 +42,13 @@ function notifications(overrides: Partial<Notifications> = {}): Notifications {
 /**
  * @param value - What the API returns
  */
-async function mountTab(value = notifications()) {
+async function mountTab(value = notifications(), { folded = false } = {}) {
 	vi.mocked(fetchNotifications).mockResolvedValue(value)
 	const wrapper = mount(NotificationsSection, { global: { stubs: { NcSettingsSelectGroup: true, NcAvatar: true, DigestSection: { template: '<section data-test="digest" />' }, WebhookEventsSection: { template: '<section data-test="webhooks" />' } } } })
 	await flushPromises()
+	if (!folded) {
+		await openFolds(wrapper)
+	}
 	return wrapper
 }
 
@@ -64,9 +68,9 @@ describe('the notifications section', () => {
 	})
 
 	test('the table per check starts collapsed', async () => {
-		const wrapper = await mountTab()
+		const wrapper = await mountTab(notifications(), { folded: true })
 		expect(wrapper.find('[data-test="per-check"] table').exists()).toBe(false)
-		await wrapper.get('[data-test="per-check-toggle"] button').trigger('click')
+		await wrapper.get('[data-test="per-check"] [data-test="fold-toggle"]').trigger('click')
 		expect(wrapper.find('[data-test="per-check"] table').exists()).toBe(true)
 	})
 
@@ -85,7 +89,6 @@ describe('the notifications section', () => {
 
 	test('names both columns of the table the same way', async () => {
 		const wrapper = await mountTab()
-		await wrapper.get('[data-test="per-check-toggle"] button').trigger('click')
 		const row = wrapper.get('tbody tr').text()
 		expect(row).toContain('Notified')
 		expect(row).toContain('Not notified')

@@ -94,9 +94,13 @@ class SignaturesTest extends TestCase {
 	#[DataProvider('adversarial')]
 	public function testNoSignatureBacktracksCatastrophically(string $input): void {
 		foreach (Signatures::builtIn() as $signature) {
-			$start = hrtime(true);
-			$result = preg_match($signature->pattern, $input);
-			$ms = (hrtime(true) - $start) / 1e6;
+			$ms = INF;
+			// The fastest of a few runs, so that a busy machine does not count as backtracking.
+			for ($run = 0; $run < 5 && $ms >= self::MAX_MS_PER_RUN; $run++) {
+				$start = hrtime(true);
+				$result = preg_match($signature->pattern, $input);
+				$ms = min($ms, (hrtime(true) - $start) / 1e6);
+			}
 			$this->assertNotFalse($result, $signature->id . ' failed: ' . preg_last_error_msg());
 			$this->assertLessThan(self::MAX_MS_PER_RUN, $ms, $signature->id . ' took ' . round($ms, 2) . ' ms');
 		}

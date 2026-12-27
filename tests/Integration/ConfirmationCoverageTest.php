@@ -208,13 +208,13 @@ class ConfirmationCoverageTest extends IntegrationTestCase {
 		$userManager->expects($this->never())->method($this->anything());
 		$coverage = new ConfirmationCoverage($this->db, $userManager, $this->createMock(IGroupManager::class), $this->createMock(Approvers::class), Server::get(AccountMethods::class), Server::get(SecondFactors::class), Server::get(MailReach::class), $this->cacheFactory(), Server::get(ITimeFactory::class), Server::get(AppState::class));
 
-		$start = hrtime(true);
+		$before['queries'] = $this->db->getInner()->getStats()['executed'];
 		$counts = $coverage->users();
-		$elapsed = (hrtime(true) - $start) / 1e9;
+		$queries = $this->db->getInner()->getStats()['executed'] - $before['queries'];
 		// Every fourth has an email address, every fifth a second factor, every twentieth both.
 		$this->assertSame($before['withoutMethod'] + 6_000, $counts['withoutMethod']);
 		$this->assertSame($before['active'] + 10_000, $counts['active']);
-		$this->assertLessThan(2.0, $elapsed, 'Two indexed queries, not a loop over accounts');
+		$this->assertLessThanOrEqual(10, $queries, 'A few queries, not a loop over accounts');
 
 		$l = Server::get(IFactory::class)->get('intrusion_detection', 'en');
 		$check = new UsersWithoutConfirmationCheck($l, $this->createMock(AdminLinks::class), $coverage);

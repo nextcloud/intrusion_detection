@@ -6,16 +6,16 @@
 <script setup lang="ts">
 import type { ConfirmationPreset } from '../../types.ts'
 
-import { mdiAccountAlertOutline, mdiAccountClockOutline, mdiLaptop, mdiListStatus, mdiRefresh, mdiShieldAccountOutline, mdiTimerOutline } from '@mdi/js'
-import { computed, nextTick, ref } from 'vue'
+import { mdiAccountAlertOutline, mdiAccountClockOutline, mdiInformationOutline, mdiLaptop, mdiListStatus, mdiRefresh, mdiShieldAccountOutline, mdiShieldCrownOutline, mdiTimerOutline } from '@mdi/js'
+import { computed, nextTick } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import FoldList from '../common/FoldList.vue'
 import SectionCard from '../common/SectionCard.vue'
 import SettingsGroup from '../common/SettingsGroup.vue'
-import ShowMore from '../common/ShowMore.vue'
 import SkeletonBlock from '../common/SkeletonBlock.vue'
 import AppPasswordNetworks from '../confirmation/AppPasswordNetworks.vue'
 import MethodSteps from '../confirmation/MethodSteps.vue'
@@ -27,6 +27,7 @@ import { saveSettings, state, useWaitingLogins, waitingLogins } from '../../stor
 import { chooseConfirmationPreset, useConfirmation } from '../../stores/settings.ts'
 import { APP_ID, formatNumber } from '../../utils/format.ts'
 import { n, t } from '../../utils/l10n.ts'
+import { unfold } from '../../utils/unfold.ts'
 
 const KNOWN_DEVICE = 'known_device_enabled'
 const ADMIN_APPROVAL = 'step_up_admin_approval'
@@ -45,9 +46,8 @@ const { data, error, loading: counting, reload: recount } = useConfirmation({ fa
 const loadError = computed(() => data.value === null ? error.value : null)
 const { loading: lookingForLogins, reload: lookForLogins } = useWaitingLogins()
 const { busy, run } = useAction()
-/** Whether the reasons table is shown */
-const reasonsOpen = ref(false)
 
+const presetLabel = computed(() => PRESETS.find((option) => option.value === data.value?.preset)?.label() ?? t(APP_ID, 'Custom'))
 const switchOn = (name: string) => state.settings.find((s) => s.name === name)?.value === true
 const approvalOn = computed(() => switchOn(ADMIN_APPROVAL))
 const adminNetworksOn = computed(() => switchOn(ADMIN_NETWORKS))
@@ -90,9 +90,12 @@ function toggle(name: string, on: boolean) {
  * Show the reasons table, where each reason is set on its own.
  */
 async function showReasons() {
-	reasonsOpen.value = true
-	await nextTick()
-	document.getElementById('settings-confirmation-reasons')?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+	const reasons = document.getElementById('settings-confirmation-reasons')
+	if (reasons) {
+		unfold(reasons)
+		await nextTick()
+		reasons.scrollIntoView({ block: 'start', behavior: 'smooth' })
+	}
 }
 </script>
 
@@ -100,188 +103,216 @@ async function showReasons() {
 	<div :class="$style.stack">
 		<NcNoteCard v-if="loadError" type="error" :text="loadError" />
 		<div v-else-if="data === null" :class="$style.skeleton" aria-busy="true">
-			<SkeletonBlock height="220px" />
+			<SkeletonBlock height="280px" />
 		</div>
 
 		<template v-else>
-			<SectionCard level="h4" :heading="t(APP_ID, 'When a risky login cannot be confirmed')" :icon="mdiShieldAccountOutline">
-				<template #description>
-					{{ t(APP_ID, 'Some logins need extra confirmation, for example from an address that took part in an attack. Users with a second factor or an email address confirm it; for everyone else, you decide.') }}
-				</template>
+			<FoldList>
+				<SectionCard
+					level="h4"
+					:heading="t(APP_ID, 'When a risky login cannot be confirmed')"
+					:hint="t(APP_ID, 'Let it in, or refuse it')"
+					:icon="mdiShieldAccountOutline"
+					:summary="presetLabel">
+					<template #description>
+						{{ t(APP_ID, 'Some logins need extra confirmation, for example from an address that took part in an attack. Users with a second factor or an email address confirm it; for everyone else, you decide.') }}
+					</template>
 
-				<fieldset :class="$style.choice" data-test="preset">
-					<legend class="hidden-visually">
-						{{ t(APP_ID, 'When a risky login cannot be confirmed') }}
-					</legend>
-					<NcCheckboxRadioSwitch
-						v-for="option in PRESETS"
-						:key="option.value"
-						type="radio"
-						name="ids-confirmation-preset"
-						:value="option.value"
-						:modelValue="data.preset"
-						:description="option.description()"
-						:disabled="busy !== null"
-						@update:modelValue="choose(option.value)">
-						{{ option.label() }}
-					</NcCheckboxRadioSwitch>
-				</fieldset>
-				<p v-if="data.preset === 'custom'" :class="$style.custom" data-test="preset-custom">
-					<span>{{ t(APP_ID, 'Custom: set for each reason on its own.') }}</span>
-					<NcButton v-if="!reasonsOpen" variant="tertiary" @click="showReasons">
-						{{ t(APP_ID, 'Show each reason') }}
-					</NcButton>
-				</p>
-				<p :class="$style.muted" data-test="users-count">
-					{{ n(APP_ID, '{count} of {active} active accounts has no way to confirm a login.', '{count} of {active} active accounts have no way to confirm a login.', data.users.withoutMethod, { count: formatNumber(data.users.withoutMethod), active: formatNumber(data.users.active) }) }}
-				</p>
+					<fieldset :class="$style.choice" data-test="preset">
+						<legend class="hidden-visually">
+							{{ t(APP_ID, 'When a risky login cannot be confirmed') }}
+						</legend>
+						<NcCheckboxRadioSwitch
+							v-for="option in PRESETS"
+							:key="option.value"
+							type="radio"
+							name="ids-confirmation-preset"
+							:value="option.value"
+							:modelValue="data.preset"
+							:description="option.description()"
+							:disabled="busy !== null"
+							@update:modelValue="choose(option.value)">
+							{{ option.label() }}
+						</NcCheckboxRadioSwitch>
+					</fieldset>
+					<p v-if="data.preset === 'custom'" :class="$style.custom" data-test="preset-custom">
+						<span>{{ t(APP_ID, 'Custom: set for each reason on its own.') }}</span>
+						<NcButton variant="tertiary" @click="showReasons">
+							{{ t(APP_ID, 'Show each reason') }}
+						</NcButton>
+					</p>
+					<p :class="$style.muted" data-test="users-count">
+						{{ n(APP_ID, '{count} of {active} active accounts has no way to confirm a login.', '{count} of {active} active accounts have no way to confirm a login.', data.users.withoutMethod, { count: formatNumber(data.users.withoutMethod), active: formatNumber(data.users.active) }) }}
+					</p>
 
-				<div :class="$style.switches">
-					<NcCheckboxRadioSwitch
-						type="switch"
-						:modelValue="switchOn(KNOWN_DEVICE)"
-						:loading="busy === KNOWN_DEVICE"
-						:disabled="busy !== null"
-						:description="t(APP_ID, 'After confirming, users may let this browser confirm later logins.')"
-						@update:modelValue="toggle(KNOWN_DEVICE, $event)">
-						{{ t(APP_ID, 'Remember devices') }}
-					</NcCheckboxRadioSwitch>
-					<NcCheckboxRadioSwitch
-						type="switch"
-						:modelValue="approvalOn"
-						:loading="busy === ADMIN_APPROVAL"
-						:disabled="busy !== null"
-						:description="t(APP_ID, 'A login nothing else can confirm waits until an administrator approves it.')"
-						@update:modelValue="toggle(ADMIN_APPROVAL, $event)">
-						{{ t(APP_ID, 'Administrators can approve logins') }}
-					</NcCheckboxRadioSwitch>
-					<div data-test="admin-networks">
+					<div :class="$style.switches">
 						<NcCheckboxRadioSwitch
 							type="switch"
-							:modelValue="adminNetworksOn"
-							:loading="busy === ADMIN_NETWORKS"
+							:modelValue="switchOn(KNOWN_DEVICE)"
+							:loading="busy === KNOWN_DEVICE"
 							:disabled="busy !== null"
-							:description="t(APP_ID, 'From anywhere else, an administrator\'s password login needs the second factor or another administrator\'s approval, and only without both an email code; a remembered device is not enough. A browser session let in from a trusted network ends when it is used elsewhere. App passwords have their own switch, and single sign-on is not affected.')"
-							@update:modelValue="toggle(ADMIN_NETWORKS, $event)">
-							{{ t(APP_ID, 'Administrators log in with their password from trusted networks only') }}
+							:description="t(APP_ID, 'After confirming, users may let this browser confirm later logins.')"
+							@update:modelValue="toggle(KNOWN_DEVICE, $event)">
+							{{ t(APP_ID, 'Remember devices') }}
 						</NcCheckboxRadioSwitch>
-					</div>
-					<div data-test="admin-app-passwords">
 						<NcCheckboxRadioSwitch
 							type="switch"
-							:modelValue="appPasswordNetworksOn"
-							:loading="busy === APP_PASSWORD_NETWORKS"
+							:modelValue="approvalOn"
+							:loading="busy === ADMIN_APPROVAL"
 							:disabled="busy !== null"
-							:description="t(APP_ID, 'App passwords need no confirmation, so a copied one works from anywhere. With this on, those of administrators are refused outside the trusted networks and the networks they allowed for their own account. They are told, and can allow the network. Logging in with a browser is not affected.')"
-							@update:modelValue="toggle(APP_PASSWORD_NETWORKS, $event)">
-							{{ t(APP_ID, 'Administrators use app passwords from known networks only') }}
+							:description="t(APP_ID, 'A login nothing else can confirm waits until an administrator approves it.')"
+							@update:modelValue="toggle(ADMIN_APPROVAL, $event)">
+							{{ t(APP_ID, 'Administrators can approve logins') }}
 						</NcCheckboxRadioSwitch>
 					</div>
-					<div v-if="data.adminAppPasswords.length > 0" :class="$style.networks">
-						<AppPasswordNetworks :uses="data.adminAppPasswords" :refused="appPasswordNetworksOn" />
-					</div>
-					<div v-if="adminNetworksOn || appPasswordNetworksOn" :class="$style.networks" data-test="admin-networks-details">
-						<NcNoteCard
-							v-if="noTrustedNetworks"
-							type="warning"
-							data-test="admin-networks-empty"
-							:text="adminNetworksOn
-								? t(APP_ID, 'There are no trusted networks yet, so every administrator login from anywhere needs confirmation.')
-								: t(APP_ID, 'There are no trusted networks yet, so app passwords of administrators work only from networks they allowed for their own account.')" />
-						<SettingsGroup v-if="trustedNetworks.length > 0" :settings="trustedNetworks" />
-						<p v-if="adminNetworksOn" :class="$style.muted">
-							{{ t(APP_ID, 'Locked out? Run "occ config:app:set intrusion_detection admin_trusted_networks_only --value=false" on the server.') }}
-						</p>
-					</div>
-				</div>
-			</SectionCard>
+				</SectionCard>
 
-			<SectionCard
-				v-if="approvalOn || waitingLogins.length > 0"
-				id="settings-approvals"
-				level="h4"
-				:heading="t(APP_ID, 'Logins waiting for an administrator')"
-				:icon="mdiAccountClockOutline">
-				<template #description>
-					{{ approvalOn
-						? n(APP_ID, '%n administrator can approve.', '%n administrators can approve.', data.approvers)
-						: t(APP_ID, 'Approval is off; these logins can still be decided until they expire.') }}
-				</template>
-				<template #actions>
-					<NcButton :disabled="lookingForLogins" :aria-label="t(APP_ID, 'Look for waiting logins')" @click="lookForLogins()">
-						<template #icon>
-							<NcLoadingIcon v-if="lookingForLogins" :size="20" />
-							<NcIconSvgWrapper v-else :path="mdiRefresh" />
-						</template>
-						{{ t(APP_ID, 'Refresh') }}
-					</NcButton>
-				</template>
-				<PendingApprovals :approvals="waitingLogins" />
-			</SectionCard>
+				<SectionCard
+					id="settings-confirmation-admins"
+					level="h4"
+					:heading="t(APP_ID, 'Logins of administrators')"
+					:hint="t(APP_ID, 'Limit them to the networks you trust')"
+					:icon="mdiShieldCrownOutline"
+					:summary="adminNetworksOn || appPasswordNetworksOn ? t(APP_ID, 'Trusted networks only') : t(APP_ID, 'From anywhere')">
+					<div :class="$style.list">
+						<div data-test="admin-networks">
+							<NcCheckboxRadioSwitch
+								type="switch"
+								:modelValue="adminNetworksOn"
+								:loading="busy === ADMIN_NETWORKS"
+								:disabled="busy !== null"
+								:description="t(APP_ID, 'From anywhere else, an administrator\'s password login needs the second factor or another administrator\'s approval, and only without both an email code; a remembered device is not enough. A browser session let in from a trusted network ends when it is used elsewhere. App passwords have their own switch, and single sign-on is not affected.')"
+								@update:modelValue="toggle(ADMIN_NETWORKS, $event)">
+								{{ t(APP_ID, 'Administrators log in with their password from trusted networks only') }}
+							</NcCheckboxRadioSwitch>
+						</div>
+						<div data-test="admin-app-passwords">
+							<NcCheckboxRadioSwitch
+								type="switch"
+								:modelValue="appPasswordNetworksOn"
+								:loading="busy === APP_PASSWORD_NETWORKS"
+								:disabled="busy !== null"
+								:description="t(APP_ID, 'App passwords need no confirmation, so a copied one works from anywhere. With this on, those of administrators are refused outside the trusted networks and the networks they allowed for their own account. They are told, and can allow the network. Logging in with a browser is not affected.')"
+								@update:modelValue="toggle(APP_PASSWORD_NETWORKS, $event)">
+								{{ t(APP_ID, 'Administrators use app passwords from known networks only') }}
+							</NcCheckboxRadioSwitch>
+						</div>
+						<div v-if="data.adminAppPasswords.length > 0" :class="$style.networks">
+							<AppPasswordNetworks :uses="data.adminAppPasswords" :refused="appPasswordNetworksOn" />
+						</div>
+						<div v-if="adminNetworksOn || appPasswordNetworksOn" :class="$style.networks" data-test="admin-networks-details">
+							<NcNoteCard
+								v-if="noTrustedNetworks"
+								type="warning"
+								data-test="admin-networks-empty"
+								:text="adminNetworksOn
+									? t(APP_ID, 'There are no trusted networks yet, so every administrator login from anywhere needs confirmation.')
+									: t(APP_ID, 'There are no trusted networks yet, so app passwords of administrators work only from networks they allowed for their own account.')" />
+							<SettingsGroup v-if="trustedNetworks.length > 0" :settings="trustedNetworks" />
+							<p v-if="adminNetworksOn" :class="$style.muted">
+								{{ t(APP_ID, 'Locked out? Run "occ config:app:set intrusion_detection admin_trusted_networks_only --value=false" on the server.') }}
+							</p>
+						</div>
+					</div>
+				</SectionCard>
 
-			<SectionCard
-				id="settings-confirmation-reasons"
-				level="h4"
-				:heading="t(APP_ID, 'What each reason accepts')"
-				:icon="mdiListStatus">
-				<template #description>
-					{{ t(APP_ID, 'For each reason: whether a remembered device is enough, and what happens when the account has no way to confirm the login. Changes are saved at once.') }}
-				</template>
-				<ShowMore v-model:open="reasonsOpen" :label="t(APP_ID, 'Customise each reason')" data-test="reasons-toggle">
+				<SectionCard
+					v-if="approvalOn || waitingLogins.length > 0"
+					id="settings-approvals"
+					level="h4"
+					:heading="t(APP_ID, 'Logins waiting for an administrator')"
+					:hint="t(APP_ID, 'Approve or reject them')"
+					:icon="mdiAccountClockOutline"
+					:summary="n(APP_ID, '%n waiting', '%n waiting', waitingLogins.length)"
+					:unfolded="waitingLogins.length > 0">
+					<template #description>
+						{{ approvalOn
+							? n(APP_ID, '%n administrator can approve.', '%n administrators can approve.', data.approvers)
+							: t(APP_ID, 'Approval is off; these logins can still be decided until they expire.') }}
+					</template>
+					<template #actions>
+						<NcButton :disabled="lookingForLogins" :aria-label="t(APP_ID, 'Look for waiting logins')" @click="lookForLogins()">
+							<template #icon>
+								<NcLoadingIcon v-if="lookingForLogins" :size="20" />
+								<NcIconSvgWrapper v-else :path="mdiRefresh" />
+							</template>
+							{{ t(APP_ID, 'Refresh') }}
+						</NcButton>
+					</template>
+					<PendingApprovals :approvals="waitingLogins" />
+				</SectionCard>
+
+				<SectionCard
+					id="settings-confirmation-reasons"
+					level="h4"
+					:heading="t(APP_ID, 'What each reason accepts')"
+					:hint="t(APP_ID, 'Decide for each kind of risky login on its own')"
+					:icon="mdiListStatus"
+					data-test="reasons-toggle">
+					<template #description>
+						{{ t(APP_ID, 'For each reason: whether a remembered device is enough, and what happens when the account has no way to confirm the login. Changes are saved at once.') }}
+					</template>
 					<PolicyTable :policies="data.policies" :outcomes="data.outcomes" />
-				</ShowMore>
-			</SectionCard>
+				</SectionCard>
 
-			<SectionCard
-				id="settings-confirmation-accounts"
-				level="h4"
-				:heading="t(APP_ID, 'Accounts that cannot confirm a login')"
-				:icon="mdiAccountAlertOutline">
-				<template #description>
-					{{ t(APP_ID, 'Active accounts are enabled accounts that logged in at least once. The counts are at most an hour old.') }}
-				</template>
-				<template #actions>
-					<NcButton :disabled="counting" @click="recount()">
-						<template #icon>
-							<NcLoadingIcon v-if="counting" :size="20" />
-							<NcIconSvgWrapper v-else :path="mdiRefresh" />
-						</template>
-						{{ t(APP_ID, 'Count again') }}
-					</NcButton>
-				</template>
-				<UnconfirmableAccounts :users="data.users" :admins="data.admins" />
-			</SectionCard>
-
-			<ShowMore :label="t(APP_ID, 'How logins are confirmed, remembered devices and time limits')" data-test="confirmation-more">
-				<div :class="$style.stack">
-					<SectionCard level="h4" :heading="t(APP_ID, 'How Nextcloud confirms it is really the user')" :icon="mdiShieldAccountOutline">
-						<template #description>
-							{{ t(APP_ID, 'Nextcloud tries these ways in this order and uses the first one the account has.') }}
-						</template>
-						<MethodSteps :methods="data.methods" />
-					</SectionCard>
-
-					<div :class="$style.columns">
-						<SectionCard level="h4" :heading="t(APP_ID, 'Remembered devices')" :icon="mdiLaptop">
-							<template #description>
-								{{ t(APP_ID, 'Only a fingerprint of a random cookie is stored. Users see and remove their devices in their security settings. A device is forgotten when they answer "No, it was not me", when their password changes, and when their session seems stolen.') }}
+				<SectionCard
+					id="settings-confirmation-accounts"
+					level="h4"
+					:heading="t(APP_ID, 'Accounts that cannot confirm a login')"
+					:hint="t(APP_ID, 'They have neither a second factor nor an email address')"
+					:icon="mdiAccountAlertOutline"
+					:summary="n(APP_ID, '%n account', '%n accounts', data.users.withoutMethod)">
+					<template #description>
+						{{ t(APP_ID, 'Active accounts are enabled accounts that logged in at least once. The counts are at most an hour old.') }}
+					</template>
+					<template #actions>
+						<NcButton :disabled="counting" @click="recount()">
+							<template #icon>
+								<NcLoadingIcon v-if="counting" :size="20" />
+								<NcIconSvgWrapper v-else :path="mdiRefresh" />
 							</template>
-							<p :class="$style.limits" data-test="known-device-time">
-								{{ state.templates.knownDeviceTime }}
-							</p>
+							{{ t(APP_ID, 'Count again') }}
+						</NcButton>
+					</template>
+					<UnconfirmableAccounts :users="data.users" :admins="data.admins" />
+				</SectionCard>
+
+				<SectionCard
+					level="h4"
+					:heading="t(APP_ID, 'How logins are confirmed')"
+					:hint="t(APP_ID, 'The methods, remembered devices and time limits')"
+					:icon="mdiInformationOutline"
+					data-test="confirmation-more">
+					<div :class="$style.stack">
+						<SectionCard level="h5" :heading="t(APP_ID, 'How Nextcloud confirms it is really the user')" :icon="mdiShieldAccountOutline">
+							<template #description>
+								{{ t(APP_ID, 'Nextcloud tries these ways in this order and uses the first one the account has.') }}
+							</template>
+							<MethodSteps :methods="data.methods" />
 						</SectionCard>
 
-						<SectionCard level="h4" :heading="t(APP_ID, 'Codes and time limits')" :icon="mdiTimerOutline">
-							<template #description>
-								{{ t(APP_ID, 'How long codes are valid, and how long a login may wait for its confirmation.') }}
-							</template>
-							<p :class="$style.limits" data-test="confirmation-times">
-								{{ state.templates.confirmationTimes }}
-							</p>
-						</SectionCard>
+						<div :class="$style.columns">
+							<SectionCard level="h5" :heading="t(APP_ID, 'Remembered devices')" :icon="mdiLaptop">
+								<template #description>
+									{{ t(APP_ID, 'Only a fingerprint of a random cookie is stored. Users see and remove their devices in their security settings. A device is forgotten when they answer "No, it was not me", when their password changes, and when their session seems stolen.') }}
+								</template>
+								<p :class="$style.limits" data-test="known-device-time">
+									{{ state.templates.knownDeviceTime }}
+								</p>
+							</SectionCard>
+
+							<SectionCard level="h5" :heading="t(APP_ID, 'Codes and time limits')" :icon="mdiTimerOutline">
+								<template #description>
+									{{ t(APP_ID, 'How long codes are valid, and how long a login may wait for its confirmation.') }}
+								</template>
+								<p :class="$style.limits" data-test="confirmation-times">
+									{{ state.templates.confirmationTimes }}
+								</p>
+							</SectionCard>
+						</div>
 					</div>
-				</div>
-			</ShowMore>
+				</SectionCard>
+			</FoldList>
 		</template>
 	</div>
 </template>
@@ -325,10 +356,14 @@ async function showReasons() {
 	margin: 0;
 }
 
-.switches {
+.list {
 	display: flex;
 	flex-direction: column;
 	gap: var(--ids-space-2);
+}
+
+.switches {
+	composes: list;
 	padding-top: var(--ids-space-4);
 	border-top: 1px solid var(--color-border);
 }

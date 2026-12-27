@@ -9,6 +9,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } f
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import AdminTabs from '../components/AdminTabs.vue'
+import IconTile from '../components/common/IconTile.vue'
 import MasterSwitch from '../components/MasterSwitch.vue'
 import StatusStrip from '../components/StatusStrip.vue'
 import { useAnnouncer } from '../composables/useAnnouncer.ts'
@@ -17,6 +18,8 @@ import { approvableGrants, decidableLogins, filterDetections, openDetectionId, s
 import { resolveLink } from '../utils/deepLinks.ts'
 import { APP_ID } from '../utils/format.ts'
 import { t } from '../utils/l10n.ts'
+import { statusIcon, statusTone } from '../utils/status.ts'
+import { unfold } from '../utils/unfold.ts'
 
 const activeTab = ref('overview')
 /** The tabs this person may use */
@@ -44,6 +47,8 @@ async function scrollToSection(section: string) {
 		}
 		const element = document.getElementById(section)
 		if (element) {
+			unfold(element)
+			await nextTick()
 			element.scrollIntoView({ block: 'start', behavior: 'smooth' })
 			return
 		}
@@ -137,24 +142,28 @@ onBeforeUnmount(() => {
 <template>
 	<div :class="$style.page">
 		<header :class="$style.page__header">
+			<IconTile
+				v-if="state.status"
+				:class="$style.page__shield"
+				:path="statusIcon(state.status.state)"
+				:tone="statusTone(state.status.state)"
+				size="large" />
 			<div :class="$style.page__heading">
 				<h2 :class="$style.page__title">
 					{{ t(APP_ID, 'Intrusion detection') }}
 				</h2>
-				<div :class="$style.page__status">
-					<StatusStrip
-						v-if="state.status"
-						:class="$style.page__strip"
-						:status="state.status"
-						:waiting="decidableLogins.length + approvableGrants.length"
-						@attention="showAttention" />
-					<p v-if="state.readOnly" :class="$style.page__readOnly" data-test="read-only">
-						<NcIconSvgWrapper inline :path="mdiEyeOutline" :size="18" />
-						{{ t(APP_ID, 'You have read-only access') }}
-					</p>
-					<MasterSwitch v-else />
-				</div>
+				<StatusStrip
+					v-if="state.status"
+					:status="state.status"
+					:hideAttention="currentTab.id === 'overview'"
+					:waiting="decidableLogins.length + approvableGrants.length"
+					@attention="showAttention" />
 			</div>
+			<p v-if="state.readOnly" :class="$style.page__readOnly" data-test="read-only">
+				<NcIconSvgWrapper inline :path="mdiEyeOutline" :size="18" />
+				{{ t(APP_ID, 'You have read-only access') }}
+			</p>
+			<MasterSwitch v-else />
 		</header>
 
 		<div id="ids-tabs" :class="$style.page__tabs">
@@ -190,29 +199,15 @@ onBeforeUnmount(() => {
 .page__header {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: flex-start;
-	justify-content: space-between;
-	gap: var(--ids-space-3);
+	align-items: center;
+	gap: var(--ids-space-3) var(--ids-space-4);
 }
 
 .page__heading {
 	display: flex;
-	flex: 1 1 400px;
+	flex: 1 1 240px;
 	flex-direction: column;
-	gap: var(--ids-space-2);
-	min-width: 0;
-}
-
-.page__status {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--ids-space-2) var(--ids-space-4);
-}
-
-.page__strip {
-	flex: 1 1 20em;
+	gap: var(--ids-space-half);
 	min-width: 0;
 }
 
@@ -226,8 +221,9 @@ onBeforeUnmount(() => {
 
 .page__title {
 	margin: 0;
-	font-size: 1.6em;
+	font-size: 1.5em;
 	font-weight: 700;
+	line-height: 1.3;
 }
 
 .page__tabs {
@@ -249,6 +245,12 @@ onBeforeUnmount(() => {
 	.page {
 		width: calc(100% - var(--ids-space-8));
 		margin: var(--ids-space-4);
+		/* Below the button of the navigation */
+		margin-top: calc(var(--default-clickable-area) + var(--ids-space-4));
+	}
+
+	.page__heading {
+		flex-basis: calc(100% - 52px - var(--ids-space-4));
 	}
 }
 </style>

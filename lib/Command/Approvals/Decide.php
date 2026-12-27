@@ -71,7 +71,7 @@ class Decide extends Base {
 
 		try {
 			$approval = $approve
-				? $this->approvals->approve($id, (string)$as, ApprovalService::VIA_OCC, (bool)$input->getOption('force'))
+				? $this->approvals->approve($id, $as, ApprovalService::VIA_OCC, (bool)$input->getOption('force'))
 				: $this->approvals->reject($id, $as, ApprovalService::VIA_OCC);
 		} catch (ApprovalException $e) {
 			$output->writeln('<error>' . OutputFormatter::escape($e->describe($this->l)) . '</error>');
