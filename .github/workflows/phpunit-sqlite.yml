@@ -33,6 +33,7 @@ jobs:
       src: ${{ steps.changes.outputs.src }}
       php-version: ${{ steps.versions.outputs.php-available-list }}
       server-max: ${{ steps.versions.outputs.branches-max-list }}
+      suites: ${{ steps.suites.outputs.suites }}
 
     steps:
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -60,6 +61,13 @@ jobs:
         id: versions
         uses: nextcloud-libraries/nextcloud-version-matrix@d96fc6d3fd6cb9fc67f92d72aed808e802a5e65b # v1.3.6
 
+      - name: Get the parts of the tests
+        if: steps.changes.outputs.src != 'false'
+        id: suites
+        run: |
+          suites=$(tests/shard.sh --list)
+          echo "suites=$suites" >> "$GITHUB_OUTPUT"
+
   phpunit-sqlite:
     runs-on: ubuntu-latest
 
@@ -73,8 +81,9 @@ jobs:
         # on a master that allows it. Without the variable, the matrix decides.
         php-versions: ${{ fromJson(vars.SERVER_REF && '["8.5"]' || needs.changes-and-matrix.outputs.php-version) }}
         server-versions: ${{ fromJson(needs.changes-and-matrix.outputs.server-max) }}
+        suites: ${{ fromJson(needs.changes-and-matrix.outputs.suites) }}
 
-    name: SQLite PHP ${{ matrix.php-versions }} Nextcloud ${{ matrix.server-versions }}
+    name: SQLite PHP ${{ matrix.php-versions }} Nextcloud ${{ matrix.server-versions }} ${{ matrix.suites }}
 
     steps:
       - name: Set app env
@@ -129,7 +138,12 @@ jobs:
           ./occ app:enable --force ${{ env.APP_NAME }}
 
       - name: PHPUnit
-        run: php -d memory_limit=2G vendor-bin/phpunit/vendor/bin/phpunit -c tests/phpunit-autotest.xml apps/${{ env.APP_NAME }}/tests
+        env:
+          SUITE: ${{ matrix.suites }}
+        run: |
+          tests=$("apps/$APP_NAME/tests/shard.sh" "$SUITE")
+          # shellcheck disable=SC2086 # one path per word
+          php -d memory_limit=2G vendor-bin/phpunit/vendor/bin/phpunit -c tests/phpunit-autotest.xml $tests
 
       - name: Print logs
         if: always()
