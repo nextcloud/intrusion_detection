@@ -15,6 +15,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "build:check": "node vite/checkSizes.ts",
     "dev": "NODE_ENV=development vite build --mode development",
     "lint": "eslint",
     "lint:fix": "eslint --fix",

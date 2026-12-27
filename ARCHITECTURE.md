@@ -84,6 +84,10 @@ enforces this on every test run.
   that owns it (for example `DigestSender::STATE`). Only the few small values
   that requests read often stay in the app config, in `State\HotState`. The
   app config holds the settings an administrator chooses.
+- **A page loads what it shows.** Toasts and the password dialog come
+  through `src/services/toast.ts` and `passwordConfirmation.ts`, which load
+  them after the page; components few visitors need are async.
+  `npm run build:check` compares each page's first load with its limit.
 - **The plain request path stays cheap.** Registries are lazy class-string
   lists (`CheckRegistry::CHECKS`, `CheckRegistry::DETECTORS`,
   `ResponseEngine::HANDLERS`, `Application::SETUP_CHECKS`). Registering the app reads no constant of
