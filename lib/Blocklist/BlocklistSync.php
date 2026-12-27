@@ -40,8 +40,12 @@ use Psr\Log\LoggerInterface;
  * 4. Parse, and refuse a list that is empty, has more than MAX_ENTRIES
  *    entries (parsing stops at the first one over), or more than 1 %
  *    malformed entries.
- * 5. Write the ranges, merged so they never overlap, as a new version.
- * 6. Switch the list's active version in app config (one write), bump the
+ * 5. Stop here when the merged ranges are those in use ({@see isInUse()}):
+ *    many publishers send no usable ETag or Last-Modified header, and
+ *    writing the same ranges again would drop every cached verdict for
+ *    nothing. A forced sync writes them again.
+ * 6. Write the ranges, merged so they never overlap, as a new version.
+ * 7. Switch the list's active version in app config (one write), bump the
  *    address cache so every cached verdict is re-resolved, and delete
  *    versions older than the previous one. The previous version is deleted a
  *    few minutes later, so a request that read the old state just before the
@@ -199,6 +203,13 @@ class BlocklistSync {
 			$merged = RangeCodec::merge($parsed->ranges);
 			$parsed->ranges = [];
 
+			$hash = self::contentHash($merged);
+			if (!$force && $this->isInUse($source, $state, $hash)) {
+				self::taken($state, $source, $parsed, $response, $now);
+				$this->states->save($source->id, $state);
+				return new SyncResult($source->id, SyncResult::UNCHANGED, ranges: $state->ranges);
+			}
+
 			$version = max($this->ranges->maxVersion($source->id), $state->version ?? 0, $state->previous ?? 0) + 1;
 			$this->ranges->writeVersion($source->id, $version, $merged);
 
@@ -206,16 +217,8 @@ class BlocklistSync {
 			$state->version = $version;
 			$state->switchedAt = $now;
 			$state->ranges = count($merged);
-			$state->entries = $parsed->entries;
-			$state->skipped = $parsed->skipped;
-			$state->malformed = $parsed->malformed;
-			$state->successAt = $now;
-			$state->error = null;
-			$state->errorStatus = null;
-			$state->failures = 0;
-			$state->url = $source->url;
-			$state->lastModified = self::headerValue($response, 'Last-Modified');
-			$state->etag = self::headerValue($response, 'ETag');
+			$state->contentHash = $hash;
+			self::taken($state, $source, $parsed, $response, $now);
 			$this->states->save($source->id, $state);
 
 			$this->ranges->deleteVersionsExcept($source->id, self::kept($state));
@@ -231,6 +234,48 @@ class BlocklistSync {
 			$this->logger->warning('Intrusion detection could not sync the list {list}', ['list' => $source->id, 'exception' => $e]);
 			return $this->failed($source, $state, $now, SyncFailure::NETWORK, $e->getMessage());
 		}
+	}
+
+	/**
+	 * Whether the version in use has exactly these ranges. Its rows are
+	 * counted, so a list whose rows are gone is written again.
+	 */
+	private function isInUse(BlocklistSource $source, ListState $state, string $hash): bool {
+		return $state->version !== null && $state->contentHash === $hash
+			&& $this->ranges->countVersion($source->id, $state->version) === $state->ranges;
+	}
+
+	/**
+	 * What identifies the content of a version: a hash of its merged ranges.
+	 * The order of the file, comments and duplicates make no difference.
+	 *
+	 * @param list<string> $merged compact ranges ({@see RangeCodec::merge()})
+	 */
+	private static function contentHash(array $merged): string {
+		$hash = hash_init('sha256');
+		foreach ($merged as $range) {
+			hash_update($hash, $range);
+		}
+		return hash_final($hash);
+	}
+
+	/**
+	 * Record a file that was taken. Only once its ranges are in use: the
+	 * validators must not make the next request skip a file that was not
+	 * stored.
+	 */
+	private static function taken(ListState $state, BlocklistSource $source, ParsedList $parsed, IResponse $response, int $now): void {
+		$state->entries = $parsed->entries;
+		$state->skipped = $parsed->skipped;
+		$state->malformed = $parsed->malformed;
+		$state->successAt = $now;
+		$state->error = null;
+		$state->errorStatus = null;
+		$state->failures = 0;
+		$state->url = $source->url;
+		$state->format = $source->format->value;
+		$state->lastModified = self::headerValue($response, 'Last-Modified');
+		$state->etag = self::headerValue($response, 'ETag');
 	}
 
 	private function failed(BlocklistSource $source, ListState $state, int $now, string $reason, string $detail, ?int $status = null): SyncResult {
@@ -252,8 +297,9 @@ class BlocklistSync {
 			throw new SyncFailure(SyncFailure::URL_REFUSED);
 		}
 		$headers = ['Accept' => '*/*'];
+		// Another address or format needs the file again, also when the publisher sees no change.
 		// A pinned list is always checked in full, so that a new pin is checked against the current file.
-		$conditional = !$force && $state->version !== null && $state->url === $source->url && $source->sha256 === null;
+		$conditional = !$force && $state->version !== null && $state->url === $source->url && $state->format === $source->format->value && $source->sha256 === null;
 		if ($conditional && $state->lastModified !== null) {
 			$headers['If-Modified-Since'] = $state->lastModified;
 		}
