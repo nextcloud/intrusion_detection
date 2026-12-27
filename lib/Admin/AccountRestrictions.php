@@ -126,7 +126,7 @@ class AccountRestrictions {
 	/**
 	 * End one kind of state, with its entry in the audit log.
 	 *
-	 * @param self::* $kind one of KINDS
+	 * @param value-of<self::KINDS> $kind one of KINDS
 	 * @param string $actor the administrator, or "occ"
 	 * @return int how much was ended: 0 when nothing applied
 	 */
@@ -177,7 +177,7 @@ class AccountRestrictions {
 	}
 
 	/**
-	 * @param self::* $kind
+	 * @param value-of<self::KINDS> $kind
 	 * @return IntrusionDetectionAccountRestriction
 	 */
 	private function item(string $uid, string $actor, string $kind, IL10N $l, string $text, string $action, string $question, string $ending, ?int $since = null, ?int $until = null, ?string $detectionId = null): array {
