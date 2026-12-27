@@ -99,7 +99,16 @@ export interface DetectionFilters {
 	mode: '' | 'enforced' | 'observed'
 }
 
+/** What the page gets for people with read-only access: no settings, checks or setup problems */
+export interface ViewerState {
+	readOnly: true
+	status: Pick<Status, 'state' | 'learning' | 'last24h' | 'activeBans'>
+	severities: Choice[]
+	docUrl: string
+}
+
 export interface InitialState {
+	readOnly: false
 	status: Status
 	checks: CheckList
 	protectionLevel: ProtectionLevel

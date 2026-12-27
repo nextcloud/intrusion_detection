@@ -10,7 +10,7 @@ import { computed, useId } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { useAction } from '../composables/useAction.ts'
-import { changeLearning, saveSettings } from '../store.ts'
+import { changeLearning, saveSettings, state } from '../store.ts'
 import { APP_ID, formatNumber } from '../utils/format.ts'
 import { n, t } from '../utils/l10n.ts'
 
@@ -74,7 +74,7 @@ const turnOn = () => act('on', () => saveSettings({ protection_enabled: true }),
 			<h3 :id="`${id}-heading`" :class="$style.banner__heading">
 				{{ t(APP_ID, 'Last 24 hours') }}
 			</h3>
-			<div :class="$style.banner__actions">
+			<div v-if="!state.readOnly" :class="$style.banner__actions">
 				<template v-if="status.state === 'learning'">
 					<NcButton variant="primary" :disabled="busy !== null" @click="startProtecting">
 						<template v-if="busy === 'protect'" #icon>
@@ -115,7 +115,7 @@ const turnOn = () => act('on', () => saveSettings({ protection_enabled: true }),
 				</dd>
 			</div>
 		</dl>
-		<p :class="$style.banner__muted">
+		<p v-if="!state.readOnly" :class="$style.banner__muted">
 			{{ checksLine }}
 		</p>
 	</section>

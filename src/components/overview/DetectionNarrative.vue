@@ -16,6 +16,7 @@ import RiskBreakdown from './RiskBreakdown.vue'
 import { useAnnouncer } from '../../composables/useAnnouncer.ts'
 import { useIncidentReport } from '../../composables/useIncidentReport.ts'
 import { detectionSections } from '../../extensions.ts'
+import { state } from '../../store.ts'
 import { APP_ID, formatAddress } from '../../utils/format.ts'
 import { t } from '../../utils/l10n.ts'
 
@@ -33,7 +34,8 @@ const { announce } = useAnnouncer()
 
 const enforced = computed(() => props.detail.detection.enforced)
 const activeBans = computed(() => props.detail.bans.filter((ban) => ban.active))
-const sections = computed(() => detectionSections.filter((section) => section.applies(props.detail)))
+const liftableBans = computed(() => state.readOnly ? [] : activeBans.value)
+const sections = computed(() => detectionSections.filter((section) => (!state.readOnly || section.readOnly) && section.applies(props.detail)))
 
 const showDetails = ref(false)
 const { createReport } = useIncidentReport()
@@ -55,7 +57,7 @@ async function copyText() {
 	<div :class="$style.narrative">
 		<div :class="$style.narrative__actions">
 			<NcButton
-				v-for="ban in activeBans"
+				v-for="ban in liftableBans"
 				:key="ban.id"
 				variant="secondary"
 				@click="emit('lift', ban)">

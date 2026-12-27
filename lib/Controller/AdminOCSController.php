@@ -28,7 +28,10 @@ use OCP\IRequest;
  * in the same shape.
  *
  * Subclasses are for administrators only: they carry no attribute that
- * relaxes core's default admin requirement.
+ * relaxes core's default admin requirement. The one exception are the
+ * routes a group with read-only access may use, marked one by one with
+ * `#[AuthorizedAdminSetting(settings: Admin::class)]`. A route without it
+ * stays closed to them; a test lists the marked ones.
  *
  * @psalm-import-type IntrusionDetectionError from ResponseDefinitions
  */

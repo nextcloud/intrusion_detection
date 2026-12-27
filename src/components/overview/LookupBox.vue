@@ -18,6 +18,7 @@ import SeverityPill from '../common/SeverityPill.vue'
 import TimeStamp from '../common/TimeStamp.vue'
 import { useAnnouncer } from '../../composables/useAnnouncer.ts'
 import { useIncidentReport } from '../../composables/useIncidentReport.ts'
+import { state } from '../../store.ts'
 import { useLookup } from '../../stores/overview.ts'
 import { APP_ID, formatAddress, outcomeLabel } from '../../utils/format.ts'
 import { n, t } from '../../utils/l10n.ts'
@@ -172,7 +173,7 @@ function clear() {
 							</span>
 						</span>
 						<span :class="$style.result__muted">{{ ban.checkName }}<template v-if="ban.note"> · {{ ban.note }}</template></span>
-						<NcButton v-if="ban.active" variant="secondary" @click="emit('lift', ban)">
+						<NcButton v-if="ban.active && !state.readOnly" variant="secondary" @click="emit('lift', ban)">
 							<template #icon>
 								<NcIconSvgWrapper :path="mdiLockOpenVariantOutline" />
 							</template>

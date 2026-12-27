@@ -18,8 +18,10 @@ use OCA\IntrusionDetection\Db\DetectionMapper;
 use OCA\IntrusionDetection\Definition\Severity;
 use OCA\IntrusionDetection\Net\SourceKey;
 use OCA\IntrusionDetection\ResponseDefinitions;
+use OCA\IntrusionDetection\Settings\Admin;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\ApiRoute;
+use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\OpenAPI;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\OCS\OCSNotFoundException;
@@ -70,6 +72,7 @@ class DetectionApiController extends AdminOCSController {
 	 * 400: A filter is not valid
 	 */
 	#[ApiRoute(verb: 'GET', url: '/api/v1/detections')]
+	#[AuthorizedAdminSetting(settings: Admin::class)]
 	public function detections(
 		string $check = '',
 		string $severity = '',
@@ -139,6 +142,7 @@ class DetectionApiController extends AdminOCSController {
 	 * 200: Detection returned
 	 */
 	#[ApiRoute(verb: 'GET', url: '/api/v1/detections/{id}', requirements: ['id' => '\d+'])]
+	#[AuthorizedAdminSetting(settings: Admin::class)]
 	public function detection(string $id): DataResponse {
 		$detection = $this->found(fn () => $this->detectionMapper->findById($id), $this->l->t('This detection does not exist (any more).'));
 		return new DataResponse($this->detections->detail($detection, $this->l));
@@ -153,6 +157,7 @@ class DetectionApiController extends AdminOCSController {
 	 * 200: Counts returned
 	 */
 	#[ApiRoute(verb: 'GET', url: '/api/v1/stats/daily')]
+	#[AuthorizedAdminSetting(settings: Admin::class)]
 	public function dailyStats(int $days = 30): DataResponse {
 		return new DataResponse($this->dailyStats->days($days));
 	}
@@ -170,6 +175,7 @@ class DetectionApiController extends AdminOCSController {
 	 * 200: Result returned; kind "none" when nothing matched
 	 */
 	#[ApiRoute(verb: 'GET', url: '/api/v1/lookup')]
+	#[AuthorizedAdminSetting(settings: Admin::class)]
 	public function lookup(string $q = ''): DataResponse {
 		return new DataResponse($this->lookupService->lookup($q, $this->l));
 	}

@@ -27,7 +27,7 @@ import { APP_ID } from '../utils/format.ts'
 import { t } from '../utils/l10n.ts'
 
 const { data: stats, error: statsError } = useDailyStats({ failure: () => t(APP_ID, 'The chart could not be loaded.') })
-const { data: recap } = useLearningRecap()
+const recap = state.readOnly ? null : useLearningRecap().data
 const liftTarget = ref<Ban | null>(null)
 
 /**
