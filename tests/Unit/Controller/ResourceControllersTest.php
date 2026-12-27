@@ -224,9 +224,10 @@ class ResourceControllersTest extends TestCase {
 		$this->detectionMapper->expects($this->never())->method('count');
 		$this->detections->method('rows')->willReturn([]);
 
-		$response = $this->detectionApi->detections('a_check, other_check', 'high,critical', ' bob ', '2001:DB8::1', 'observed', 1_789_000_000, 10, 20);
+		$this->detectionMapper->method('lastId')->willReturn('99');
+		$response = $this->detectionApi->detections('a_check, other_check', 'high,critical', ' bob ', '2001:DB8::1', 'observed', 1_789_000_000, 10, 20, '42');
 
-		$this->assertSame(['detections' => [], 'hasMore' => false], $response->getData());
+		$this->assertSame(['detections' => [], 'hasMore' => false, 'latest' => '99'], $response->getData());
 		$this->assertInstanceOf(DetectionFilter::class, $captured);
 		$this->assertSame(['a_check', 'other_check'], $captured->checkIds);
 		$this->assertSame(['high', 'critical'], $captured->severities);
@@ -236,6 +237,7 @@ class ResourceControllersTest extends TestCase {
 		$this->assertSame(1_789_000_000, $captured->since);
 		$this->assertSame(11, $captured->limit, 'one more, to tell whether there are more');
 		$this->assertSame(20, $captured->offset);
+		$this->assertSame('42', $captured->afterId);
 	}
 
 	public function testAMissingDetectionIsNotFound(): void {

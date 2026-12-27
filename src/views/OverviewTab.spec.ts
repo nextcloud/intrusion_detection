@@ -40,7 +40,7 @@ describe('the overview', () => {
 		Element.prototype.scrollIntoView = vi.fn()
 		state.status = makeStatus()
 		state.checks = []
-		vi.mocked(fetchDetections).mockResolvedValue({ detections: [], hasMore: false })
+		vi.mocked(fetchDetections).mockResolvedValue({ detections: [], hasMore: false, latest: '0' })
 		vi.mocked(fetchDailyStats).mockResolvedValue({ days: [] } as never)
 	})
 

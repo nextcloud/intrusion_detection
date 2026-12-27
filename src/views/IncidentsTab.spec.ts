@@ -144,7 +144,7 @@ async function openForm(wrapper: Awaited<ReturnType<typeof mountTab>>) {
 
 describe('IncidentsTab', () => {
 	beforeEach(() => {
-		vi.mocked(fetchDetections).mockResolvedValue({ detections: [], hasMore: false })
+		vi.mocked(fetchDetections).mockResolvedValue({ detections: [], hasMore: false, latest: '0' })
 	})
 
 	afterEach(() => {
@@ -171,6 +171,7 @@ describe('IncidentsTab', () => {
 				detection({ id: '2', ip: null, uid: 'alice', severity: 'low', enforced: false, outcome: 'observed', checkName: 'Admin change alerts', lastSeenAt: AT - 60 }),
 			],
 			hasMore: false,
+			latest: '2',
 		})
 		const wrapper = await mountTab()
 		expect(vi.mocked(fetchDetections).mock.calls[0]![1]).toBeLessThanOrEqual(100)
@@ -326,6 +327,7 @@ describe('IncidentsTab', () => {
 			vi.mocked(fetchDetections).mockResolvedValue({
 				detections: [detection({ id: '1', ip: A.value, lastSeenAt: AT }), detection({ id: '2', ip: B.value, lastSeenAt: AT - 60 })],
 				hasMore: false,
+				latest: '2',
 			})
 		})
 

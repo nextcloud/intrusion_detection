@@ -64,6 +64,7 @@ class DetectionApiController extends AdminOCSController {
 	 * @param int<0, max> $since Only detections since this Unix time
 	 * @param int<1, 100> $limit At most this many
 	 * @param int<0, max> $offset Skip this many
+	 * @param string $after Only detections newer than the one with this id, e.g. `latest` of an earlier answer
 	 * @return DataResponse<Http::STATUS_OK, IntrusionDetectionDetectionList, array{}>|DataResponse<Http::STATUS_BAD_REQUEST, IntrusionDetectionError, array{}>
 	 *
 	 * 200: Detections returned
@@ -79,6 +80,7 @@ class DetectionApiController extends AdminOCSController {
 		int $since = 0,
 		int $limit = 25,
 		int $offset = 0,
+		string $after = '',
 	): DataResponse {
 		$checkIds = self::splitList($check);
 		foreach ($checkIds as $checkId) {
@@ -106,6 +108,9 @@ class DetectionApiController extends AdminOCSController {
 		if ($since < 0 || $limit < 1 || $limit > self::MAX_PAGE || $offset < 0) {
 			return $this->badFilter($since < 0 ? 'since' : ($offset < 0 ? 'offset' : 'limit'));
 		}
+		if ($after !== '' && !preg_match('/^\d{1,19}$/', $after)) {
+			return $this->badFilter('after');
+		}
 		$user = trim($user);
 		$filter = new DetectionFilter(
 			checkIds: $checkIds,
@@ -117,11 +122,15 @@ class DetectionApiController extends AdminOCSController {
 			// One more than asked for tells whether there are more, without counting them all.
 			limit: $limit + 1,
 			offset: $offset,
+			afterId: $after === '' ? null : $after,
 		);
+		// Read before the list: a detection that arrives in between is counted as new, never missed.
+		$latest = $this->detectionMapper->lastId();
 		$found = $this->detectionMapper->findList($filter);
 		return new DataResponse([
 			'detections' => $this->detections->rows(array_slice($found, 0, $limit), $this->l),
 			'hasMore' => count($found) > $limit,
+			'latest' => $latest,
 		]);
 	}
 

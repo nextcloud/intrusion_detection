@@ -8,7 +8,7 @@ import type { Ban } from '../../types.ts'
 
 import { mdiClose, mdiShieldCheckOutline } from '@mdi/js'
 import debounce from 'debounce'
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
@@ -21,7 +21,7 @@ import DetectionGroup from './DetectionGroup.vue'
 import DetectionRow from './DetectionRow.vue'
 import { useAction } from '../../composables/useAction.ts'
 import { detectionFilters, openDetectionId, state } from '../../store.ts'
-import { useDetectionList } from '../../stores/overview.ts'
+import { showNewDetections, useDetectionList, useNewDetections } from '../../stores/overview.ts'
 import { APP_ID } from '../../utils/format.ts'
 import { groupDetections } from '../../utils/groups.ts'
 import { n, t } from '../../utils/l10n.ts'
@@ -35,6 +35,9 @@ const list = useDetectionList({ failure: () => t(APP_ID, 'The detections could n
 const detections = computed(() => list.data.value?.detections ?? [])
 const hasMore = computed(() => list.data.value?.hasMore ?? false)
 const more = useAction()
+const arrived = useNewDetections(() => list.data.value?.latest)
+const arrivedCount = computed(() => arrived.data.value?.detections.length ?? 0)
+const heading = useTemplateRef<HTMLElement>('heading')
 const loading = computed(() => list.data.value === null && list.error.value === null)
 const loadingMore = computed(() => more.busy.value !== null)
 const error = computed(() => list.error.value ?? more.error.value)
@@ -74,6 +77,16 @@ function loadMore() {
 	more.run('more', list.loadMore, { fallback: t(APP_ID, 'More detections could not be loaded.'), inline: true })
 }
 
+/**
+ * Show the detections that arrived. The link is gone then, so the focus
+ * goes to the heading of the list.
+ */
+async function showArrived() {
+	await showNewDetections()
+	await nextTick()
+	heading.value?.focus()
+}
+
 const applyTyped = debounce(() => {
 	detectionFilters.address = address.value.trim()
 	detectionFilters.user = user.value.trim()
@@ -101,7 +114,11 @@ const pinned = computed(() => openDetectionId.value !== null && !detections.valu
 <template>
 	<section :class="$style.detections" :aria-labelledby="`${id}-heading`">
 		<header :class="$style.detections__head">
-			<h3 :id="`${id}-heading`" :class="$style.detections__heading">
+			<h3
+				:id="`${id}-heading`"
+				ref="heading"
+				tabindex="-1"
+				:class="$style.detections__heading">
 				{{ t(APP_ID, 'Recent activity') }}
 			</h3>
 			<span v-if="!loading" :class="$style.detections__count" aria-live="polite">
@@ -128,7 +145,7 @@ const pinned = computed(() => openDetectionId.value !== null && !detections.valu
 				v-model="detectionFilters.mode"
 				:class="$style.filter"
 				:label="t(APP_ID, 'Outcome')"
-				:options="[{ value: '', label: t(APP_ID, 'All outcomes') }, { value: 'enforced', label: t(APP_ID, 'Handled') }, { value: 'observed', label: t(APP_ID, 'Only observed') }]" />
+				:options="[{ value: '', label: t(APP_ID, 'All outcomes') }, { value: 'enforced', label: t(APP_ID, 'Acted on, notified or recorded') }, { value: 'observed', label: t(APP_ID, 'Observed') }]" />
 			<div :class="[$style.filter, $style.filter_text]">
 				<label :for="`${id}-address`">{{ t(APP_ID, 'Address') }}</label>
 				<NcTextField
@@ -162,6 +179,19 @@ const pinned = computed(() => openDetectionId.value !== null && !detections.valu
 		</div>
 
 		<NcNoteCard v-if="error" type="error" :text="error" />
+
+		<div role="status" :class="$style.detections__arrived">
+			<NcButton
+				v-if="arrivedCount > 0"
+				variant="tertiary"
+				size="small"
+				data-test="new-detections"
+				@click="showArrived">
+				{{ arrived.data.value?.hasMore
+					? n(APP_ID, 'More than %n new detection', 'More than %n new detections', arrivedCount)
+					: n(APP_ID, '%n new detection', '%n new detections', arrivedCount) }}
+			</NcButton>
+		</div>
 
 		<ul v-if="pinned !== null" :class="[$style.detections__list, $style.detections__list_pinned]" :aria-label="t(APP_ID, 'Opened detection')">
 			<DetectionRow
@@ -226,6 +256,20 @@ const pinned = computed(() => openDetectionId.value !== null && !detections.valu
 	margin: 0;
 	font-size: 1.15em;
 	font-weight: 700;
+}
+
+.detections__heading:focus {
+	outline: none;
+}
+
+/* Always there, so screen readers hear the link appear; without a gap of its own while empty */
+.detections__arrived {
+	display: flex;
+	justify-content: center;
+}
+
+.detections__arrived:empty {
+	margin-block-end: calc(-1 * var(--ids-space-4));
 }
 
 .detections__count {

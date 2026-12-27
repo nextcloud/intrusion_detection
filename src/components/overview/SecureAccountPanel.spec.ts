@@ -68,7 +68,7 @@ async function render(data: AccountGuide) {
 describe('SecureAccountPanel', () => {
 	test('shows how far the user got', async () => {
 		const wrapper = await render(guide())
-		expect(wrapper.text()).toContain('Secure my account: 4 of 6 steps done')
+		expect(wrapper.text()).toContain('4 of 6 steps done by the user')
 		expect(wrapper.findAll('li')).toHaveLength(6)
 	})
 
@@ -94,7 +94,7 @@ describe('SecureAccountPanel', () => {
 		vi.mocked(reenableAccount).mockResolvedValue(guide({ lockedByLink: true, enabled: true }))
 		const wrapper = await render(guide({ lockedByLink: true, enabled: false, canReenable: true, progress: null }))
 		expect(wrapper.text()).toContain('The account is locked')
-		await wrapper.findAll('button').find((b) => b.text() === 'Re-enable and start Secure my account')!.trigger('click')
+		await wrapper.findAll('button').find((b) => b.text() === 'Enable the account and guide the user')!.trigger('click')
 		await flushPromises()
 		expect(reenableAccount).not.toHaveBeenCalled()
 		const confirm = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Enable the account' && b.closest('[role="dialog"]'))

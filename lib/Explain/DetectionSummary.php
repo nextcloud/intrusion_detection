@@ -41,9 +41,9 @@ class DetectionSummary {
 		if (!$detection->isEnforced()) {
 			$reason = $detection->getExplanationData()['mode']['reason'] ?? null;
 			return match ($reason) {
-				ModeState::REASON_LEARNING => $l->t('Only recorded, as learning mode was on.'),
-				ModeState::REASON_AUTHENTICATED => $l->t('Only recorded, as it came from a logged-in user.'),
-				default => $l->t('Only recorded, as the check observes.'),
+				ModeState::REASON_LEARNING => $l->t('Only observed, as learning mode was on.'),
+				ModeState::REASON_AUTHENTICATED => $l->t('Only observed, as it came from a logged-in user.'),
+				default => $l->t('Only observed, as the check is set to Observe.'),
 			};
 		}
 		$done = [];

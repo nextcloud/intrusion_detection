@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, test, vi } from 'vitest'
 import DetectionNarrative from './DetectionNarrative.vue'
 import { incidentRequest } from '../../store.ts'
@@ -17,34 +17,24 @@ function button(wrapper: ReturnType<typeof mount>, text: string) {
 	return wrapper.findAll('button').find((b) => b.text() === text)
 }
 
-/**
- * Mount the detail with "Details" open.
- *
- * @param props - The props
- * @param props.detail - The detection detail
- * @param options - More mount options
- */
-async function mountOpen(props: { detail: ReturnType<typeof makeDetail> }, options: Parameters<typeof mount>[1] = {}) {
-	const wrapper = mount(DetectionNarrative, { props, ...options })
-	await wrapper.get('[data-test="show-details"]').trigger('click')
-	return wrapper
-}
-
 describe('DetectionNarrative', () => {
-	test('below the plain sentence of its row, the detail starts with the actions; the narrative is under "Details"', async () => {
-		const wrapper = mount(DetectionNarrative, { props: { detail: makeDetail() } })
-		expect(wrapper.text()).not.toContain('Why did this happen?')
-		expect(wrapper.find('[data-test="show-attempts"]').exists()).toBe(false)
+	test('why, what and the actions show at once; only the risk score and the attempts are folded', async () => {
+		const risk = { score: 4, tier: 'elevated' as const, tierLabel: 'Elevated', tierElevated: 3, tierHigh: 6, parts: [], lowered: [] }
+		const wrapper = mount(DetectionNarrative, { props: { detail: makeDetail({ risk }) } })
+		expect(wrapper.text()).toContain('Why did this happen?')
+		expect(wrapper.text()).toContain('What Nextcloud did')
 		expect(button(wrapper, 'Lift block')).toBeDefined()
-		const details = wrapper.get('[data-test="show-details"]')
-		expect(details.attributes('aria-expanded')).toBe('false')
-		await details.trigger('click')
-		expect(details.attributes('aria-expanded')).toBe('true')
-		expect(wrapper.get('[data-test="detection-details"]').text()).toContain('Why did this happen?')
+		expect(wrapper.find('[data-test="risk-breakdown"]').exists()).toBe(false)
+		expect(wrapper.find('table').exists()).toBe(false)
+		const toggle = wrapper.get('[data-test="show-risk"]')
+		expect(toggle.attributes('aria-expanded')).toBe('false')
+		await toggle.trigger('click')
+		expect(toggle.attributes('aria-expanded')).toBe('true')
+		expect(wrapper.find('[data-test="risk-breakdown"]').exists()).toBe(true)
 	})
 
 	test('tells what happened and what Nextcloud did', async () => {
-		const wrapper = await mountOpen({ detail: makeDetail() })
+		const wrapper = mount(DetectionNarrative, { props: { detail: makeDetail() } })
 		expect(wrapper.text()).toContain('Why did this happen?')
 		expect(wrapper.text()).toContain('failed to log in 14 times, trying 9 different accounts')
 		expect(wrapper.text()).toContain('What Nextcloud did')
@@ -63,7 +53,7 @@ describe('DetectionNarrative', () => {
 			},
 		})
 		detail.detection.enforced = false
-		const wrapper = await mountOpen({ detail })
+		const wrapper = mount(DetectionNarrative, { props: { detail } })
 		expect(wrapper.text()).toContain('What Nextcloud would have done')
 		expect(wrapper.text()).toContain('Block the address')
 		expect(wrapper.text()).not.toContain('Would have:')
@@ -78,7 +68,7 @@ describe('DetectionNarrative', () => {
 	})
 
 	test('"Show attempts" lists the attempts of the last hour', async () => {
-		const wrapper = await mountOpen({ detail: makeDetail() })
+		const wrapper = mount(DetectionNarrative, { props: { detail: makeDetail() } })
 		expect(wrapper.find('table').exists()).toBe(false)
 		await button(wrapper, 'Show attempts')!.trigger('click')
 		const rows = wrapper.findAll('tbody tr')
@@ -88,7 +78,7 @@ describe('DetectionNarrative', () => {
 	})
 
 	test('older detections explain that attempts are not kept', async () => {
-		const wrapper = await mountOpen({ detail: makeDetail({ attemptsAvailable: false, attempts: [] }) })
+		const wrapper = mount(DetectionNarrative, { props: { detail: makeDetail({ attemptsAvailable: false, attempts: [] }) } })
 		await button(wrapper, 'Show attempts')!.trigger('click')
 		expect(wrapper.text()).toContain('Details older than 1 hour are not kept')
 	})
@@ -96,15 +86,26 @@ describe('DetectionNarrative', () => {
 	test('"Copy as text" copies the plain text narrative', async () => {
 		const writeText = vi.fn().mockResolvedValue(undefined)
 		Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-		const wrapper = await mountOpen({ detail: makeDetail() })
+		const wrapper = mount(DetectionNarrative, { props: { detail: makeDetail() } })
 		await button(wrapper, 'Copy as text')!.trigger('click')
+		await flushPromises()
 		expect(writeText).toHaveBeenCalledWith('Credential stuffing\n\nBetween 10:02 and 10:09 …')
+		expect(wrapper.get('[data-test="copy-text"]').text()).toBe('Copied')
+	})
+
+	test('says so when copying did not work', async () => {
+		Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }, configurable: true })
+		const wrapper = mount(DetectionNarrative, { props: { detail: makeDetail() } })
+		await button(wrapper, 'Copy as text')!.trigger('click')
+		await flushPromises()
+		expect(wrapper.get('[data-test="copy-failed"]').text()).toContain('Could not copy')
+		expect(wrapper.get('[data-test="copy-text"]').text()).toBe('Copy as text')
 	})
 
 	test('texts from the server are shown as text, never as markup', async () => {
 		const detail = makeDetail()
 		detail.narrative.happened = ['<img src=x onerror=alert(1)> tried']
-		const wrapper = await mountOpen({ detail })
+		const wrapper = mount(DetectionNarrative, { props: { detail } })
 		expect(wrapper.find('img').exists()).toBe(false)
 		expect(wrapper.text()).toContain('<img src=x onerror=alert(1)> tried')
 	})
@@ -128,10 +129,10 @@ describe('DetectionNarrative', () => {
 	})
 
 	test('offers the attempts only for a detection with an address', async () => {
-		expect((await mountOpen({ detail: makeDetail() })).find('[data-test="show-attempts"]').exists()).toBe(true)
+		expect((mount(DetectionNarrative, { props: { detail: makeDetail() } })).find('[data-test="show-attempts"]').exists()).toBe(true)
 		const detail = makeDetail()
 		detail.detection.ip = null
 		detail.detection.checkId = 'admin_change'
-		expect((await mountOpen({ detail })).find('[data-test="show-attempts"]').exists()).toBe(false)
+		expect((mount(DetectionNarrative, { props: { detail } })).find('[data-test="show-attempts"]').exists()).toBe(false)
 	})
 })

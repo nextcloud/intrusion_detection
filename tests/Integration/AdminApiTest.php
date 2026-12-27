@@ -129,7 +129,7 @@ class AdminApiTest extends IntegrationTestCase {
 		$this->assertCount(2, $page['detections']);
 		// Newest first: the shared-address one is second newest.
 		$this->assertSame('198.51.100.7', $page['detections'][0]['ip']);
-		$this->assertSame(1, $this->db->getInner()->getStats()['executed'] - $queries, 'one query for the page, no count');
+		$this->assertSame(2, $this->db->getInner()->getStats()['executed'] - $queries, 'one query for the page and one for the latest id, no count');
 		$last = $this->container->get(DetectionApiController::class)->detections(limit: 2, offset: 4)->getData();
 		$this->assertCount(2, $last['detections']);
 		$this->assertFalse($last['hasMore']);
@@ -145,7 +145,26 @@ class AdminApiTest extends IntegrationTestCase {
 		$row = $this->container->get(DetectionApiController::class)->detections(check: SharedAddress::ID)->getData()['detections'][0];
 		$this->assertSame('Shared address not blocked', $row['checkName']);
 		$this->assertSame('internal', $row['category']);
-		$this->assertSame('Shared address not blocked from 198.51.100.7. Only recorded, as the check observes.', $row['summary']);
+		$this->assertSame('Shared address not blocked from 198.51.100.7. Only observed, as the check is set to Observe.', $row['summary']);
+	}
+
+	public function testTheListTellsHowBigADetectionWasAndWhatArrivedSince(): void {
+		$controller = $this->container->get(DetectionApiController::class);
+		$this->assertSame('0', $controller->detections()->getData()['latest']);
+
+		$this->insertDetection(ManualBlock::ID, 'medium', true, '203.0.113.7', null, facts: ['failures' => 10, 'names' => 6, 'targets' => ['ids_alice']]);
+		$named = $this->insertDetection(ManualBlock::ID, 'high', true, '203.0.113.8', null, facts: ['targets' => ['ids_alice', 'ids_bob'], 'sources' => 4]);
+		$list = $controller->detections()->getData();
+		$this->assertSame($named->getId(), $list['latest']);
+		$counts = array_column($list['detections'], 'counts', 'ip');
+		$this->assertSame(['failures' => 10, 'accounts' => 6, 'addresses' => null], $counts['203.0.113.7']);
+		$this->assertSame(['failures' => null, 'accounts' => 2, 'addresses' => 4], $counts['203.0.113.8']);
+
+		$this->assertSame([], $controller->detections(after: $list['latest'])->getData()['detections']);
+		$new = $this->insertDetection(ManualBlock::ID, 'medium', false, '203.0.113.9', null);
+		$this->assertSame([$new->getId()], array_column($controller->detections(after: $list['latest'])->getData()['detections'], 'id'));
+		$this->assertSame([], $controller->detections(mode: 'enforced', after: $list['latest'])->getData()['detections'], 'the filters apply');
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->detections(after: 'x')->getStatus());
 	}
 
 	public function testDetectionDetailExplainsAndShowsRecentAttemptsWithoutFingerprints(): void {
