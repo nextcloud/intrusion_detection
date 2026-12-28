@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace OCA\IntrusionDetection\Login;
 
-use OCP\ISession;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -41,7 +40,7 @@ class SessionMarkers {
 	public const ADMIN_SESSION = 'admin_session';
 
 	public function __construct(
-		private readonly ISession $session,
+		private readonly CurrentSession $session,
 		private readonly LoggerInterface $logger,
 	) {
 	}
@@ -50,7 +49,7 @@ class SessionMarkers {
 	 * @return array<string, array<string, mixed>>
 	 */
 	public function all(): array {
-		$state = $this->session->get(self::SESSION_KEY);
+		$state = $this->session->get()->get(self::SESSION_KEY);
 		return is_array($state) ? $state : [];
 	}
 
@@ -94,9 +93,9 @@ class SessionMarkers {
 	private function write(array $state): bool {
 		try {
 			if ($state === []) {
-				$this->session->remove(self::SESSION_KEY);
+				$this->session->get()->remove(self::SESSION_KEY);
 			} else {
-				$this->session->set(self::SESSION_KEY, $state);
+				$this->session->get()->set(self::SESSION_KEY, $state);
 			}
 			return true;
 		} catch (\Throwable $e) {

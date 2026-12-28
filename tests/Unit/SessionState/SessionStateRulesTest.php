@@ -19,6 +19,7 @@ use OCA\IntrusionDetection\SessionState\RequestTarget;
 use OCA\IntrusionDetection\SessionState\Rules\PasswordChangeRule;
 use OCA\IntrusionDetection\SessionState\Rules\StepUpRule;
 use OCA\IntrusionDetection\SessionState\SessionStateRules;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Test\TestCase;
@@ -31,7 +32,7 @@ class SessionStateRulesTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->state = new SessionMarkers(new Memory(), $this->createMock(LoggerInterface::class));
+		$this->state = new SessionMarkers(new FixedSession(new Memory()), $this->createMock(LoggerInterface::class));
 	}
 
 	public function testABrokenStepUpRuleBlocksWhileAStepUpIsPending(): void {

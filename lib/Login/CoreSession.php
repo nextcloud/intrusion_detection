@@ -10,7 +10,6 @@ declare(strict_types=1);
 namespace OCA\IntrusionDetection\Login;
 
 use OCP\Authentication\Token\IProvider;
-use OCP\ISession;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -30,7 +29,7 @@ class CoreSession {
 	private const TOKEN_ID_KEY = 'token-id';
 
 	public function __construct(
-		private readonly ISession $session,
+		private readonly CurrentSession $session,
 		private readonly IProvider $tokenProvider,
 		private readonly LoggerInterface $logger,
 	) {
@@ -41,7 +40,7 @@ class CoreSession {
 	 */
 	public function sessionId(): ?string {
 		try {
-			$id = $this->session->getId();
+			$id = $this->session->get()->getId();
 		} catch (\Throwable) {
 			return null;
 		}
@@ -71,7 +70,7 @@ class CoreSession {
 	 */
 	public function loginTokenId(): ?int {
 		try {
-			$id = $this->session->get(self::TOKEN_ID_KEY);
+			$id = $this->session->get()->get(self::TOKEN_ID_KEY);
 		} catch (\Throwable $e) {
 			$this->logger->debug('Intrusion detection could not read the session token id', ['exception' => $e]);
 			return null;
@@ -84,7 +83,7 @@ class CoreSession {
 	 */
 	public function appPassword(): ?string {
 		try {
-			$password = $this->session->get(self::APP_PASSWORD_KEY);
+			$password = $this->session->get()->get(self::APP_PASSWORD_KEY);
 		} catch (\Throwable) {
 			return null;
 		}
@@ -97,7 +96,7 @@ class CoreSession {
 	 */
 	public function usesAppPassword(): bool {
 		try {
-			return $this->session->exists(self::APP_PASSWORD_KEY);
+			return $this->session->get()->exists(self::APP_PASSWORD_KEY);
 		} catch (\Throwable) {
 			return true;
 		}

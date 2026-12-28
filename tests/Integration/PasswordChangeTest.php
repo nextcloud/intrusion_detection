@@ -30,6 +30,7 @@ use OCA\IntrusionDetection\Response\Tokens;
 use OCA\IntrusionDetection\SessionState\RequestTarget;
 use OCA\IntrusionDetection\SessionState\Rules\PasswordChangeRule;
 use OCA\IntrusionDetection\Tests\BasicAuthServer;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCA\IntrusionDetection\Tests\LoginSteps;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http;
@@ -77,7 +78,7 @@ class PasswordChangeTest extends AccountTestCase {
 		parent::setUp();
 		$this->passwords = Server::get(PasswordChangeService::class);
 		$this->flag = Server::get(PasswordChangeFlag::class);
-		$this->state = new SessionMarkers($this->session, Server::get(LoggerInterface::class));
+		$this->state = new SessionMarkers(new FixedSession($this->session), Server::get(LoggerInterface::class));
 		$this->user = $this->newUser('ids-pw', 'pw@example.com');
 		$this->password = 'A-long-test-password-' . $this->user->getUID();
 		$this->policy = static function (ValidatePasswordPolicyEvent $event): void {

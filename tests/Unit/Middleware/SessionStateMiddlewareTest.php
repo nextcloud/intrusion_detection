@@ -25,6 +25,7 @@ use OCA\IntrusionDetection\SessionState\Rules\StepUpRule;
 use OCA\IntrusionDetection\SessionState\SessionBlock;
 use OCA\IntrusionDetection\SessionState\SessionGate;
 use OCA\IntrusionDetection\SessionState\SessionStateRules;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Http\JSONResponse;
@@ -73,7 +74,7 @@ class SessionStateMiddlewareTest extends TestCase {
 		$session->method('set')->willReturnCallback(function (string $key, mixed $value): void {
 			$this->sessionData[$key] = $value;
 		});
-		$this->state = new SessionMarkers($session, $this->createMock(LoggerInterface::class));
+		$this->state = new SessionMarkers(new FixedSession($session), $this->createMock(LoggerInterface::class));
 		$this->flag = $this->createMock(PasswordChangeFlag::class);
 		$this->flag->method('isRequired')->willReturn(true);
 		$user = $this->createMock(IUser::class);

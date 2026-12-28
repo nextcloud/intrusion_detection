@@ -20,6 +20,7 @@ use OCA\IntrusionDetection\SessionState\RequestTarget;
 use OCA\IntrusionDetection\SessionState\SessionBlock;
 use OCA\IntrusionDetection\SessionState\SessionGate;
 use OCA\IntrusionDetection\SessionState\SessionStateRules;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCP\IRequest;
 use OCP\ISession;
 use OCP\IUserSession;
@@ -123,6 +124,6 @@ class RefusalsAreSentTest extends TestCase {
 		};
 		$userSession = $this->createMock(IUserSession::class);
 		$userSession->method('isLoggedIn')->willReturn(true);
-		return new SessionStatePlugin(new SessionGate($rules, new SessionMarkers($this->createMock(ISession::class), $this->createMock(LoggerInterface::class)), $userSession, $this->createMock(IRequest::class), $this->createMock(LoggerInterface::class)));
+		return new SessionStatePlugin(new SessionGate($rules, new SessionMarkers(new FixedSession($this->createMock(ISession::class)), $this->createMock(LoggerInterface::class)), $userSession, $this->createMock(IRequest::class), $this->createMock(LoggerInterface::class)));
 	}
 }

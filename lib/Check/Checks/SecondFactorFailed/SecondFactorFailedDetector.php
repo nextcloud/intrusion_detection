@@ -17,11 +17,11 @@ use OCA\IntrusionDetection\Detection\AttemptRecorder;
 use OCA\IntrusionDetection\Detection\CommonFacts;
 use OCA\IntrusionDetection\Detection\DetectionDraft;
 use OCA\IntrusionDetection\Login\CoreSession;
+use OCA\IntrusionDetection\Login\CurrentSession;
 use OCA\IntrusionDetection\Response\FlaggedSources;
 use OCA\IntrusionDetection\Signal\IDetector;
 use OCA\IntrusionDetection\Signal\ISignal;
 use OCA\IntrusionDetection\Signal\SecondFactorFailure;
-use OCP\ISession;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -52,7 +52,7 @@ class SecondFactorFailedDetector implements IDetector {
 		private readonly AttemptMapper $attempts,
 		private readonly FlaggedSources $flags,
 		private readonly CoreSession $coreSession,
-		private readonly ISession $session,
+		private readonly CurrentSession $session,
 		private readonly LoggerInterface $logger,
 	) {
 	}
@@ -113,9 +113,9 @@ class SecondFactorFailedDetector implements IDetector {
 	 */
 	private function countInSession(?int $sessionTokenId): int {
 		try {
-			$stored = $this->session->get(self::SESSION_KEY);
+			$stored = $this->session->get()->get(self::SESSION_KEY);
 			$count = is_array($stored) && ($stored['token'] ?? null) === $sessionTokenId ? (int)($stored['count'] ?? 0) + 1 : 1;
-			$this->session->set(self::SESSION_KEY, ['token' => $sessionTokenId, 'count' => $count]);
+			$this->session->get()->set(self::SESSION_KEY, ['token' => $sessionTokenId, 'count' => $count]);
 			return $count;
 		} catch (\Throwable $e) {
 			// Without a writable session only the hourly count per account applies.

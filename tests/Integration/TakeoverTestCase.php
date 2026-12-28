@@ -49,6 +49,7 @@ use OCA\IntrusionDetection\Takeover\ResetTracker;
 use OCA\IntrusionDetection\Takeover\RiskyLogins;
 use OCA\IntrusionDetection\Takeover\SecurityChangeLog;
 use OCA\IntrusionDetection\Takeover\Signals\UnconfirmedLoginSignal;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Defaults;
 use OCP\EventDispatcher\Event;
@@ -91,7 +92,7 @@ abstract class TakeoverTestCase extends AccountTestCase {
 		$this->actors = $this->createMock(ActorResolver::class);
 		$this->actors->method('isConsole')->willReturnCallback(fn (): bool => $this->actor === 'occ');
 		$this->actors->method('isCommandLine')->willReturnCallback(fn (): bool => in_array($this->actor, ['occ', 'cron'], true));
-		$this->state = new SessionMarkers($this->session, Server::get(LoggerInterface::class));
+		$this->state = new SessionMarkers(new FixedSession($this->session), Server::get(LoggerInterface::class));
 		$this->mails->method('sendTo')->willReturnCallback(function (string $address, string $name, MailContent $content): bool {
 			$this->sentTo[] = [$address, $content];
 			return true;

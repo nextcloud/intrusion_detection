@@ -45,6 +45,7 @@ use OCA\IntrusionDetection\Sensitive\DirectoryRoutes;
 use OCA\IntrusionDetection\SessionState\RequestTarget;
 use OCA\IntrusionDetection\SessionState\Rules\DirectoryScrapingRule;
 use OCA\IntrusionDetection\SessionState\SessionBlock;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCA\IntrusionDetection\Tests\Unit\Cache\FixedCaches;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -267,7 +268,7 @@ class DirectoryScrapingTest extends IntegrationTestCase {
 	}
 
 	private function state(): SessionMarkers {
-		return new SessionMarkers($this->createMock(ISession::class), $this->createMock(LoggerInterface::class));
+		return new SessionMarkers(new FixedSession($this->createMock(ISession::class)), $this->createMock(LoggerInterface::class));
 	}
 
 	private function appTarget(): RequestTarget {

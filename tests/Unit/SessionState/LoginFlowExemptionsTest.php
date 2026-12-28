@@ -27,6 +27,7 @@ use OCA\IntrusionDetection\SessionState\RequestTarget;
 use OCA\IntrusionDetection\SessionState\Rules\LoginNoticeRule;
 use OCA\IntrusionDetection\SessionState\Rules\PasswordChangeRule;
 use OCA\IntrusionDetection\SessionState\Rules\StepUpRule;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\OCSController;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -54,7 +55,7 @@ class LoginFlowExemptionsTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->state = new SessionMarkers(new Memory(), $this->createMock(LoggerInterface::class));
+		$this->state = new SessionMarkers(new FixedSession(new Memory()), $this->createMock(LoggerInterface::class));
 	}
 
 	/**
@@ -109,7 +110,7 @@ class LoginFlowExemptionsTest extends TestCase {
 		$this->setupRequired = $setupRequired;
 		$answers = [];
 		foreach (self::pages() as $name => [$class, $method, $httpMethod]) {
-			$this->state = new SessionMarkers(new Memory(), $this->createMock(LoggerInterface::class));
+			$this->state = new SessionMarkers(new FixedSession(new Memory()), $this->createMock(LoggerInterface::class));
 			$rule = $this->mark($marker);
 			$block = $rule->check($this->state, $this->target($class, $method, $httpMethod));
 			$answers[$name] = $block === null ? self::PASS : $block->error;

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\IntrusionDetection\Tests\Unit;
 
+use OCP\ISession;
 use Test\TestCase;
 
 /**
@@ -161,6 +162,27 @@ class ArchitectureTest extends TestCase {
 		$expected = self::NAMES_A_CHECK;
 		ksort($expected);
 		$this->assertSame($expected, $naming, 'generic code reads per-check rules from the CheckDefinition');
+	}
+
+	/**
+	 * Core builds controllers after it started the session; anything else may
+	 * be built by a request guard before, and would keep the empty session.
+	 */
+	public function testOnlyControllersHaveTheSessionInjected(): void {
+		$holding = [];
+		foreach (self::files() as $file => $unit) {
+			$class = self::APP . str_replace('/', '\\', substr($file, 0, -4));
+			if ($unit === 'Controller' || !(class_exists($class) || interface_exists($class) || trait_exists($class))) {
+				continue;
+			}
+			foreach ((new \ReflectionClass($class))->getConstructor()?->getParameters() ?? [] as $parameter) {
+				// The container fills $userId from the session.
+				if (str_contains((string)$parameter->getType(), ISession::class) || $parameter->getName() === 'userId') {
+					$holding[] = $file . ': $' . $parameter->getName();
+				}
+			}
+		}
+		$this->assertSame([], $holding, 'inject Login\CurrentSession or IUserSession instead');
 	}
 
 	/**

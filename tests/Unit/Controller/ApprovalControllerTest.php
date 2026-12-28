@@ -28,6 +28,7 @@ use OCA\IntrusionDetection\Db\Approval;
 use OCA\IntrusionDetection\Explain\DateFormatter;
 use OCA\IntrusionDetection\Login\CoreSession;
 use OCA\IntrusionDetection\Login\SessionMarkers;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
@@ -325,7 +326,7 @@ class ApprovalControllerTest extends TestCase {
 		$state->method('all')->willReturnCallback(fn (): array => array_filter([SessionMarkers::CONFIRMATION => $this->confirmation, SessionMarkers::STEP_UP => $this->stepUp], static fn (?array $marker): bool => $marker !== null));
 		$phpSession = $this->createMock(ISession::class);
 		$phpSession->method('exists')->willReturnCallback(fn (string $key): bool => $key === 'app_password' && $this->appPassword);
-		$coreSession = new CoreSession($phpSession, $this->createMock(\OCP\Authentication\Token\IProvider::class), $this->createMock(LoggerInterface::class));
+		$coreSession = new CoreSession(new FixedSession($phpSession), $this->createMock(\OCP\Authentication\Token\IProvider::class), $this->createMock(LoggerInterface::class));
 		$confirmation = new SessionConfirmation(new LoginConfirmationStore($state, $this->createMock(UnconfirmedSessions::class), $coreSession), $coreSession);
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);

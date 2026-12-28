@@ -13,6 +13,7 @@ use OC\Session\Memory;
 use OCA\IntrusionDetection\Login\CoreSession;
 use OCA\IntrusionDetection\Login\SessionMarkers;
 use OCA\IntrusionDetection\Login\SessionTokenLinker;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use Psr\Log\LoggerInterface;
 use Test\TestCase;
 
@@ -26,7 +27,7 @@ class SessionTokenLinkerTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->markers = new SessionMarkers(new Memory(), $this->createMock(LoggerInterface::class));
+		$this->markers = new SessionMarkers(new FixedSession(new Memory()), $this->createMock(LoggerInterface::class));
 	}
 
 	public function testTheMarkerIsLinkedOnceAndGoes(): void {

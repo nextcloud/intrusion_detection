@@ -29,6 +29,7 @@ use OCA\IntrusionDetection\SessionState\RequestTarget;
 use OCA\IntrusionDetection\SessionState\Rules\PasswordChangeRule;
 use OCA\IntrusionDetection\SessionState\Rules\StepUpRule;
 use OCA\IntrusionDetection\SessionState\SessionStateRules;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Authentication\TwoFactorAuth\ALoginSetupController;
@@ -56,7 +57,7 @@ class StepUpRuleTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->state = new SessionMarkers(new Memory(), $this->createMock(LoggerInterface::class));
+		$this->state = new SessionMarkers(new FixedSession(new Memory()), $this->createMock(LoggerInterface::class));
 		$this->service = $this->createMock(LoginConfirmations::class);
 		$this->linker = $this->createMock(LoginDetections::class);
 	}

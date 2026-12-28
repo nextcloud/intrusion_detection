@@ -23,6 +23,7 @@ use OCA\IntrusionDetection\Net\RemoteAddressResolver;
 use OCA\IntrusionDetection\SessionState\RequestTarget;
 use OCA\IntrusionDetection\SessionState\Rules\CredentialUseRule;
 use OCA\IntrusionDetection\State\HotState;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCA\IntrusionDetection\Tests\LoginSteps;
 use OCP\IRequest;
 use OCP\ISession;
@@ -97,6 +98,6 @@ class CredentialUseRuleTest extends TestCase {
 	}
 
 	private function state(): SessionMarkers {
-		return new SessionMarkers($this->createMock(ISession::class), $this->createMock(LoggerInterface::class));
+		return new SessionMarkers(new FixedSession($this->createMock(ISession::class)), $this->createMock(LoggerInterface::class));
 	}
 }

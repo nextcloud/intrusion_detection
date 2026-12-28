@@ -17,6 +17,7 @@ use OCA\IntrusionDetection\Login\SessionMarkers;
 use OCA\IntrusionDetection\Response\PasswordChangeFlag;
 use OCA\IntrusionDetection\SessionState\RequestTarget;
 use OCA\IntrusionDetection\SessionState\Rules\PasswordChangeRule;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\DataResponse;
@@ -48,7 +49,7 @@ class PasswordChangeRuleTest extends TestCase {
 		$session->method('remove')->willReturnCallback(function (string $key): void {
 			unset($this->sessionData[$key]);
 		});
-		$this->state = new SessionMarkers($session, $this->createMock(LoggerInterface::class));
+		$this->state = new SessionMarkers(new FixedSession($session), $this->createMock(LoggerInterface::class));
 		$this->flag = $this->createMock(PasswordChangeFlag::class);
 		$this->flag->method('isRequired')->willReturnCallback(fn (): bool => $this->required);
 		$user = $this->createMock(IUser::class);

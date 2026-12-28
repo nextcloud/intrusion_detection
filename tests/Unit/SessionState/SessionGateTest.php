@@ -19,6 +19,7 @@ use OCA\IntrusionDetection\Login\SessionMarkers;
 use OCA\IntrusionDetection\SessionState\Rules\StepUpRule;
 use OCA\IntrusionDetection\SessionState\SessionGate;
 use OCA\IntrusionDetection\SessionState\SessionStateRules;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCP\AppFramework\Controller;
 use OCP\IRequest;
 use OCP\IUserSession;
@@ -38,7 +39,7 @@ class SessionGateTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->markers = new SessionMarkers(new Memory(), $this->createMock(LoggerInterface::class));
+		$this->markers = new SessionMarkers(new FixedSession(new Memory()), $this->createMock(LoggerInterface::class));
 	}
 
 	public function testRequestsOfVisitorsAreNotLookedAt(): void {

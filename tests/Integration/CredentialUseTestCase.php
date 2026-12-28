@@ -31,6 +31,7 @@ use OCA\IntrusionDetection\Response\Tokens;
 use OCA\IntrusionDetection\SessionState\RequestTarget;
 use OCA\IntrusionDetection\SessionState\Rules\CredentialUseRule;
 use OCA\IntrusionDetection\Signal\SignalDispatcher;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCA\IntrusionDetection\Tests\LoginSteps;
 use OCA\IntrusionDetection\Tests\Unit\Cache\FixedCaches;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -121,7 +122,7 @@ abstract class CredentialUseTestCase extends AccountTestCase {
 		$container->services = [
 			IUserSession::class => $this->userSession,
 			ISession::class => $session,
-			CoreSession::class => new CoreSession($session, Server::get(IProvider::class), $logger),
+			CoreSession::class => new CoreSession(new FixedSession($session), Server::get(IProvider::class), $logger),
 			CredentialTracker::class => $this->tracker,
 			ITimeFactory::class => $time,
 			RemoteAddressResolver::class => new RemoteAddressResolver($request, Server::get(IThrottler::class), Server::get(ServerAddresses::class)),
@@ -135,7 +136,7 @@ abstract class CredentialUseTestCase extends AccountTestCase {
 		}
 		if ($rule && $this->sessionUser !== null) {
 			$rule = new CredentialUseRule($context, $container);
-			$this->assertNull($rule->check(new SessionMarkers($session, $logger), RequestTarget::dav('PROPFIND', '/remote.php/dav/files/x/')), 'The rule never blocks');
+			$this->assertNull($rule->check(new SessionMarkers(new FixedSession($session), $logger), RequestTarget::dav('PROPFIND', '/remote.php/dav/files/x/')), 'The rule never blocks');
 		}
 		foreach ($guard->shutdown as $callback) {
 			$callback();

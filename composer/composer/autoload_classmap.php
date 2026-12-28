@@ -504,6 +504,7 @@ return array(
     'OCA\\IntrusionDetection\\LoginHistory\\SignInHistory' => $baseDir . '/../lib/LoginHistory/SignInHistory.php',
     'OCA\\IntrusionDetection\\Login\\BasicCredentials' => $baseDir . '/../lib/Login/BasicCredentials.php',
     'OCA\\IntrusionDetection\\Login\\CoreSession' => $baseDir . '/../lib/Login/CoreSession.php',
+    'OCA\\IntrusionDetection\\Login\\CurrentSession' => $baseDir . '/../lib/Login/CurrentSession.php',
     'OCA\\IntrusionDetection\\Login\\EmailAccounts' => $baseDir . '/../lib/Login/EmailAccounts.php',
     'OCA\\IntrusionDetection\\Login\\EstablishedAccounts' => $baseDir . '/../lib/Login/EstablishedAccounts.php',
     'OCA\\IntrusionDetection\\Login\\IDeferredResponder' => $baseDir . '/../lib/Login/IDeferredResponder.php',

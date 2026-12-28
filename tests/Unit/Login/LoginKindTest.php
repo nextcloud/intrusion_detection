@@ -34,6 +34,7 @@ use OCA\IntrusionDetection\Net\SourceKey;
 use OCA\IntrusionDetection\Response\PasswordChangeService;
 use OCA\IntrusionDetection\State\HotState;
 use OCA\IntrusionDetection\Tests\BasicAuthServer;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCA\IntrusionDetection\Tests\LoginSteps;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IRequest;
@@ -264,7 +265,7 @@ class LoginKindTest extends TestCase {
 		$session->method('set')->willReturnCallback(static function (string $key, mixed $value) use (&$stored): void {
 			$stored[$key] = $value;
 		});
-		$state = new SessionMarkers($session, $this->createMock(LoggerInterface::class));
+		$state = new SessionMarkers(new FixedSession($session), $this->createMock(LoggerInterface::class));
 		$built = [];
 		$this->runLogin($event, [PasswordChangeStep::class => new PasswordChangeStep($passwords, $state)], $built);
 		$marker = $state->get(SessionMarkers::PASSWORD_CHANGE);
