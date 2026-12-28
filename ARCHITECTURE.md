@@ -44,6 +44,11 @@ enforces this on every test run.
   with the helpers `KeyMatch`, `BatchedDelete` and `MultiRowInsert`. The
   daily failed-login counts stay too: their owner is the personal page,
   above the privacy cleanup that deletes them.
+- **The session is looked up when it is used.** A request guard runs before
+  core starts the session, and the services it builds serve the rest of the
+  request. A service with `ISession` injected would keep the empty session
+  from before the start, so services take `Login\CurrentSession`; only
+  controllers, which core builds later, take `ISession`.
 - **Released migrations never change.** A server runs each migration once,
   so an edit of one only reaches new installations.
   `Version1000Date20261023000000` is frozen: every change of the schema is a

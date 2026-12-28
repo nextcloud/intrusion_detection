@@ -36,6 +36,7 @@ use OCA\IntrusionDetection\Response\PasswordChangeService;
 use OCA\IntrusionDetection\Response\ResponseEngine;
 use OCA\IntrusionDetection\Response\SessionKiller;
 use OCA\IntrusionDetection\Response\Tokens;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCA\IntrusionDetection\WasThisYou\AnswerUndo;
 use OCA\IntrusionDetection\WasThisYou\Questions;
 use OCA\IntrusionDetection\WasThisYou\WasThisYouService;
@@ -76,7 +77,7 @@ abstract class AccountTestCase extends IntegrationTestCase {
 		parent::setUp();
 		$this->tokens = Server::get(PrivateTokenProvider::class);
 		$this->session = new TestSession();
-		$this->coreSession = new CoreSession($this->session, Server::get(IProvider::class), Server::get(LoggerInterface::class));
+		$this->coreSession = new CoreSession(new FixedSession($this->session), Server::get(IProvider::class), Server::get(LoggerInterface::class));
 		$this->userSession = $this->createMock(IUserSession::class);
 		$this->userSession->method('getUser')->willReturnCallback(fn (): ?IUser => $this->sessionUser);
 		$this->userSession->method('isLoggedIn')->willReturnCallback(fn (): bool => $this->sessionUser !== null);

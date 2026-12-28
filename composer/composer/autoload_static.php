@@ -519,6 +519,7 @@ class ComposerStaticInitIntrusionDetection
         'OCA\\IntrusionDetection\\LoginHistory\\SignInHistory' => __DIR__ . '/..' . '/../lib/LoginHistory/SignInHistory.php',
         'OCA\\IntrusionDetection\\Login\\BasicCredentials' => __DIR__ . '/..' . '/../lib/Login/BasicCredentials.php',
         'OCA\\IntrusionDetection\\Login\\CoreSession' => __DIR__ . '/..' . '/../lib/Login/CoreSession.php',
+        'OCA\\IntrusionDetection\\Login\\CurrentSession' => __DIR__ . '/..' . '/../lib/Login/CurrentSession.php',
         'OCA\\IntrusionDetection\\Login\\EmailAccounts' => __DIR__ . '/..' . '/../lib/Login/EmailAccounts.php',
         'OCA\\IntrusionDetection\\Login\\EstablishedAccounts' => __DIR__ . '/..' . '/../lib/Login/EstablishedAccounts.php',
         'OCA\\IntrusionDetection\\Login\\IDeferredResponder' => __DIR__ . '/..' . '/../lib/Login/IDeferredResponder.php',

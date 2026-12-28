@@ -13,6 +13,7 @@ use OC\Memcache\ArrayCache;
 use OCA\IntrusionDetection\Crypto\Fingerprinter;
 use OCA\IntrusionDetection\Login\CoreSession;
 use OCA\IntrusionDetection\Login\LoginGate;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCA\IntrusionDetection\Tests\Unit\Cache\FixedCaches;
 use OCP\Authentication\Token\IProvider;
 use OCP\ISession;
@@ -58,7 +59,7 @@ class LoginGateTest extends TestCase {
 		$caches = $distributed ? new FixedCaches($this->shared, $local, true) : new FixedCaches($local, $local);
 		$session = $this->createMock(ISession::class);
 		$session->method('get')->willReturnCallback(fn (string $key): ?int => $key === 'token-id' ? $this->tokenId : null);
-		return new LoginGate($caches, new CoreSession($session, $this->createMock(IProvider::class), $this->createMock(LoggerInterface::class)), Server::get(Fingerprinter::class));
+		return new LoginGate($caches, new CoreSession(new FixedSession($session), $this->createMock(IProvider::class), $this->createMock(LoggerInterface::class)), Server::get(Fingerprinter::class));
 	}
 
 	public function testOneDistributedRoundTripPerCredentialAddressAndHourOnEachServer(): void {

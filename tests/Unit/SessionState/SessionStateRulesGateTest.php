@@ -20,6 +20,7 @@ use OCA\IntrusionDetection\SessionState\ISessionStateRule;
 use OCA\IntrusionDetection\SessionState\RequestTarget;
 use OCA\IntrusionDetection\SessionState\Rules;
 use OCA\IntrusionDetection\SessionState\SessionStateRules;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCP\IRequest;
 use OCP\ISession;
 use Psr\Container\ContainerInterface;
@@ -116,6 +117,6 @@ class SessionStateRulesGateTest extends TestCase {
 	private function state(): SessionMarkers {
 		$session = $this->createMock(ISession::class);
 		$session->method('get')->willReturnCallback(fn (string $key): mixed => $this->session[$key] ?? null);
-		return new SessionMarkers($session, $this->createMock(LoggerInterface::class));
+		return new SessionMarkers(new FixedSession($session), $this->createMock(LoggerInterface::class));
 	}
 }

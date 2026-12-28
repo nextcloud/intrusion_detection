@@ -20,6 +20,7 @@ use OCA\IntrusionDetection\Takeover\RiskyLogins;
 use OCA\IntrusionDetection\Takeover\Signals\RiskyNetworkSignal;
 use OCA\IntrusionDetection\Takeover\Signals\UnconfirmedLoginSignal;
 use OCA\IntrusionDetection\Takeover\Signals\UnknownDeviceSignal;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Test\TestCase;
@@ -90,7 +91,7 @@ class RiskyLoginsTest extends TestCase {
 	 */
 	private function signal(?array $marker, int $currentToken, ?StepUpState $stepUp = null): UnconfirmedLoginSignal {
 		$session = new Memory();
-		$state = new SessionMarkers($session, $this->createMock(LoggerInterface::class));
+		$state = new SessionMarkers(new FixedSession($session), $this->createMock(LoggerInterface::class));
 		if ($stepUp !== null) {
 			$state->set(SessionMarkers::STEP_UP, $stepUp->toArray());
 		}

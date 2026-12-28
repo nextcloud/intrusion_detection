@@ -17,6 +17,7 @@ use OCA\IntrusionDetection\Confirm\UnconfirmedSessions;
 use OCA\IntrusionDetection\Login\CoreSession;
 use OCA\IntrusionDetection\Login\SessionMarkers;
 use OCA\IntrusionDetection\Takeover\Signals\UnconfirmedLoginSignal;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCP\Authentication\Token\IProvider;
 use OCP\ISession;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -113,13 +114,13 @@ class StoredSessionFormatTest extends TestCase {
 	}
 
 	private function level(ISession $session): string {
-		$state = new SessionMarkers($session, $this->createMock(LoggerInterface::class));
-		$coreSession = new CoreSession($session, $this->createMock(IProvider::class), $this->createMock(LoggerInterface::class));
+		$state = new SessionMarkers(new FixedSession($session), $this->createMock(LoggerInterface::class));
+		$coreSession = new CoreSession(new FixedSession($session), $this->createMock(IProvider::class), $this->createMock(LoggerInterface::class));
 		return (new SessionConfirmation(new LoginConfirmationStore($state, $this->createMock(UnconfirmedSessions::class), $coreSession), $coreSession))->level('alice');
 	}
 
 	private function riskyLogin(ISession $session): ?\OCA\IntrusionDetection\Takeover\RiskyLogin {
-		$state = new SessionMarkers($session, $this->createMock(LoggerInterface::class));
+		$state = new SessionMarkers(new FixedSession($session), $this->createMock(LoggerInterface::class));
 		$current = $this->createMock(CoreSession::class);
 		$current->method('tokenId')->willReturn(self::SESSION_TOKEN);
 		return (new UnconfirmedLoginSignal($state, $current))->riskyLogin('alice', self::SESSION_TOKEN);

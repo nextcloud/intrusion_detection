@@ -73,6 +73,7 @@ use OCA\IntrusionDetection\Response\Tokens;
 use OCA\IntrusionDetection\SessionState\Rules\StepUpRule;
 use OCA\IntrusionDetection\Signal\SignalDispatcher;
 use OCA\IntrusionDetection\Tests\BasicAuthServer;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCA\IntrusionDetection\Tests\LoginSteps;
 use OCA\IntrusionDetection\Tests\Unit\Cache\FixedCaches;
 use OCA\IntrusionDetection\Tests\Unit\Login\FixedSessionIdRenewal;
@@ -139,7 +140,7 @@ abstract class StepUpTestCase extends AccountTestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->state = new SessionMarkers($this->session, Server::get(LoggerInterface::class));
+		$this->state = new SessionMarkers(new FixedSession($this->session), Server::get(LoggerInterface::class));
 		$this->request = $this->createMock(IRequest::class);
 		$this->request->method('getRemoteAddress')->willReturnCallback(fn (): string => $this->remoteAddress);
 		$this->request->method('getHeader')->willReturnCallback(fn (string $name): string => $this->headers[$name] ?? '');

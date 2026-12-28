@@ -21,6 +21,7 @@ use OCA\IntrusionDetection\Confirm\StepUpState;
 use OCA\IntrusionDetection\Confirm\UnconfirmedSessions;
 use OCA\IntrusionDetection\Login\CoreSession;
 use OCA\IntrusionDetection\Login\SessionMarkers;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCP\Authentication\Token\IProvider as TokenProvider;
 use OCP\Authentication\TwoFactorAuth\IProvider;
 use OCP\IUser;
@@ -34,7 +35,7 @@ class SessionConfirmationTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->session = new Memory();
-		$this->state = new SessionMarkers($this->session, $this->createMock(LoggerInterface::class));
+		$this->state = new SessionMarkers(new FixedSession($this->session), $this->createMock(LoggerInterface::class));
 	}
 
 	public function testALoginThatNeededNothingProvedThePassword(): void {
@@ -129,6 +130,6 @@ class SessionConfirmationTest extends TestCase {
 	}
 
 	private function coreSession(): CoreSession {
-		return new CoreSession($this->session, $this->createMock(TokenProvider::class), $this->createMock(LoggerInterface::class));
+		return new CoreSession(new FixedSession($this->session), $this->createMock(TokenProvider::class), $this->createMock(LoggerInterface::class));
 	}
 }

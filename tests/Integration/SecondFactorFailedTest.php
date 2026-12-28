@@ -29,6 +29,7 @@ use OCA\IntrusionDetection\Response\FlaggedSources;
 use OCA\IntrusionDetection\Response\PasswordChangeFlag;
 use OCA\IntrusionDetection\Response\PasswordChangeService;
 use OCA\IntrusionDetection\Signal\SecondFactorFailure;
+use OCA\IntrusionDetection\Tests\FixedSession;
 use OCP\Authentication\Token\IToken;
 use OCP\IUser;
 use OCP\L10N\IFactory;
@@ -56,7 +57,7 @@ class SecondFactorFailedTest extends AccountTestCase {
 			Server::get(AttemptMapper::class),
 			Server::get(FlaggedSources::class),
 			$this->coreSession,
-			$this->session,
+			new FixedSession($this->session),
 			Server::get(LoggerInterface::class),
 		);
 		$this->user = $this->newUser('ids-2fa', 'victim@example.com');
