@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\IntrusionDetection\Tests\Integration;
 
 use OC\Authentication\Token\IProvider as PrivateTokenProvider;
+use OC\Authentication\Token\RemoteWipe;
 use OCA\IntrusionDetection\Audit\AuditLogger;
 use OCA\IntrusionDetection\Check\CheckRegistry;
 use OCA\IntrusionDetection\Db\BanMapper;
@@ -41,6 +42,7 @@ use OCA\IntrusionDetection\WasThisYou\Questions;
 use OCA\IntrusionDetection\WasThisYou\WasThisYouService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Authentication\Exceptions\InvalidTokenException;
+use OCP\Authentication\Exceptions\WipeTokenException;
 use OCP\Authentication\Token\IProvider;
 use OCP\Authentication\Token\IToken;
 use OCP\IUser;
@@ -131,6 +133,31 @@ abstract class AccountTestCase extends IntegrationTestCase {
 		$this->session->id = $token['secret'];
 		$this->sessionUser = $user;
 		return $token;
+	}
+
+	/**
+	 * An app password whose device is to be wiped when it connects next.
+	 *
+	 * @return array{id: int, secret: string}
+	 */
+	protected function pendingWipe(IUser $user, string $name = 'Lost phone'): array {
+		$token = $this->token($user, IToken::PERMANENT_TOKEN, $name);
+		$this->assertTrue(Server::get(RemoteWipe::class)->markTokenForWipe($this->tokens->getTokenById($token['id'])));
+		return $token;
+	}
+
+	/**
+	 * Whether the device is still told to wipe itself when it asks.
+	 */
+	protected function wipeIsPending(string $secret): bool {
+		try {
+			$this->tokens->getToken($secret);
+			return false;
+		} catch (WipeTokenException) {
+			return true;
+		} catch (InvalidTokenException) {
+			return false;
+		}
 	}
 
 	protected function tokenExists(int $id): bool {

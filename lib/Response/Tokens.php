@@ -55,13 +55,18 @@ class Tokens {
 	}
 
 	/**
-	 * Invalidate every session and app password of the account.
+	 * Invalidate every session and app password of the account. Pending
+	 * remote wipes are left alone: such a token logs nobody in, and the
+	 * device it belongs to only learns from it that it must be wiped.
 	 *
 	 * @return list<array{id: int, name: string}> what was invalidated
 	 */
 	public function invalidateAll(string $uid): array {
 		$ended = [];
 		foreach ($this->tokenLookup->getTokenByUser($uid) as $token) {
+			if ($token->getType() === IToken::WIPE_TOKEN) {
+				continue;
+			}
 			$this->tokenProvider->invalidateTokenById($uid, $token->getId());
 			$ended[] = ['id' => $token->getId(), 'name' => self::name($token)];
 		}

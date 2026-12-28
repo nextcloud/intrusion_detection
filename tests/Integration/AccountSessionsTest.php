@@ -49,6 +49,18 @@ class AccountSessionsTest extends AccountTestCase {
 		$this->assertTrue($this->tokenExists($other['id']), 'Only the account of the detection');
 	}
 
+	public function testAPendingRemoteWipeStays(): void {
+		$alice = $this->newUser('ids-sessions');
+		$app = $this->token($alice, IToken::PERMANENT_TOKEN, 'Calendar app');
+		$wipe = $this->pendingWipe($alice);
+
+		$response = $this->controller()->end((string)$this->detectionAbout($alice->getUID())->getId());
+
+		$this->assertSame(['ended' => 1], $response->getData(), 'The wipe is no login that was ended');
+		$this->assertFalse($this->tokenExists($app['id']));
+		$this->assertTrue($this->wipeIsPending($wipe['secret']));
+	}
+
 	public function testADetectionAboutNoAccountHasNothingToEnd(): void {
 		$this->expectException(OCSNotFoundException::class);
 		$this->controller()->end((string)$this->detectionAbout(null)->getId());
