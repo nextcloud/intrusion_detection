@@ -99,6 +99,17 @@ class LockLinkTest extends TakeoverTestCase {
 		$this->assertSame(LockLinkController::PAGE_LOCKED, $this->controller()->lock($this->linkId, $this->token, $nonce)->getParams()['mode']);
 	}
 
+	public function testLockingKeepsAPendingRemoteWipe(): void {
+		$wipe = $this->pendingWipe($this->user);
+		$controller = $this->controller();
+		$nonce = (string)$controller->show($this->linkId, $this->token)->getParams()['nonce'];
+
+		$this->assertSame(LockLinkController::PAGE_LOCKED, $controller->lock($this->linkId, $this->token, $nonce)->getParams()['mode']);
+
+		$this->assertFalse($this->tokenExists($this->appPassword['id']), 'App passwords are revoked');
+		$this->assertTrue($this->wipeIsPending($wipe['secret']), 'The lost device is still wiped');
+	}
+
 	public function testLockingEndsEverythingDisablesTheAccountAndTellsTheAdministrators(): void {
 		$controller = $this->controller();
 		$nonce = (string)$controller->show($this->linkId, $this->token)->getParams()['nonce'];
