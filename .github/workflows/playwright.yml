@@ -23,7 +23,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
-    name: playwright
+    strategy:
+      fail-fast: false
+      matrix:
+        # With PHP 8.3 the server creates services at once, with later versions on first use
+        php-versions: ['8.3', '8.5']
+
+    name: playwright PHP ${{ matrix.php-versions }}
 
     env:
       E2E_BASE_URL: http://127.0.0.1:8080
@@ -66,11 +72,11 @@ jobs:
           persist-credentials: false
           path: apps/${{ env.APP_NAME }}
 
-      - name: Set up php 8.5
+      - name: Set up php ${{ matrix.php-versions }}
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         timeout-minutes: 5
         with:
-          php-version: '8.5'
+          php-version: ${{ matrix.php-versions }}
           # https://docs.nextcloud.com/server/stable/admin_manual/installation/source_installation.html#prerequisites-for-manual-installation
           extensions: bz2, ctype, curl, dom, fileinfo, gd, iconv, intl, json, libxml, mbstring, openssl, pcntl, posix, session, simplexml, xmlreader, xmlwriter, zip, zlib, sqlite, pdo_sqlite
           coverage: none
@@ -120,7 +126,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright
+          name: playwright-php${{ matrix.php-versions }}
           path: apps/${{ env.APP_NAME }}/build/e2e/
           retention-days: 7
           if-no-files-found: ignore
